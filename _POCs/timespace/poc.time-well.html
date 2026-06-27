@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Time Well — Timespace POC</title>
+<style>
+  :root{
+    --bg:#03040a; --bg2:#070a18;
+    --ink:#dfe8ff; --dim:#8b96bf; --faint:#5a6494;
+    --grid:#36f5a6; --gridhot:#9dffd0;
+    --warn:#ffd27a;
+    --panel:rgba(8,11,24,.82); --edge:rgba(80,120,200,.22);
+    --accent:#7fe9ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:radial-gradient(120% 120% at 50% 0%,#06091a 0%,#03040a 70%);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+  canvas{display:block;position:fixed;inset:0;touch-action:none}
+  .panel{position:fixed;background:var(--panel);border:1px solid var(--edge);border-radius:12px;
+    backdrop-filter:blur(7px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  /* top-left controls */
+  #controls{top:14px;left:14px;width:280px;padding:14px 14px 12px}
+  #controls h1{margin:0 0 2px;font-size:15px;letter-spacing:.4px;color:#eaf2ff}
+  #controls .sub{font-size:11px;color:var(--dim);margin-bottom:12px;line-height:1.4}
+  .block{margin:12px 0 0}
+  .lab{font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;color:var(--faint);margin-bottom:6px;display:flex;justify-content:space-between}
+  .lab b{color:var(--accent);font-weight:600;text-transform:none;letter-spacing:0}
+  .masses{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+  .masses button{font:inherit;font-size:11px;padding:7px 4px;border-radius:8px;cursor:pointer;
+    background:#10162e;color:var(--dim);border:1px solid var(--edge);transition:.12s}
+  .masses button:hover{color:#fff;border-color:var(--grid)}
+  .masses button.on{background:linear-gradient(#15351f,#0c2114);color:var(--gridhot);border-color:var(--grid);box-shadow:0 0 14px rgba(54,245,166,.25)}
+  input[type=range]{width:100%;accent-color:var(--grid);cursor:pointer}
+  .row{display:flex;gap:8px;align-items:center}
+  .toggle{display:flex;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+  .toggle button{flex:1;font:inherit;font-size:11.5px;padding:7px;background:#0d1226;color:var(--dim);border:0;cursor:pointer}
+  .toggle button.on{background:var(--grid);color:#022;font-weight:600}
+  .btn{font:inherit;font-size:12px;padding:8px 10px;border-radius:8px;cursor:pointer;background:#10162e;
+    color:var(--ink);border:1px solid var(--edge);width:100%;transition:.12s}
+  .btn:hover{border-color:var(--accent);color:#fff}
+  .btn.live{border-color:var(--warn);color:var(--warn)}
+  .hint{font-size:10.5px;color:var(--faint);margin-top:7px;line-height:1.4}
+  /* views */
+  #views{top:14px;right:14px}
+  details.views{font-size:12px}
+  details.views>summary{list-style:none;cursor:pointer;padding:10px 14px;color:var(--accent);user-select:none;font-weight:600;letter-spacing:.3px}
+  details.views>summary::-webkit-details-marker{display:none}
+  details.views[open]>summary{border-bottom:1px solid var(--edge)}
+  .vwrap{max-height:60vh;overflow:auto;padding:6px}
+  .vgroup{font-size:9.5px;text-transform:uppercase;letter-spacing:1px;color:var(--faint);padding:8px 8px 3px}
+  .vwrap a{display:block;text-decoration:none;color:var(--dim);padding:5px 9px;border-radius:6px;font-size:11.5px}
+  .vwrap a:hover{background:#11182f;color:#fff}
+  .vwrap a.cur{color:var(--gridhot);background:#0e2419}
+  /* readout */
+  #readout{bottom:14px;left:14px;width:288px;padding:13px 14px}
+  #readout .rt{font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--faint);margin-bottom:8px}
+  .gbig{font-size:30px;font-weight:700;color:var(--gridhot);line-height:1;letter-spacing:.5px}
+  .gbig small{font-size:13px;color:var(--dim);font-weight:400}
+  .kv{display:flex;justify-content:space-between;font-size:11.5px;margin-top:7px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .kv b{color:var(--ink);font-weight:600}
+  .punch{font-size:11px;color:var(--warn);margin-top:10px;line-height:1.45;border-top:1px solid var(--edge);padding-top:9px}
+  .anno{display:none}
+  body.anno .anno{display:block}
+  body.anno .anno-inline{display:inline}
+  .disc{display:none;font-size:10px;color:var(--faint);margin-top:8px;line-height:1.4;font-style:italic}
+  body.anno .disc{display:block}
+  /* axis caption */
+  #axiscap{position:fixed;left:50%;top:14px;transform:translateX(-50%);text-align:center;pointer-events:none;width:min(560px,70vw)}
+  #axiscap .big{font-size:13px;color:var(--gridhot);letter-spacing:.5px;text-shadow:0 0 18px rgba(54,245,166,.4)}
+  #axiscap .small{font-size:11px;color:var(--dim);margin-top:2px}
+  /* overlay */
+  #overlay{position:fixed;inset:0;background:rgba(2,4,12,.84);display:flex;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(3px)}
+  #overlay.hidden{display:none}
+  .card{max-width:560px;margin:20px;background:linear-gradient(#0a1124,#070b18);border:1px solid var(--grid);
+    border-radius:16px;padding:26px 28px;box-shadow:0 0 60px rgba(54,245,166,.18)}
+  .card h2{margin:0 0 6px;font-size:20px;color:var(--gridhot)}
+  .card p{font-size:14px;line-height:1.6;color:var(--ink)}
+  .card .an{font-size:13.5px;color:var(--warn);background:rgba(255,210,122,.07);border-left:3px solid var(--warn);
+    padding:10px 14px;border-radius:6px;margin:14px 0}
+  .card button{font:inherit;margin-top:8px;padding:10px 18px;border-radius:9px;border:1px solid var(--grid);
+    background:var(--grid);color:#022;font-weight:600;cursor:pointer}
+  #help{position:fixed;bottom:14px;right:14px;font-size:11.5px;padding:9px 14px}
+  #help button{font:inherit;background:none;border:0;color:var(--accent);cursor:pointer;font-weight:600}
+  #badge{position:fixed;bottom:0;left:50%;transform:translateX(-50%);font-size:10px;color:var(--faint);
+    padding:4px 12px;letter-spacing:.6px;background:rgba(3,4,10,.7);border-radius:8px 8px 0 0;border:1px solid var(--edge);border-bottom:0}
+  @media (max-width:720px){#controls{width:230px}#readout{width:230px}#axiscap{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="axiscap">
+  <div class="big">↓ this depth = SECONDS PER SECOND, not metres ↓</div>
+  <div class="small">the valley is your clock slowing — drag to orbit the camera</div>
+</div>
+
+<div id="controls" class="panel">
+  <h1>The Time Well</h1>
+  <div class="sub">The classic gravity well — <b style="color:var(--gridhot)">re-labelled</b>. The dip is not curved space; it is the <b style="color:var(--gridhot)">local rate of time</b>.</div>
+
+  <div class="block">
+    <div class="lab">Mode</div>
+    <div class="toggle" id="mode">
+      <button data-m="simple" class="on">Simple</button>
+      <button data-m="anno">Annotated</button>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="lab">Local mass</div>
+    <div class="masses" id="masses"></div>
+  </div>
+
+  <div class="block">
+    <div class="lab">Exaggeration <b id="exlab">×1</b></div>
+    <input type="range" id="exag" min="0" max="1000" value="0">
+    <div class="hint" id="exhint">True scale. Earth's well is invisibly shallow — slide right to inflate the (real) effect until you can see it.</div>
+  </div>
+
+  <div class="block row">
+    <button class="btn live" id="drop">⟳ Drop a test clock</button>
+  </div>
+  <div class="hint">It rolls "downhill in time" and spirals toward the slow centre — no force pulling it, just the slope of the clock-rate surface.</div>
+</div>
+
+<div id="views" class="panel">
+  <details class="views">
+    <summary>views ▾</summary>
+    <div class="vwrap" id="vlist"></div>
+  </details>
+</div>
+
+<div id="readout" class="panel">
+  <div class="rt">g-readout · surface</div>
+  <div class="gbig"><span id="gval">9.8198</span> <small>m/s²</small></div>
+  <div class="kv"><span>local clock rate dT</span><b id="dtval">0.99999999930</b></div>
+  <div class="kv anno"><span>potential U = GM/Rc²</span><b id="uval">6.9613e-10</b></div>
+  <div class="kv anno"><span>Δrate per metre up</span><b id="pmval">1.0926e-16</b></div>
+  <div class="punch">g = c² × (how fast time's rate changes per metre of height). <span class="anno-inline" style="display:none">Here: c² × <b id="pm2">1.0926e-16</b> = <b id="g2">9.8198</b> m/s².</span> No force required.</div>
+  <div class="disc">GR's measurable predictions are unchanged; this re-interprets what the same maths <i>means</i> — depth here is time, not space.</div>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <h2>What am I looking at?</h2>
+    <p>This is the famous "rubber sheet" gravity-well picture — but with the <b>right shape and the wrong label fixed</b>. The valley you see is <b>not</b> a dent in space. The downward axis measures how fast a clock ticks: <b>seconds per second</b>. Time runs slower at the bottom.</p>
+    <p>A ball "falls" into the well because it rolls toward where time runs slow — the way water finds the lowest point. Gravity, here, is just the <i>slope of time</i>.</p>
+    <div class="an"><b>The analogy:</b> imagine marching while the ground under your <i>left</i> foot is sticky-slow and your right foot is free. You'd veer left without anyone pushing you. Mass makes time sticky; everything veers in.</div>
+    <button id="closeov">Got it — show me</button>
+  </div>
+</div>
+
+<div id="help" class="panel"><button id="helpbtn">? What am I looking at</button></div>
+<div id="badge">POC · The Time Well · local demo, no server</div>
+
+<script>
+"use strict";
+/* ---------- shared physics (real, computed live) ---------- */
+const PHYS = {
+  C: 299792458, C2: 8.98755e16, G: 6.6743e-11,
+  U(M,r){ return (M<=0||r<=0)?0:(this.G*M)/(r*this.C2); },
+  dilation(M,r){ const x=1-2*this.U(M,r); return x<=0?0:Math.sqrt(x); },
+  gLocal(M,r){ const x=1-2*this.U(M,r); if(x<=0) return Infinity; return (this.G*M)/(r*r*x); },
+  rs(M){ return 2*this.G*M/this.C2; }
+};
+const SUN=1.989e30;
+const PRESETS=[
+  {key:'flat', label:'Flat',         M:0,         R:1,        span:8},
+  {key:'earth',label:'Earth',        M:5.97219e24,R:6371000,  span:8,
+     canon:{g:'9.8198',dt:'0.99999999930',u:'6.9613e-10',pm:'1.0926e-16'}},
+  {key:'sun',  label:'Sun',          M:SUN,       R:6.9634e8, span:6},
+  {key:'wd',   label:'White dwarf',  M:SUN,       R:6.0e6,    span:6},
+  {key:'ns',   label:'Neutron star', M:1.4*SUN,   R:1.2e4,    span:5},
+  {key:'bh',   label:'Black hole',   M:1.0e31,    R:null,     span:4}
+];
+PRESETS.forEach(p=>{ if(p.key==='bh') p.R=PHYS.rs(p.M); });
+
+const CATALOG=[
+  ['A · 1D Minkowski',[['tipping-cones','Tipping light-cones'],['clock-ladder','Clock ladder'],['proper-time-grid','Proper-time grid'],['embedding-flip','Embedding flip'],['geodesic-race','Geodesic race']]],
+  ['B · 2D fields',[['time-well','The Time Well'],['clockrate-heatmap','Clock-rate heatmap'],['lightcone-field-2d','Light-cone field 2D'],['clock-vector-field','Clock vector field'],['isochron-shells','Isochron shells']]],
+  ['C · Causal field',[['causal-ripples','Causal ripples'],['refraction-medium','Refraction medium'],['processing-lattice','Processing lattice'],['causal-graph','Causal graph']]],
+  ['D · Observation',[['redshift-spectrum','Redshift spectrum'],['doppler-radar','Doppler radar'],['clock-dial-field','Clock-dial field']]],
+  ['E · Narrative',[['escalator-to-the-future','Escalator to the future'],['river-model','River model'],['two-photon-elevator','Two-photon elevator']]]
+];
+const SELF='time-well';
+
+/* ---------- state ---------- */
+const state={ preset:PRESETS[1], exag:0, anno:false, az:-0.7, el:0.95, ball:null, trail:[] };
+
+/* ---------- DOM ---------- */
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); W=window.innerWidth; H=window.innerHeight;
+  cv.style.width=W+'px'; cv.style.height=H+'px';
+  cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+window.addEventListener('resize',resize); resize();
+
+// mass buttons
+const massWrap=document.getElementById('masses');
+PRESETS.forEach(p=>{ const b=document.createElement('button'); b.textContent=p.label; b.dataset.k=p.key;
+  if(p.key===state.preset.key) b.classList.add('on');
+  b.onclick=()=>{ state.preset=p; [...massWrap.children].forEach(x=>x.classList.toggle('on',x.dataset.k===p.key));
+    if(state.ball) dropBall(); updateReadout(); updateExHint(); };
+  massWrap.appendChild(b); });
+
+// views
+const vlist=document.getElementById('vlist');
+CATALOG.forEach(([grp,items])=>{ const g=document.createElement('div'); g.className='vgroup'; g.textContent=grp; vlist.appendChild(g);
+  items.forEach(([slug,name])=>{ const a=document.createElement('a'); a.textContent=name; a.href='poc.'+slug+'.html';
+    if(slug===SELF){ a.className='cur'; a.href='#'; } vlist.appendChild(a); }); });
+
+// mode
+document.getElementById('mode').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  state.anno=b.dataset.m==='anno'; document.body.classList.toggle('anno',state.anno);
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x===b)); updateReadout(); });
+
+// exaggeration
+const exEl=document.getElementById('exag'), exLab=document.getElementById('exlab');
+exEl.addEventListener('input',()=>{ state.exag=+exEl.value; updateExLabel(); });
+function exFactor(){ return Math.pow(10, (state.exag/1000)*10); } // 1 .. 1e10
+function updateExLabel(){ const f=exFactor(); exLab.textContent='×'+(f<1000?f.toFixed(0):f.toExponential(1).replace('e+','e')); }
+function updateExHint(){ const p=state.preset;
+  const txt = p.key==='flat' ? 'No mass, no slope — the flat control case. Add mass to carve a well.'
+    : (p.key==='ns'||p.key==='bh') ? 'This object warps time so hard the well is real even at ×1 — exaggeration just deepens the cartoon.'
+    : 'True scale is invisibly shallow here — slide right to inflate the (real) effect until you can see it.';
+  document.getElementById('exhint').textContent=txt; }
+
+// drop
+document.getElementById('drop').addEventListener('click',()=>dropBall());
+function dropBall(){ if(state.preset.M<=0){ state.ball=null; state.trail=[]; return; }
+  const a=Math.random()*6.283;
+  state.ball={ x:0.82*Math.cos(a), y:0.82*Math.sin(a),
+    vx: 0.46*Math.cos(a+1.571), vy:0.46*Math.sin(a+1.571), alive:true };
+  state.trail=[]; }
+
+// overlay / help
+const overlay=document.getElementById('overlay');
+document.getElementById('closeov').onclick=()=>overlay.classList.add('hidden');
+document.getElementById('helpbtn').onclick=()=>overlay.classList.remove('hidden');
+
+/* ---------- camera drag ---------- */
+let drag=false,lx=0,ly=0;
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{ if(!drag) return; state.az+=(e.clientX-lx)*0.006; state.el+=(e.clientY-ly)*0.006;
+  state.el=Math.max(0.18,Math.min(1.45,state.el)); lx=e.clientX;ly=e.clientY; });
+cv.addEventListener('pointerup',()=>drag=false);
+cv.addEventListener('pointercancel',()=>drag=false);
+
+/* ---------- well geometry ---------- */
+const MAXDEPTH=1.25;
+function realRadius(rn){ const p=state.preset; return p.R*(1+rn*(p.span-1)); }
+function dipAt(rn){ const p=state.preset; if(p.M<=0) return 0; const r=realRadius(rn); return 1-PHYS.dilation(p.M,r); }
+function depthAt(rn){ const d=dipAt(rn); if(d<=0) return 0; return MAXDEPTH*Math.tanh(d*exFactor()*1.0); }
+
+/* project world (x,y,z) -> screen, plane half-width 1 */
+function project(x,y,z){
+  const ca=Math.cos(state.az), sa=Math.sin(state.az);
+  const x1=x*ca - y*sa, y1=x*sa + y*ca;
+  const ce=Math.cos(state.el), se=Math.sin(state.el);
+  const Y = y1*ce - z*se;
+  const depthZ = y1*se + z*ce; // for painter ordering
+  const scale=Math.min(W,H)*0.34;
+  return { sx:W/2 + x1*scale, sy:H*0.46 + Y*scale, z:depthZ };
+}
+
+/* ---------- render ---------- */
+const N=44;
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // starfield-ish faint backdrop
+  // grid lines (constant-x and constant-y), colour by depth
+  const f=exFactor();
+  // precompute vertices
+  const pts=[];
+  for(let i=0;i<=N;i++){ pts[i]=[]; const x=(i/N)*2-1;
+    for(let j=0;j<=N;j++){ const y=(j/N)*2-1; const rn=Math.hypot(x,y);
+      const z=-depthAt(rn); pts[i][j]=project(x,y,z); pts[i][j].rn=rn; } }
+  ctx.lineWidth=1;
+  // draw rows then cols
+  function lineColor(rn){ const d=Math.min(1,dipAt(rn)*f); // visual intensity
+    const t=Math.pow(d,0.5);
+    const r=Math.round(40+ t*150), g=Math.round(150+t*90), b=Math.round(110+ -40*t+60);
+    const a=0.22+0.6*t;
+    return 'rgba('+r+','+g+','+b+','+a+')'; }
+  ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<=N;i++){ for(let j=0;j<N;j++){ const a=pts[i][j],b=pts[i][j+1];
+      ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy);
+      ctx.strokeStyle=lineColor((a.rn+b.rn)/2); ctx.stroke(); } }
+  for(let j=0;j<=N;j++){ for(let i=0;i<N;i++){ const a=pts[i][j],b=pts[i+1][j];
+      ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy);
+      ctx.strokeStyle=lineColor((a.rn+b.rn)/2); ctx.stroke(); } }
+  ctx.globalCompositeOperation='source-over';
+
+  // central mass at bottom of well
+  drawMass();
+
+  // ball + trail
+  if(state.ball) drawBall();
+
+  // depth axis indicator (vertical line at centre)
+  drawAxis();
+}
+
+function drawMass(){
+  const z=-depthAt(0); const p=project(0,0,z);
+  const p2=state.preset;
+  const baseR = p2.key==='bh'?22 : p2.key==='ns'?17 : p2.M<=0?9:14;
+  // glow
+  const g=ctx.createRadialGradient(p.sx,p.sy,0,p.sx,p.sy,baseR*3.4);
+  if(p2.key==='bh'){ g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(0.5,'rgba(40,10,60,.7)'); g.addColorStop(1,'rgba(120,40,200,0)'); }
+  else { g.addColorStop(0,'rgba(255,255,245,.95)'); g.addColorStop(0.4,'rgba(255,225,160,.6)'); g.addColorStop(1,'rgba(255,180,80,0)'); }
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.sx,p.sy,baseR*3.4,0,6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(p.sx,p.sy,baseR,0,6.2832);
+  ctx.fillStyle= p2.key==='bh'?'#000':'#fff7df'; ctx.fill();
+  if(p2.key==='bh'){ ctx.strokeStyle='rgba(180,120,255,.8)'; ctx.lineWidth=2; ctx.stroke(); }
+}
+
+function drawBall(){
+  const b=state.ball;
+  // trail
+  ctx.beginPath();
+  for(let k=0;k<state.trail.length;k++){ const t=state.trail[k]; const rn=Math.hypot(t.x,t.y);
+    const pr=project(t.x,t.y,-depthAt(rn)); if(k===0)ctx.moveTo(pr.sx,pr.sy);else ctx.lineTo(pr.sx,pr.sy); }
+  ctx.strokeStyle='rgba(127,233,255,.55)'; ctx.lineWidth=1.6; ctx.stroke();
+  const rn=Math.hypot(b.x,b.y); const p=project(b.x,b.y,-depthAt(rn)-0.02);
+  const g=ctx.createRadialGradient(p.sx,p.sy,0,p.sx,p.sy,12);
+  g.addColorStop(0,'#eaffff'); g.addColorStop(.5,'#7fe9ff'); g.addColorStop(1,'rgba(127,233,255,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.sx,p.sy,12,0,6.2832); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(p.sx,p.sy,3.5,0,6.2832); ctx.fill();
+}
+
+function drawAxis(){
+  const top=project(0,0,0.0), bot=project(0,0,-MAXDEPTH);
+  ctx.setLineDash([4,5]); ctx.strokeStyle='rgba(157,255,208,.35)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(top.sx,top.sy); ctx.lineTo(bot.sx,bot.sy); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='rgba(157,255,208,.8)'; ctx.font='11px Segoe UI,sans-serif'; ctx.textAlign='left';
+  ctx.fillText('slow time', bot.sx+8, bot.sy);
+  ctx.fillText('fast time', top.sx+8, top.sy+4);
+}
+
+/* ---------- physics step for ball (normalized illustrative orbit) ---------- */
+function step(dt){
+  const b=state.ball; if(!b||!b.alive) return;
+  const r=Math.hypot(b.x,b.y)+1e-4;
+  const KG=0.16, soft=0.0025;
+  const inv=KG/Math.pow(r*r+soft,1.5);
+  b.vx -= b.x*inv*dt; b.vy -= b.y*inv*dt;
+  // mild loss so it spirals in (rolling friction in the analogy)
+  b.vx*=0.9985; b.vy*=0.9985;
+  b.x += b.vx*dt; b.y += b.vy*dt;
+  state.trail.push({x:b.x,y:b.y}); if(state.trail.length>240) state.trail.shift();
+  if(r<0.05){ b.alive=false; setTimeout(()=>{ if(state.ball) dropBall(); }, 600); }
+}
+
+/* ---------- readout ---------- */
+function fmt(n){ if(!isFinite(n)) return '∞'; if(n===0) return '0';
+  const a=Math.abs(n); if(a>=1e5||a<1e-3) return n.toExponential(3); return n.toFixed(a<1?5:2); }
+function updateReadout(){
+  const p=state.preset;
+  let g,dt,u,pm;
+  if(p.M<=0){ g=0; dt=1; u=0; pm=0; }
+  else { g=PHYS.gLocal(p.M,p.R); dt=PHYS.dilation(p.M,p.R); u=PHYS.U(p.M,p.R); pm=g/PHYS.C2; }
+  if(p.canon){ document.getElementById('gval').textContent=p.canon.g;
+    document.getElementById('dtval').textContent=p.canon.dt;
+    document.getElementById('uval').textContent=p.canon.u;
+    document.getElementById('pmval').textContent=p.canon.pm;
+    document.getElementById('pm2').textContent=p.canon.pm; document.getElementById('g2').textContent=p.canon.g;
+  } else {
+    document.getElementById('gval').textContent = (p.key==='bh')?'∞ (horizon)':fmt(g);
+    document.getElementById('dtval').textContent = dt===0?'0 (clocks stop)':dt.toFixed(11);
+    document.getElementById('uval').textContent = u.toExponential(3);
+    document.getElementById('pmval').textContent = isFinite(pm)?pm.toExponential(3):'∞';
+    document.getElementById('pm2').textContent = isFinite(pm)?pm.toExponential(3):'∞';
+    document.getElementById('g2').textContent = isFinite(g)?fmt(g):'∞';
+  }
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function loop(now){ const dt=Math.min(0.05,(now-last)/1000); last=now;
+  for(let s=0;s<3;s++) step(dt/3*60*0.5); // sub-steps, scaled for stability
+  draw(); requestAnimationFrame(loop); }
+updateReadout(); updateExLabel(); updateExHint();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

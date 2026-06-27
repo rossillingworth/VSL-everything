@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clock-Rate Heatmap — Timespace POC</title>
+<style>
+  :root{
+    --ink:#eaf0ff; --dim:#93a0c8; --faint:#5d6892;
+    --hot:#ff5a3c; --cool:#5a52ff; --ring:#ffffff;
+    --panel:rgba(8,10,22,.84); --edge:rgba(110,130,210,.22);
+    --accent:#ffb24a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#04050c;color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+  canvas{display:block;position:fixed;inset:0;touch-action:none}
+  .panel{position:fixed;background:var(--panel);border:1px solid var(--edge);border-radius:12px;
+    backdrop-filter:blur(7px);box-shadow:0 10px 40px rgba(0,0,0,.55)}
+  #controls{top:14px;left:14px;width:286px;padding:14px}
+  #controls h1{margin:0 0 2px;font-size:15px;letter-spacing:.4px}
+  #controls .sub{font-size:11px;color:var(--dim);margin-bottom:12px;line-height:1.4}
+  .block{margin:12px 0 0}
+  .lab{font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;color:var(--faint);margin-bottom:6px;display:flex;justify-content:space-between}
+  .lab b{color:var(--accent);font-weight:600;text-transform:none;letter-spacing:0}
+  .masses{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+  .masses button{font:inherit;font-size:11px;padding:7px 4px;border-radius:8px;cursor:pointer;
+    background:#11142a;color:var(--dim);border:1px solid var(--edge);transition:.12s}
+  .masses button:hover{color:#fff;border-color:var(--accent)}
+  .masses button.on{background:linear-gradient(#3a1c12,#211009);color:#ffd0a8;border-color:var(--hot);box-shadow:0 0 14px rgba(255,90,60,.28)}
+  input[type=range]{width:100%;accent-color:var(--hot);cursor:pointer}
+  .toggle{display:flex;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+  .toggle button{flex:1;font:inherit;font-size:11.5px;padding:7px;background:#0e1124;color:var(--dim);border:0;cursor:pointer}
+  .toggle button.on{background:var(--accent);color:#221000;font-weight:600}
+  .checkrow{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--dim);cursor:pointer;margin-top:10px}
+  .checkrow input{accent-color:var(--accent);width:15px;height:15px}
+  .hint{font-size:10.5px;color:var(--faint);margin-top:7px;line-height:1.4}
+  .btn{font:inherit;font-size:12px;padding:8px 10px;border-radius:8px;cursor:pointer;background:#11142a;
+    color:var(--ink);border:1px solid var(--edge);width:100%;transition:.12s}
+  .btn:hover{border-color:var(--accent);color:#fff}
+  #views{top:14px;right:14px}
+  details.views{font-size:12px}
+  details.views>summary{list-style:none;cursor:pointer;padding:10px 14px;color:var(--accent);user-select:none;font-weight:600}
+  details.views>summary::-webkit-details-marker{display:none}
+  details.views[open]>summary{border-bottom:1px solid var(--edge)}
+  .vwrap{max-height:60vh;overflow:auto;padding:6px}
+  .vgroup{font-size:9.5px;text-transform:uppercase;letter-spacing:1px;color:var(--faint);padding:8px 8px 3px}
+  .vwrap a{display:block;text-decoration:none;color:var(--dim);padding:5px 9px;border-radius:6px;font-size:11.5px}
+  .vwrap a:hover{background:#141a30;color:#fff}
+  .vwrap a.cur{color:#ffd0a8;background:#2a130a}
+  #readout{bottom:14px;left:14px;width:300px;padding:13px 14px}
+  #readout .rt{font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--faint);margin-bottom:8px}
+  .gbig{font-size:30px;font-weight:700;color:var(--accent);line-height:1}
+  .gbig small{font-size:13px;color:var(--dim);font-weight:400}
+  .kv{display:flex;justify-content:space-between;font-size:11.5px;margin-top:7px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .kv b{color:var(--ink);font-weight:600}
+  .punch{font-size:11px;color:var(--accent);margin-top:10px;line-height:1.45;border-top:1px solid var(--edge);padding-top:9px}
+  .anno{display:none}
+  body.anno .anno{display:block}
+  body.anno .anno-inline{display:inline}
+  .disc{display:none;font-size:10px;color:var(--faint);margin-top:8px;line-height:1.4;font-style:italic}
+  body.anno .disc{display:block}
+  /* colorbar */
+  #cbar{position:fixed;right:14px;bottom:14px;width:200px;padding:10px 12px}
+  #cbar .ct{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--faint);margin-bottom:6px;display:flex;justify-content:space-between}
+  #cbargrad{height:14px;border-radius:4px;border:1px solid var(--edge)}
+  #cbar .ends{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:4px}
+  #cbar .units{display:none;font-size:10px;color:var(--faint);margin-top:5px;text-align:center}
+  body.anno #cbar .units{display:block}
+  /* overlay */
+  #overlay{position:fixed;inset:0;background:rgba(2,3,9,.86);display:flex;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(3px)}
+  #overlay.hidden{display:none}
+  .card{max-width:560px;margin:20px;background:linear-gradient(#10121f,#0a0c16);border:1px solid var(--hot);
+    border-radius:16px;padding:26px 28px;box-shadow:0 0 60px rgba(255,90,60,.2)}
+  .card h2{margin:0 0 6px;font-size:20px;color:var(--accent)}
+  .card p{font-size:14px;line-height:1.6;color:var(--ink)}
+  .card .an{font-size:13.5px;color:var(--accent);background:rgba(255,178,74,.08);border-left:3px solid var(--accent);
+    padding:10px 14px;border-radius:6px;margin:14px 0}
+  .card button{font:inherit;margin-top:8px;padding:10px 18px;border-radius:9px;border:1px solid var(--hot);
+    background:var(--hot);color:#fff;font-weight:600;cursor:pointer}
+  #help{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);font-size:11.5px;padding:9px 14px}
+  #help button{font:inherit;background:none;border:0;color:var(--accent);cursor:pointer;font-weight:600}
+  #badge{position:fixed;top:0;left:50%;transform:translateX(-50%);font-size:10px;color:var(--faint);
+    padding:4px 12px;letter-spacing:.6px;background:rgba(4,5,12,.7);border-radius:0 0 8px 8px;border:1px solid var(--edge);border-top:0}
+  #launchhint{position:fixed;left:50%;top:46px;transform:translateX(-50%);font-size:11.5px;color:var(--dim);
+    pointer-events:none;background:rgba(4,5,12,.5);padding:4px 12px;border-radius:20px;border:1px solid var(--edge)}
+  @media (max-width:720px){#controls{width:230px}#readout{width:220px}#cbar{width:150px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="launchhint">drag anywhere to launch a test particle →</div>
+
+<div id="controls" class="panel">
+  <h1>Clock-Rate Heatmap</h1>
+  <div class="sub">Colour <b style="color:#ff7a5c">=</b> how fast a clock ticks here. Cool indigo = fast time (far). Hot red = slow time (near the mass).</div>
+
+  <div class="block">
+    <div class="lab">Mode</div>
+    <div class="toggle" id="mode">
+      <button data-m="simple" class="on">Simple</button>
+      <button data-m="anno">Annotated</button>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="lab">Local mass</div>
+    <div class="masses" id="masses"></div>
+  </div>
+
+  <div class="block">
+    <div class="lab">Exaggeration <b id="exlab">×1</b></div>
+    <input type="range" id="exag" min="0" max="1000" value="0">
+    <div class="hint" id="exhint">Sharpens the (real but tiny) gradient so the colours separate.</div>
+  </div>
+
+  <label class="checkrow"><input type="checkbox" id="contours" checked> Isochrone rings (equal clock-rate)</label>
+  <label class="checkrow"><input type="checkbox" id="grad"> Gradient arrow at particle</label>
+
+  <div class="block"><button class="btn" id="clear">Clear particle &amp; trail</button></div>
+  <div class="hint">Things drift toward the slow (hot) zone — the particle curves along the colour gradient with no force pushing it.</div>
+</div>
+
+<div id="views" class="panel">
+  <details class="views"><summary>views ▾</summary><div class="vwrap" id="vlist"></div></details>
+</div>
+
+<div id="readout" class="panel">
+  <div class="rt">g-readout · surface</div>
+  <div class="gbig"><span id="gval">9.8198</span> <small>m/s²</small></div>
+  <div class="kv"><span>clock rate at mass dT</span><b id="dtval">0.99999999930</b></div>
+  <div class="kv anno"><span>potential U = GM/Rc²</span><b id="uval">6.9613e-10</b></div>
+  <div class="kv anno"><span>Δrate per metre up</span><b id="pmval">1.0926e-16</b></div>
+  <div class="punch">g = c² × (rate-change per metre of height). <span class="anno-inline" style="display:none">c² × <b id="pm2">1.0926e-16</b> = <b id="g2">9.8198</b> m/s².</span></div>
+  <div class="disc">GR's measurable predictions are unchanged; this re-interprets what the same maths <i>means</i> — colour is clock-rate, the well is in time.</div>
+</div>
+
+<div id="cbar" class="panel">
+  <div class="ct"><span>fast time</span><span>slow time</span></div>
+  <div id="cbargrad"></div>
+  <div class="ends"><span id="cbHi">1.0</span><span id="cbLo">0.0</span></div>
+  <div class="units" id="cbUnits">scale = local dilation dT (visual stretch ×<span id="cbEx">1</span>)</div>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <h2>What am I looking at?</h2>
+    <p>This is a map seen from directly above a mass. Every pixel is coloured by <b>how fast time runs there</b>: deep indigo where clocks run fast (far away), glowing red where clocks run slow (close to the mass). The white rings join up all the places where time runs at the <i>same</i> rate.</p>
+    <p>Drag anywhere to flick a test particle across the map. Watch it bend toward the hot centre — it is simply drifting "downhill" toward slower time. That drift is what we usually call gravity.</p>
+    <div class="an"><b>The analogy:</b> a marble rolling across a warm-to-cold metal sheet, always veering toward the warm side. Nothing pushes it — the warmth (slow time) just bends its path.</div>
+    <button id="closeov">Got it — show me</button>
+  </div>
+</div>
+
+<div id="help" class="panel"><button id="helpbtn">? What am I looking at</button></div>
+<div id="badge">POC · Clock-Rate Heatmap · local demo, no server</div>
+
+<script>
+"use strict";
+/* ---------- shared physics ---------- */
+const PHYS={
+  C:299792458, C2:8.98755e16, G:6.6743e-11,
+  U(M,r){ return (M<=0||r<=0)?0:(this.G*M)/(r*this.C2); },
+  dilation(M,r){ const x=1-2*this.U(M,r); return x<=0?0:Math.sqrt(x); },
+  gLocal(M,r){ const x=1-2*this.U(M,r); if(x<=0) return Infinity; return (this.G*M)/(r*r*x); },
+  rs(M){ return 2*this.G*M/this.C2; }
+};
+const SUN=1.989e30;
+const PRESETS=[
+  {key:'flat', label:'Flat',         M:0,         R:1,        span:8},
+  {key:'earth',label:'Earth',        M:5.97219e24,R:6371000,  span:8,
+     canon:{g:'9.8198',dt:'0.99999999930',u:'6.9613e-10',pm:'1.0926e-16'}},
+  {key:'sun',  label:'Sun',          M:SUN,       R:6.9634e8, span:6},
+  {key:'wd',   label:'White dwarf',  M:SUN,       R:6.0e6,    span:6},
+  {key:'ns',   label:'Neutron star', M:1.4*SUN,   R:1.2e4,    span:5},
+  {key:'bh',   label:'Black hole',   M:1.0e31,    R:null,     span:4}
+];
+PRESETS.forEach(p=>{ if(p.key==='bh') p.R=PHYS.rs(p.M); });
+
+const CATALOG=[
+  ['A · 1D Minkowski',[['tipping-cones','Tipping light-cones'],['clock-ladder','Clock ladder'],['proper-time-grid','Proper-time grid'],['embedding-flip','Embedding flip'],['geodesic-race','Geodesic race']]],
+  ['B · 2D fields',[['time-well','The Time Well'],['clockrate-heatmap','Clock-rate heatmap'],['lightcone-field-2d','Light-cone field 2D'],['clock-vector-field','Clock vector field'],['isochron-shells','Isochron shells']]],
+  ['C · Causal field',[['causal-ripples','Causal ripples'],['refraction-medium','Refraction medium'],['processing-lattice','Processing lattice'],['causal-graph','Causal graph']]],
+  ['D · Observation',[['redshift-spectrum','Redshift spectrum'],['doppler-radar','Doppler radar'],['clock-dial-field','Clock-dial field']]],
+  ['E · Narrative',[['escalator-to-the-future','Escalator to the future'],['river-model','River model'],['two-photon-elevator','Two-photon elevator']]]
+];
+const SELF='clockrate-heatmap';
+
+const state={ preset:PRESETS[1], exag:0, anno:false, contours:true, gradArrow:false, particle:null, trail:[] };
+
+/* ---------- thermal colormap: t in [0,1], 0=cool/fast 1=hot/slow ---------- */
+const STOPS=[
+  [0.00,[18,12,60]],   // deep indigo
+  [0.18,[40,30,150]],  // indigo-blue
+  [0.36,[30,90,200]],  // blue
+  [0.52,[20,170,180]], // teal
+  [0.66,[120,200,70]], // green
+  [0.78,[245,210,40]], // yellow
+  [0.90,[255,110,30]], // orange
+  [1.00,[255,245,235]] // white-hot
+];
+function thermal(t){ t=Math.max(0,Math.min(1,t));
+  for(let i=1;i<STOPS.length;i++){ if(t<=STOPS[i][0]){ const a=STOPS[i-1],b=STOPS[i];
+    const f=(t-a[0])/(b[0]-a[0]);
+    return [a[1][0]+(b[1][0]-a[1][0])*f, a[1][1]+(b[1][1]-a[1][1])*f, a[1][2]+(b[1][2]-a[1][2])*f]; } }
+  return STOPS[STOPS.length-1][1];
+}
+// build colorbar gradient css
+(function(){ let s=[]; for(let i=0;i<=20;i++){ const c=thermal(i/20); s.push('rgb('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+') '+(i*5)+'%'); }
+  document.getElementById('cbargrad').style.background='linear-gradient(90deg,'+s.join(',')+')'; })();
+
+/* ---------- DOM ---------- */
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1, img=null;
+function resize(){ DPR=Math.min(1.5,window.devicePixelRatio||1); W=window.innerWidth; H=window.innerHeight;
+  cv.style.width=W+'px'; cv.style.height=H+'px'; cv.width=Math.floor(W*DPR); cv.height=Math.floor(H*DPR);
+  img=ctx.createImageData(cv.width,cv.height); renderField(); }
+window.addEventListener('resize',resize);
+
+// world mapping: mass at screen centre; metres-per-pixel chosen from preset
+function viewScale(){ // metres per CSS pixel so the field spans ~ preset.span * R across half-width
+  const half=Math.min(W,H)*0.5; return (state.preset.R*state.preset.span)/half; }
+function px2r(px,py){ const cx=W/2, cy=H/2; const dx=(px-cx)*viewScale(), dy=(py-cy)*viewScale();
+  return Math.max(state.preset.R, Math.hypot(dx,dy)); }
+function exFactor(){ return Math.pow(10,(state.exag/1000)*10); }
+
+/* ---------- field render (per-pixel) ---------- */
+function renderField(){
+  if(!img) return;
+  const p=state.preset, data=img.data, mpp=viewScale()*DPR; // metres per device-pixel
+  const cx=cv.width/2, cy=cv.height/2, f=exFactor(), Rsurf=p.R, M=p.M;
+  // baseline: far-field dilation so the cool end maps to ~1
+  for(let y=0;y<cv.height;y++){ const dyy=(y-cy)*mpp;
+    for(let x=0;x<cv.width;x++){ const dxx=(x-cx)*mpp; let r=Math.hypot(dxx,dyy);
+      let t;
+      if(M<=0){ t=0.04; }
+      else { if(r<Rsurf) r=Rsurf; const dip=1-PHYS.dilation(M,r); // real, in [0,1]
+        t=Math.tanh(dip*f*0.9); // hotter (1) = slower time
+      }
+      const c=thermal(t); const i=(y*cv.width+x)*4;
+      data[i]=c[0]|0; data[i+1]=c[1]|0; data[i+2]=c[2]|0; data[i+3]=255;
+    } }
+  ctx.putImageData(img,0,0);
+}
+
+/* ---------- overlays drawn each frame on a second pass ---------- */
+function drawOverlays(){
+  const p=state.preset;
+  // mass core marker
+  const cx=W/2, cy=H/2, mpp=viewScale();
+  const coreScreen=Math.max(4, p.R/mpp);
+  // event-horizon / surface ring
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx,cy,coreScreen,0,6.2832);
+  ctx.fillStyle= p.key==='bh'?'#000':'rgba(255,250,245,.9)';
+  if(p.M>0){ ctx.fill(); }
+  if(p.key==='bh'){ ctx.lineWidth=2; ctx.strokeStyle='rgba(255,180,140,.9)'; ctx.stroke(); }
+  ctx.restore();
+
+  // contour rings (equal clock-rate)
+  if(state.contours && p.M>0){ drawContours(cx,cy,mpp); }
+
+  // particle + trail + gradient
+  if(state.particle){ drawParticle(cx,cy,mpp); }
+}
+
+function drawContours(cx,cy,mpp){
+  const p=state.preset; ctx.save(); ctx.lineWidth=1; ctx.font='10px Segoe UI,sans-serif';
+  // choose target dilation levels relative to the range visible
+  const rMin=p.R, rMax=p.R*p.span;
+  const dMin=PHYS.dilation(p.M,rMin), dMax=PHYS.dilation(p.M,rMax);
+  const levels=8;
+  for(let k=1;k<levels;k++){
+    const dt=dMin+(dMax-dMin)*(k/levels); // target dilation
+    const u=(1-dt*dt)/2; const r=(u<=0)?rMax: (PHYS.G*p.M)/(u*PHYS.C2);
+    if(r<rMin||r>rMax*1.05) continue;
+    const sr=r/mpp;
+    ctx.beginPath(); ctx.arc(cx,cy,sr,0,6.2832);
+    ctx.strokeStyle='rgba(255,255,255,'+(0.18+0.16*(k/levels))+')'; ctx.stroke();
+    if(state.anno){ ctx.fillStyle='rgba(255,255,255,.7)';
+      ctx.fillText('dT='+dt.toFixed(p.key==='ns'||p.key==='bh'?3:9), cx+sr*0.7+3, cy-sr*0.7); }
+  }
+  ctx.restore();
+}
+
+function drawParticle(cx,cy,mpp){
+  const pa=state.particle;
+  // trail
+  ctx.beginPath();
+  for(let k=0;k<state.trail.length;k++){ const t=state.trail[k];
+    const sx=cx+t.x/mpp, sy=cy+t.y/mpp; if(k===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy); }
+  ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=1.8; ctx.stroke();
+  const sx=cx+pa.x/mpp, sy=cy+pa.y/mpp;
+  const g=ctx.createRadialGradient(sx,sy,0,sx,sy,13);
+  g.addColorStop(0,'#ffffff'); g.addColorStop(.5,'#bcd2ff'); g.addColorStop(1,'rgba(188,210,255,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,13,0,6.2832); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(sx,sy,3.5,0,6.2832); ctx.fill();
+  // gradient arrow (points toward slow time = toward mass = -∇rate)
+  if(state.gradArrow){ const r=Math.hypot(pa.x,pa.y)||1; const ux=-pa.x/r, uy=-pa.y/r;
+    const len=46; ctx.strokeStyle='#ffb24a'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+ux*len,sy+uy*len); ctx.stroke();
+    const ang=Math.atan2(uy,ux); ctx.beginPath(); ctx.moveTo(sx+ux*len,sy+uy*len);
+    ctx.lineTo(sx+ux*len-9*Math.cos(ang-0.4),sy+uy*len-9*Math.sin(ang-0.4));
+    ctx.lineTo(sx+ux*len-9*Math.cos(ang+0.4),sy+uy*len-9*Math.sin(ang+0.4));
+    ctx.closePath(); ctx.fillStyle='#ffb24a'; ctx.fill();
+    if(state.anno){ ctx.fillStyle='#ffd0a8'; ctx.font='10px Segoe UI,sans-serif'; ctx.textAlign='left';
+      ctx.fillText('−∇(clock rate)', sx+ux*len+6, sy+uy*len); }
+  }
+}
+
+/* ---------- particle physics (illustrative, in metres) ---------- */
+function launch(x0,y0,vx,vy){ state.particle={x:x0,y:y0,vx:vx,vy:vy}; state.trail=[]; }
+function stepParticle(dt){
+  const pa=state.particle; if(!pa) return; const p=state.preset; if(p.M<=0) return;
+  const r=Math.hypot(pa.x,pa.y)+1e-9;
+  // a = -gLocal(r) * r_hat  (the "pull" = c² × clock-rate gradient)
+  let a=PHYS.gLocal(p.M, Math.max(p.R,r)); if(!isFinite(a)) a=PHYS.gLocal(p.M,p.R*1.001);
+  const ax=-a*pa.x/r, ay=-a*pa.y/r;
+  pa.vx+=ax*dt; pa.vy+=ay*dt; pa.x+=pa.vx*dt; pa.y+=pa.vy*dt;
+  state.trail.push({x:pa.x,y:pa.y}); if(state.trail.length>360) state.trail.shift();
+  if(r<p.R*1.02){ // captured
+    state.particle=null;
+  }
+}
+
+/* ---------- launch interaction (drag) ---------- */
+let dragging=false, dx0=0,dy0=0,dxc=0,dyc=0;
+cv.addEventListener('pointerdown',e=>{ dragging=true; dx0=dxc=e.clientX; dy0=dyc=e.clientY; cv.setPointerCapture(e.pointerId); document.getElementById('launchhint').style.opacity=0; });
+cv.addEventListener('pointermove',e=>{ if(!dragging) return; dxc=e.clientX; dyc=e.clientY; });
+cv.addEventListener('pointerup',e=>{ if(!dragging) return; dragging=false;
+  const mpp=viewScale(), cx=W/2, cy=H/2;
+  const x0=(dx0-cx)*mpp, y0=(dy0-cy)*mpp;
+  // velocity from drag vector; scale so a moderate drag gives a nice orbit speed
+  const orbitV=Math.sqrt(PHYS.gLocal(state.preset.M,Math.max(state.preset.R,Math.hypot(x0,y0)))*Math.hypot(x0,y0));
+  const dragLen=Math.hypot(dxc-dx0,dyc-dy0)||1;
+  const vmag=orbitV*Math.min(2.2,dragLen/120+0.25);
+  const vx=(dxc-dx0)/dragLen*vmag, vy=(dyc-dy0)/dragLen*vmag;
+  if(state.preset.M>0) launch(x0,y0,vx,vy);
+});
+cv.addEventListener('pointercancel',()=>dragging=false);
+
+/* ---------- UI wiring ---------- */
+const massWrap=document.getElementById('masses');
+PRESETS.forEach(p=>{ const b=document.createElement('button'); b.textContent=p.label; b.dataset.k=p.key;
+  if(p.key===state.preset.key) b.classList.add('on');
+  b.onclick=()=>{ state.preset=p; [...massWrap.children].forEach(x=>x.classList.toggle('on',x.dataset.k===p.key));
+    state.particle=null; state.trail=[]; renderField(); updateReadout(); updateExHint(); updateCbar(); };
+  massWrap.appendChild(b); });
+
+const vlist=document.getElementById('vlist');
+CATALOG.forEach(([grp,items])=>{ const g=document.createElement('div'); g.className='vgroup'; g.textContent=grp; vlist.appendChild(g);
+  items.forEach(([slug,name])=>{ const a=document.createElement('a'); a.textContent=name; a.href='poc.'+slug+'.html';
+    if(slug===SELF){ a.className='cur'; a.href='#'; } vlist.appendChild(a); }); });
+
+document.getElementById('mode').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  state.anno=b.dataset.m==='anno'; document.body.classList.toggle('anno',state.anno);
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x===b)); updateReadout(); updateCbar(); });
+
+const exEl=document.getElementById('exag'), exLab=document.getElementById('exlab');
+exEl.addEventListener('input',()=>{ state.exag=+exEl.value; updateExLabel(); renderField(); updateCbar(); });
+function updateExLabel(){ const f=exFactor(); exLab.textContent='×'+(f<1000?f.toFixed(0):f.toExponential(1).replace('e+','e')); }
+function updateExHint(){ const p=state.preset;
+  document.getElementById('exhint').textContent = p.key==='flat'
+    ? 'No mass — uniform cold map. Pick a mass to heat the centre.'
+    : (p.key==='ns'||p.key==='bh') ? 'Already blatant at ×1; exaggeration just blows out the core.'
+    : 'Sharpens the real-but-tiny gradient until the colours separate.'; }
+
+document.getElementById('contours').addEventListener('change',e=>state.contours=e.target.checked);
+document.getElementById('grad').addEventListener('change',e=>state.gradArrow=e.target.checked);
+document.getElementById('clear').onclick=()=>{ state.particle=null; state.trail=[]; };
+
+const overlay=document.getElementById('overlay');
+document.getElementById('closeov').onclick=()=>overlay.classList.add('hidden');
+document.getElementById('helpbtn').onclick=()=>overlay.classList.remove('hidden');
+
+function updateCbar(){ const p=state.preset;
+  document.getElementById('cbEx').textContent = exFactor()<1000?exFactor().toFixed(0):exFactor().toExponential(1).replace('e+','e');
+  if(p.M<=0){ document.getElementById('cbHi').textContent='1.0'; document.getElementById('cbLo').textContent='1.0'; return; }
+  const dFar=PHYS.dilation(p.M,p.R*p.span), dNear=PHYS.dilation(p.M,p.R);
+  const dig=(p.key==='ns'||p.key==='bh')?3:9;
+  document.getElementById('cbHi').textContent=dFar.toFixed(dig);
+  document.getElementById('cbLo').textContent=dNear.toFixed(dig);
+}
+
+function fmt(n){ if(!isFinite(n)) return '∞'; if(n===0) return '0';
+  const a=Math.abs(n); if(a>=1e5||a<1e-3) return n.toExponential(3); return n.toFixed(a<1?5:2); }
+function updateReadout(){
+  const p=state.preset; let g,dt,u,pm;
+  if(p.M<=0){ g=0; dt=1; u=0; pm=0; } else { g=PHYS.gLocal(p.M,p.R); dt=PHYS.dilation(p.M,p.R); u=PHYS.U(p.M,p.R); pm=g/PHYS.C2; }
+  if(p.canon){ set('gval',p.canon.g); set('dtval',p.canon.dt); set('uval',p.canon.u); set('pmval',p.canon.pm); set('pm2',p.canon.pm); set('g2',p.canon.g); }
+  else { set('gval', p.key==='bh'?'∞ (horizon)':fmt(g));
+    set('dtval', dt===0?'0 (clocks stop)':dt.toFixed(11));
+    set('uval', u.toExponential(3)); set('pmval', isFinite(pm)?pm.toExponential(3):'∞');
+    set('pm2', isFinite(pm)?pm.toExponential(3):'∞'); set('g2', isFinite(g)?fmt(g):'∞'); }
+}
+function set(id,v){ document.getElementById(id).textContent=v; }
+
+/* ---------- main loop ---------- */
+let last=performance.now();
+function loop(now){ let dt=Math.min(0.05,(now-last)/1000); last=now;
+  // particle integration with sub-steps scaled into "sim seconds" so orbits are watchable
+  if(state.particle){ const simDt=dt*timeScale(); const sub=8;
+    for(let s=0;s<sub;s++) stepParticle(simDt/sub); }
+  // redraw field cached + overlays. putImageData ignores transform (device px);
+  // overlays are authored in CSS px, so apply a DPR transform for them.
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.putImageData(img,0,0);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  drawOverlays();
+  requestAnimationFrame(loop);
+}
+// timeScale: real orbital periods are seconds(NS)..years(Sun); compress to a few seconds on screen
+function timeScale(){ const p=state.preset; const rref=p.R*2;
+  const v=Math.sqrt(PHYS.gLocal(p.M,rref)*rref); const period=2*Math.PI*rref/Math.max(1e-9,v);
+  return period/6; } // want ~6s visible period
+
+resize(); updateReadout(); updateExLabel(); updateExHint(); updateCbar();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proper-Time Graph Paper — Timespace POC</title>
+<style>
+  /* ============================================================
+     PALETTE: graph-paper green/grey · magenta geodesic · mass shadow
+     ============================================================ */
+  :root{
+    --paper:#0e1411;          /* dark drafting board */
+    --paper2:#0a0f0c;
+    --grid:#1f6b4a;           /* graph green */
+    --grid-soft:#143b2c;
+    --grid-major:#39d98a;     /* bright green major lines */
+    --ink:#cfe9dc;            /* readable text */
+    --ink-dim:#7fa090;
+    --magenta:#ff3fae;        /* the geodesic */
+    --magenta-soft:#ff8fd2;
+    --amber:#ffcf5c;
+    --shadow:#05201a;
+    --panel:rgba(8,16,13,.82);
+    --panel-edge:#1c4d39;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:
+      radial-gradient(1200px 700px at 70% -10%, #16241c 0%, var(--paper) 55%, var(--paper2) 100%);
+    color:var(--ink);font-family:var(--sans);overflow:hidden;
+  }
+  /* ---- layout ---- */
+  #stage{position:fixed;inset:0;display:flex;flex-direction:column}
+  header.bar{
+    display:flex;align-items:center;gap:14px;padding:10px 16px;
+    border-bottom:1px solid var(--panel-edge);background:var(--panel);
+    backdrop-filter:blur(4px);z-index:5;
+  }
+  header .title{font-weight:700;letter-spacing:.3px;font-size:15px}
+  header .title small{color:var(--ink-dim);font-weight:400}
+  header .spacer{flex:1}
+  .pill{
+    font:600 12px/1 var(--sans);color:var(--ink);background:#10271d;
+    border:1px solid var(--panel-edge);padding:7px 11px;border-radius:999px;cursor:pointer;
+    user-select:none;transition:.15s;
+  }
+  .pill:hover{border-color:var(--grid-major);color:#fff}
+  .pill.on{background:var(--grid-major);color:#04150d;border-color:var(--grid-major)}
+  #main{flex:1;position:relative;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  /* ---- control dock (left) ---- */
+  #dock{
+    position:absolute;left:14px;top:14px;width:266px;max-width:46vw;
+    background:var(--panel);border:1px solid var(--panel-edge);border-radius:12px;
+    padding:13px 14px 15px;z-index:4;backdrop-filter:blur(6px);
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  #dock h2{margin:2px 0 9px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim)}
+  .massrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px}
+  .mbtn{
+    font:600 11px/1 var(--sans);color:var(--ink);background:#0c1f17;
+    border:1px solid var(--panel-edge);padding:6px 8px;border-radius:7px;cursor:pointer;transition:.13s;
+  }
+  .mbtn:hover{border-color:var(--grid-major)}
+  .mbtn.on{background:var(--grid-major);color:#04150d;border-color:var(--grid-major)}
+  .ctl{margin:10px 0}
+  .ctl label{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-dim);margin-bottom:5px}
+  .ctl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{
+    -webkit-appearance:none;width:100%;height:4px;border-radius:3px;
+    background:linear-gradient(90deg,var(--grid-soft),var(--grid-major));outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:var(--magenta);border:2px solid #fff;cursor:pointer;box-shadow:0 0 8px var(--magenta);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:var(--magenta);
+    border:2px solid #fff;cursor:pointer;
+  }
+  .togrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px}
+
+  /* ---- g-readout panel (bottom-left) ---- */
+  #greadout{
+    position:absolute;left:14px;bottom:46px;width:266px;max-width:46vw;
+    background:var(--panel);border:1px solid var(--panel-edge);border-radius:12px;
+    padding:12px 14px;z-index:4;backdrop-filter:blur(6px);font-family:var(--mono);
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  #greadout .gtitle{font:700 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:8px}
+  #greadout .big{font-size:25px;font-weight:700;color:#fff;letter-spacing:.5px}
+  #greadout .big small{font-size:13px;color:var(--ink-dim);font-weight:400}
+  #greadout .line{font-size:11.5px;color:var(--ink-dim);margin-top:5px;line-height:1.45}
+  #greadout .line b{color:var(--grid-major)}
+  #greadout .chain{display:none;margin-top:9px;padding-top:9px;border-top:1px dashed var(--panel-edge);
+    font-size:11px;line-height:1.55;color:var(--magenta-soft);white-space:pre-wrap}
+  body.annot #greadout .chain{display:block}
+
+  /* ---- legend (top-right, annotated only) ---- */
+  #legend{
+    position:absolute;right:14px;top:14px;width:248px;max-width:44vw;display:none;
+    background:var(--panel);border:1px solid var(--panel-edge);border-radius:12px;
+    padding:12px 14px;z-index:4;backdrop-filter:blur(6px);font-size:12px;line-height:1.5;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  body.annot #legend{display:block}
+  #legend h3{margin:0 0 7px;font:700 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--grid-major)}
+  #legend code{font-family:var(--mono);color:var(--amber);font-size:11.5px}
+  #legend .sw{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:middle;margin-right:6px}
+  #legend .disc{margin-top:9px;padding-top:9px;border-top:1px dashed var(--panel-edge);color:var(--ink-dim);font-style:italic}
+
+  /* ---- views switcher (fixed corner) ---- */
+  #views{position:fixed;right:14px;bottom:44px;z-index:9}
+  #viewsBtn{
+    font:600 12px/1 var(--sans);color:#04150d;background:var(--grid-major);
+    border:none;padding:9px 13px;border-radius:999px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);
+  }
+  #viewsMenu{
+    position:absolute;right:0;bottom:42px;width:260px;max-height:60vh;overflow:auto;display:none;
+    background:var(--panel);border:1px solid var(--panel-edge);border-radius:11px;padding:7px;
+    backdrop-filter:blur(8px);box-shadow:0 12px 34px rgba(0,0,0,.55);
+  }
+  #viewsMenu.open{display:block}
+  #viewsMenu .grp{font:700 10px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--amber);padding:9px 9px 4px}
+  #viewsMenu a{display:block;color:var(--ink);text-decoration:none;font-size:12.5px;padding:6px 9px;border-radius:7px}
+  #viewsMenu a:hover{background:#13311f}
+  #viewsMenu a.cur{color:var(--magenta);font-weight:700}
+
+  /* ---- footer badge ---- */
+  footer.badge{
+    position:fixed;left:0;right:0;bottom:0;height:30px;display:flex;align-items:center;
+    justify-content:center;font:600 11px/1 var(--mono);letter-spacing:.05em;
+    color:var(--ink-dim);background:var(--panel2);border-top:1px solid var(--panel-edge);z-index:6;
+    background:var(--panel);
+  }
+
+  /* ---- "what am I looking at" overlay ---- */
+  #overlay{
+    position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+    background:rgba(3,8,6,.74);backdrop-filter:blur(3px);
+  }
+  #overlay.hide{display:none}
+  #card{
+    width:min(560px,92vw);background:linear-gradient(180deg,#10241b,#0a1611);
+    border:1px solid var(--grid-major);border-radius:16px;padding:24px 26px;
+    box-shadow:0 24px 70px rgba(0,0,0,.6);
+  }
+  #card h1{margin:0 0 4px;font-size:21px;color:#fff}
+  #card .sub{color:var(--grid-major);font:600 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
+  #card p{font-size:14.5px;line-height:1.6;color:var(--ink);margin:10px 0}
+  #card .analogy{background:#0a1f17;border-left:3px solid var(--magenta);padding:11px 14px;border-radius:0 8px 8px 0;color:var(--magenta-soft)}
+  #card button{
+    margin-top:16px;font:700 14px/1 var(--sans);color:#04150d;background:var(--grid-major);
+    border:none;padding:12px 18px;border-radius:10px;cursor:pointer;width:100%;
+  }
+  .hint{color:var(--ink-dim);font-size:11px;margin-top:8px;text-align:center}
+  @media (max-width:720px){
+    #legend{display:none!important}
+    #dock{width:210px}
+    #greadout{width:210px}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header class="bar">
+    <div class="title">Proper-Time Graph&nbsp;Paper <small>· the squares aren't where you think</small></div>
+    <div class="spacer"></div>
+    <div class="pill" id="modeBtn" title="Toggle plain ↔ technical">Mode: Simple</div>
+    <div class="pill" id="whatBtn" title="What am I looking at?">?&nbsp;What is this</div>
+  </header>
+
+  <div id="main">
+    <canvas id="cv"></canvas>
+
+    <!-- controls -->
+    <div id="dock">
+      <h2>Local mass</h2>
+      <div class="massrow" id="massRow"></div>
+
+      <div class="ctl">
+        <label>Exaggeration <b id="exagVal">×1</b></label>
+        <input type="range" id="exag" min="0" max="100" value="0">
+      </div>
+
+      <h2 style="margin-top:14px">Test worldline</h2>
+      <div class="togrow">
+        <div class="pill" id="dropBtn">Drop a clock</div>
+        <div class="pill" id="geoBtn">Bent geodesic</div>
+      </div>
+      <div class="ctl" style="margin-top:11px">
+        <label>Drag the white dot to move the mass.</label>
+      </div>
+    </div>
+
+    <!-- g readout -->
+    <div id="greadout">
+      <div class="gtitle">Local g · temporal gradient × c²</div>
+      <div class="big" id="gBig">9.820 <small>m/s²</small></div>
+      <div class="line">clock slowdown at surface: <b id="gSlow">6.96e-10</b></div>
+      <div class="line">per-metre rate change: <b id="gGrad">1.09e-16</b> /m</div>
+      <div class="chain" id="gChain"></div>
+    </div>
+
+    <!-- annotated legend -->
+    <div id="legend">
+      <h3>Reading the grid</h3>
+      <div><span class="sw" style="background:var(--grid-major)"></span>horizontal lines = equal ticks of <b>proper time</b></div>
+      <div style="margin-top:5px"><span class="sw" style="background:var(--magenta)"></span>magenta = a free worldline (a "falling" clock)</div>
+      <div style="margin-top:5px"><span class="sw" style="background:var(--shadow);border:1px solid var(--grid-soft)"></span>the mass shadow (low time-rate region)</div>
+      <p style="margin:10px 0 4px">Metric: <code>g₀₀ = 1 − 2GM/rc²</code></p>
+      <p style="margin:4px 0">Gridline spacing ∝ <code>√g₀₀</code> — so spacing shrinks (time compresses) near the mass.</p>
+      <p style="margin:4px 0">The geodesic is the <code>straightest</code> worldline through this warped grid; it banks toward the slower-time side = "falls".</p>
+      <div class="disc">GR's measurable predictions are unchanged; this re-interprets what the same maths <i>means</i> (curved time, not curved space).</div>
+    </div>
+  </div>
+</div>
+
+<!-- views switcher -->
+<div id="views">
+  <button id="viewsBtn">views ▾</button>
+  <div id="viewsMenu"></div>
+</div>
+
+<footer class="badge">POC · Proper-Time Graph Paper · local demo, no server</footer>
+
+<!-- overlay -->
+<div id="overlay">
+  <div id="card">
+    <div class="sub">What am I looking at?</div>
+    <h1>Time is the squished dimension</h1>
+    <p>This is a sheet of graph paper for <b>spacetime</b> — except it should be called <b>timespace</b>.
+       Up is time, across is space. The green horizontal lines are the <b>ticks of a clock</b>.</p>
+    <p>Far from the heavy object the ticks are evenly spaced. Near it, the lines <b>bunch together</b>:
+       time itself runs slower, so a clock there falls behind.</p>
+    <div class="analogy">Think of tree rings. Where the tree grew slowly, the rings crowd together.
+       Mass makes time grow slowly — so its "rings" crowd together too. A straight path drawn across crowded
+       rings can't stay straight; it leans in. That lean is what we call <b>gravity</b>.</div>
+    <button id="overlayClose">Got it — show me</button>
+    <div class="hint">Drag the white dot to move the mass · try the Exaggeration slider</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================================
+   CONSTANTS (canonical seed numbers — used verbatim)
+   ============================================================================ */
+const C  = 299792458;          // m/s
+const C2 = 8.98755e16;         // m²/s²   (c²)
+const G  = 6.6743e-11;         // gravitational constant
+
+// Mass presets: 0 → Earth → Sun → White dwarf → Neutron star → Black hole
+const PRESETS = [
+  {key:'flat', name:'Flat',         M:0,           R:6.371e6 , tag:'M = 0 · the control'},
+  {key:'earth',name:'Earth',        M:5.97219e24,  R:6.371e6 , tag:'g ≈ 9.82'},
+  {key:'sun',  name:'Sun',          M:1.989e30,    R:6.9634e8, tag:'g ≈ 274'},
+  {key:'wd',   name:'White dwarf',  M:1.989e30,    R:6.0e6   , tag:'≈1 M☉ in 6 000 km'},
+  {key:'ns',   name:'Neutron star', M:2.7846e30,   R:1.2e4   , tag:'≈1.4 M☉ in 12 km'},
+  {key:'bh',   name:'Black hole',   M:1.989e31,    R:null     , tag:'10 M☉ · clocks stop at rₛ'},
+];
+// fill black-hole radius = Schwarzschild radius rₛ = 2GM/c²
+PRESETS.forEach(p=>{ if(p.R===null) p.R = 2*G*p.M/C2; });
+
+// catalog for the views switcher (grouped by family A–D)
+const VIEWS = [
+  ['A · 1D Minkowski',[['tipping-cones','Tipping light cones'],['clock-ladder','Clock ladder'],
+    ['proper-time-grid','Proper-time graph paper'],['embedding-flip','Embedding flip'],['geodesic-race','Geodesic race']]],
+  ['B · 2D fields',[['time-well','Time well'],['clockrate-heatmap','Clock-rate heatmap'],
+    ['lightcone-field-2d','Light-cone field'],['clock-vector-field','Clock vector field'],['isochron-shells','Isochron shells']]],
+  ['C · Causal propagation',[['causal-ripples','Causal ripples'],['refraction-medium','Refraction medium'],
+    ['processing-lattice','Processing lattice'],['causal-graph','Causal graph']]],
+  ['D · Measurement',[['redshift-spectrum','Redshift spectrum'],['doppler-radar','Two-station radar'],
+    ['clock-dial-field','Clock-dial field']]],
+  ['E · Narrative',[['escalator-to-the-future','Escalator to the future'],['river-model','River of time'],
+    ['two-photon-elevator','Two-photon elevator']]],
+];
+const SELF = 'proper-time-grid';
+
+/* ============================================================================
+   PHYSICS  (real math, computed live)
+   ============================================================================ */
+// gravitational time-dilation factor dT(r) = √(1 − 2GM/rc²)
+function dilation(M,r){
+  if(M<=0) return 1;
+  const arg = 1 - 2*G*M/(r*C2);
+  return arg>0 ? Math.sqrt(arg) : 0;
+}
+// local g via the proof's chain, in a numerically-stable closed form:
+//   g = c²·(1 − dT(R)/dT(R+1)) = 2GM/(R(R+1)) / [dT_o·(dT_o+dT_R)]
+function gLocal(M,R){
+  if(M<=0) return 0;
+  const dR = dilation(M,R), dO = dilation(M,R+1);
+  if(dR<=0||dO<=0) return Infinity;            // at/inside a horizon
+  return 2*G*M/(R*(R+1)) / (dO*(dO+dR));
+}
+// fractional clock-rate change per metre (the "temporal gradient")
+function gradPerM(M,R){ return gLocal(M,R)/C2; }
+
+function fmtG(g){
+  if(!isFinite(g)) return '∞';
+  if(g<1e5) return g.toPrecision(4);
+  return g.toExponential(3).replace('e+','e');
+}
+function fmtSci(x){ return x===0?'0':x.toExponential(2).replace('e+','e').replace('e-0','e-').replace('e-','e-'); }
+
+/* ============================================================================
+   STATE
+   ============================================================================ */
+const state = {
+  preset: 1,            // start on Earth
+  exag:   0,            // 0..100 slider
+  annot:  false,
+  drop:   false,        // test worldline visible
+  geo:    true,         // bent geodesic vs straight
+  massX:  0.5,          // mass column, fraction of width (draggable)
+  t:      0,            // animation clock
+};
+
+/* ============================================================================
+   CANVAS
+   ============================================================================ */
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  const r = cv.getBoundingClientRect();
+  W = r.width; H = r.height;
+  cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize);
+
+/* --- exaggeration mapping: 0..100 slider → ×1 .. cartoon --- */
+function exagFactor(){
+  // exponential ramp so small numbers get amplified hugely
+  const s = state.exag/100;
+  return Math.pow(10, s*9);   // ×1 .. ×1e9
+}
+
+/* --- map a screen-x (px) to a physical radius r from the mass --- */
+function rAtPx(px){
+  const p = PRESETS[state.preset];
+  const mx = state.massX*W;
+  const distPx = Math.abs(px - mx);
+  const floor = (p.key==='bh') ? p.R*1.02 : p.R;     // never sit on the horizon
+  // r grows with distance; scalePx sets how fast the field falls off across the sheet
+  const scalePx = W*0.16;
+  return floor * (1 + distPx/scalePx);
+}
+// VISUAL lapse: real dilation, then push the (1−dT) part up by the exaggeration
+function lapseVisAtPx(px){
+  const p = PRESETS[state.preset];
+  if(p.M<=0) return 1;
+  const d = dilation(p.M, rAtPx(px));
+  let v = 1 - exagFactor()*(1-d);
+  return Math.max(0.06, v);     // clamp so the grid never fully collapses
+}
+
+/* ============================================================================
+   DRAW
+   ============================================================================ */
+function draw(){
+  const p = PRESETS[state.preset];
+  ctx.clearRect(0,0,W,H);
+
+  const baseY = H-18;            // t = 0 at the bottom
+  const topY  = 16;
+  const tickPx = 30;             // nominal pixels per proper-time tick (flat space)
+  const nTicks = Math.ceil((baseY-topY)/tickPx)+2;
+  const mx = state.massX*W;
+
+  // ---- mass shadow: a soft vertical column of slow time ----
+  if(p.M>0){
+    const grad = ctx.createLinearGradient(mx-90,0,mx+90,0);
+    grad.addColorStop(0,'rgba(5,32,26,0)');
+    grad.addColorStop(.5,'rgba(5,28,40,.55)');
+    grad.addColorStop(1,'rgba(5,32,26,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(mx-90,0,180,H);
+  }
+
+  // ---- vertical gridlines (constant space) ----
+  ctx.lineWidth = 1;
+  for(let x=0; x<=W; x+=tickPx){
+    const major = (Math.round(x/tickPx)%4===0);
+    ctx.strokeStyle = major ? 'rgba(57,217,138,.20)' : 'rgba(31,107,74,.16)';
+    ctx.beginPath(); ctx.moveTo(x,topY-6); ctx.lineTo(x,baseY); ctx.stroke();
+  }
+
+  // ---- horizontal gridlines = ticks of PROPER time; spacing ∝ √g₀₀ ----
+  // y of tick n at column x = baseY − n·tickPx·lapseVis(x)   → bunches where lapse is small
+  const step = Math.max(3, Math.floor(W/180));
+  for(let n=1;n<=nTicks;n++){
+    const major = (n%4===0);
+    ctx.strokeStyle = major ? 'rgba(57,217,138,.62)' : 'rgba(31,107,74,.42)';
+    ctx.lineWidth = major ? 1.4 : 1;
+    ctx.beginPath();
+    let started=false, lastY=0;
+    for(let x=0;x<=W;x+=step){
+      const y = baseY - n*tickPx*lapseVisAtPx(x);
+      if(y < topY-tickPx){ started=false; continue; }
+      if(!started){ ctx.moveTo(x,y); started=true; } else ctx.lineTo(x,y);
+      lastY=y;
+    }
+    ctx.stroke();
+  }
+
+  // ---- the mass marker (draggable) ----
+  ctx.save();
+  ctx.shadowColor = (p.key==='bh') ? '#000' : 'rgba(57,217,138,.8)';
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+  const mr = p.key==='bh'?14:(p.key==='flat'?7:11);
+  ctx.arc(mx, baseY, mr, 0, Math.PI*2);
+  ctx.fillStyle = p.key==='bh' ? '#05100c' : (p.M>0?'#eafff4':'#9fcdb8');
+  ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle = p.key==='bh'?'#ff3fae':'#39d98a'; ctx.stroke();
+  ctx.restore();
+  ctx.font='600 11px system-ui';
+  ctx.textAlign='center';
+  ctx.fillStyle='#bfe6d3';
+  ctx.fillText(p.name, mx, baseY-mr-7);
+  ctx.textAlign='left';
+
+  // ---- the test worldline (geodesic / straight) ----
+  if(state.drop) drawWorldline(baseY, topY);
+
+  // ---- "drag me" hint dot ----
+}
+
+// integrate a worldline upward in time; it banks toward smaller lapse (toward the mass)
+function computeWorldline(baseY, topY){
+  // start near the top edge so we watch it go forward in time (upward = later)
+  let x = state.dropX!=null ? state.dropX : (state.massX*W + W*0.26);
+  let vx = 0;
+  const pts = [];
+  const dt = 2;                  // px of time per step
+  const curve = 240;            // visual coupling constant (shape from real lapse gradient)
+  for(let y=baseY; y>topY; y-=dt){
+    pts.push([x,y]);
+    if(state.geo){
+      // gradient of the VISUAL lapse in x (decreasing toward the mass)
+      const h=2;
+      const gradL = (lapseVisAtPx(x+h)-lapseVisAtPx(x-h))/(2*h);
+      // acceleration toward lower lapse: a = -curve·gradL
+      const a = -curve*gradL;
+      vx += a*dt*0.016;
+      // soft speed cap so it stays on-sheet
+      vx = Math.max(-6, Math.min(6, vx));
+      x += vx*dt*0.5;
+      const mx = state.massX*W;
+      if(Math.abs(x-mx)<6){ x = mx + Math.sign(x-mx||1)*6; vx*=-0.2; }
+      if(x<2){x=2;vx=0;} if(x>W-2){x=W-2;vx=0;}
+    }
+  }
+  return pts;
+}
+function drawWorldline(baseY, topY){
+  const pts = computeWorldline(baseY, topY);
+  if(pts.length<2) return;
+  // glow
+  ctx.lineCap='round';
+  ctx.strokeStyle='rgba(255,63,174,.28)'; ctx.lineWidth=8;
+  strokePts(pts);
+  ctx.strokeStyle = state.geo ? '#ff3fae' : '#8fb4ff'; ctx.lineWidth=2.4;
+  strokePts(pts);
+
+  // animated marker climbing the worldline (the clock moving into the future)
+  const idx = Math.floor((state.t*0.6 % 1) * (pts.length-1));
+  const m = pts[Math.max(0,Math.min(pts.length-1,idx))];
+  ctx.beginPath(); ctx.arc(m[0],m[1],6,0,Math.PI*2);
+  ctx.fillStyle='#fff'; ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle='#ff3fae'; ctx.stroke();
+
+  // label
+  ctx.fillStyle = state.geo? '#ff8fd2' : '#bcd2ff';
+  ctx.font='600 11px system-ui';
+  ctx.fillText(state.geo?'bent geodesic — "falling"':'coordinate-straight (no bend)', pts[0][0]+10, pts[0][1]-8);
+}
+function strokePts(pts){
+  ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.stroke();
+}
+
+/* ============================================================================
+   READOUTS
+   ============================================================================ */
+function updateReadout(){
+  const p = PRESETS[state.preset];
+  const g = gLocal(p.M,p.R);
+  const slow = p.M>0 ? (1-dilation(p.M,p.R)) : 0;
+  const grad = p.M>0 ? gradPerM(p.M,p.R) : 0;
+
+  document.getElementById('gBig').innerHTML = fmtG(g)+' <small>m/s²</small>';
+  document.getElementById('gSlow').textContent = p.M>0?fmtSci(slow):'0';
+  document.getElementById('gGrad').textContent = p.M>0?fmtSci(grad)+' ':'0';
+
+  // annotated chain — canonical numbers VERBATIM for Earth
+  let chain;
+  if(p.key==='earth'){
+    chain =
+`EARTH — canonical chain (proof):
+ U = GM/Rc²      = 6.9613e-10
+ dT = √(1−2U)    = 0.99999999930387
+ raise 1 m → Δrate = 1.0926e-16
+ × c²            = 9.8198 m/s²  ≈ g
+"gravity = c² × how fast time's
+ rate changes with height."`;
+  } else if(p.M<=0){
+    chain =
+`FLAT — M = 0.
+ dT = 1 everywhere, grid even,
+ no gradient, nothing falls.
+ (the control case)`;
+  } else {
+    chain =
+`${p.name}:
+ dT(surface) = ${dilation(p.M,p.R).toPrecision(6)}
+ slowdown    = ${fmtSci(slow)}
+ Δrate / metre = ${fmtSci(grad)} /m
+ × c²         = ${fmtG(g)} m/s²`;
+    if(p.key==='bh') chain += `\n rₛ = 2GM/c² = ${(p.R/1000).toFixed(1)} km\n at rₛ: dT→0, clocks stop.`;
+  }
+  document.getElementById('gChain').textContent = chain;
+}
+
+/* ============================================================================
+   UI WIRING
+   ============================================================================ */
+// mass buttons
+const massRow = document.getElementById('massRow');
+PRESETS.forEach((p,i)=>{
+  const b = document.createElement('button');
+  b.className='mbtn'+(i===state.preset?' on':'');
+  b.textContent=p.name; b.title=p.tag; b.dataset.i=i;
+  b.onclick=()=>{ state.preset=i; state.dropX=null;
+    [...massRow.children].forEach(c=>c.classList.remove('on'));
+    b.classList.add('on'); updateReadout(); };
+  massRow.appendChild(b);
+});
+
+const exag = document.getElementById('exag');
+exag.oninput=()=>{
+  state.exag=+exag.value;
+  document.getElementById('exagVal').textContent='×'+ (exagFactor()>=1000
+      ? exagFactor().toExponential(0).replace('e+','e') : Math.round(exagFactor()));
+};
+exag.oninput();
+
+document.getElementById('modeBtn').onclick=function(){
+  state.annot=!state.annot;
+  document.body.classList.toggle('annot',state.annot);
+  this.textContent='Mode: '+(state.annot?'Annotated':'Simple');
+  this.classList.toggle('on',state.annot);
+};
+document.getElementById('dropBtn').onclick=function(){
+  state.drop=!state.drop; this.classList.toggle('on',state.drop);
+};
+document.getElementById('geoBtn').onclick=function(){
+  state.geo=!state.geo; this.classList.toggle('on',state.geo);
+  this.textContent = state.geo?'Bent geodesic':'Straight line';
+};
+document.getElementById('geoBtn').classList.add('on');
+
+// overlay
+const overlay=document.getElementById('overlay');
+document.getElementById('overlayClose').onclick=()=>overlay.classList.add('hide');
+document.getElementById('whatBtn').onclick=()=>overlay.classList.remove('hide');
+
+// drag the mass (and set drop column on shift/long press not needed) ------------
+let dragging=false;
+function pxFromEvent(e){
+  const r=cv.getBoundingClientRect();
+  const cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+  return cx;
+}
+cv.addEventListener('pointerdown',e=>{
+  const px=pxFromEvent(e);
+  const mx=state.massX*W;
+  if(Math.abs(px-mx)<40){ dragging=true; cv.setPointerCapture(e.pointerId); }
+  else if(state.drop){ state.dropX=px; }   // tap elsewhere to re-drop the worldline
+});
+cv.addEventListener('pointermove',e=>{
+  if(!dragging) return;
+  state.massX=Math.max(0.05,Math.min(0.95, pxFromEvent(e)/W));
+});
+window.addEventListener('pointerup',()=>dragging=false);
+
+// views switcher
+const viewsMenu=document.getElementById('viewsMenu');
+VIEWS.forEach(([grp,items])=>{
+  const g=document.createElement('div'); g.className='grp'; g.textContent=grp; viewsMenu.appendChild(g);
+  items.forEach(([slug,label])=>{
+    const a=document.createElement('a'); a.href='poc.'+slug+'.html'; a.textContent=label;
+    if(slug===SELF) a.className='cur';
+    viewsMenu.appendChild(a);
+  });
+});
+document.getElementById('viewsBtn').onclick=()=>viewsMenu.classList.toggle('open');
+document.addEventListener('click',e=>{
+  if(!document.getElementById('views').contains(e.target)) viewsMenu.classList.remove('open');
+});
+
+/* ============================================================================
+   LOOP
+   ============================================================================ */
+function frame(ts){
+  state.t = ts/1000;
+  draw();
+  requestAnimationFrame(frame);
+}
+resize(); updateReadout(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

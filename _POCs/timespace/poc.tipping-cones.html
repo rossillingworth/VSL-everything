@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timespace · Tipping Light Cones</title>
+<style>
+  :root{
+    --navy:#070b21; --navy2:#0b1234; --navy3:#10193f;
+    --cyan:#34e0ff; --cyan-dim:#1c6f86; --amber:#ffb24d; --amber-2:#ff8a3d;
+    --ink:#cfe3ff; --ink-dim:#7d92c4; --line:#1d2a55; --white:#f6fbff;
+    --warn:#ff6b81;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--navy);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;overflow:hidden}
+  #stage{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%}
+
+  /* ---- floating control dock ---- */
+  .dock{position:fixed;left:18px;top:18px;width:312px;max-height:calc(100vh - 36px);
+    overflow:auto;background:linear-gradient(180deg,rgba(11,18,52,.94),rgba(7,11,33,.96));
+    border:1px solid var(--line);border-radius:14px;padding:15px 15px 12px;
+    backdrop-filter:blur(6px);box-shadow:0 18px 50px rgba(0,0,0,.55);z-index:30}
+  .dock h1{font-size:15px;margin:0 0 2px;letter-spacing:.3px;color:var(--white);font-weight:650}
+  .dock h1 .spark{color:var(--cyan)}
+  .sub{font-size:11px;color:var(--ink-dim);margin:0 0 12px;line-height:1.45}
+  .grp{margin:0 0 13px;padding:0 0 12px;border-bottom:1px dashed var(--line)}
+  .grp:last-child{border-bottom:none;padding-bottom:2px}
+  .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.13em;color:var(--ink-dim);
+    margin:0 0 7px;display:flex;justify-content:space-between;align-items:baseline}
+  .lbl b{color:var(--cyan);font-weight:600;text-transform:none;letter-spacing:0;font-size:12px}
+
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{flex:1;background:transparent;border:none;color:var(--ink-dim);
+    padding:7px 4px;font-size:12px;cursor:pointer;font-weight:600;transition:.12s}
+  .seg button.on{background:var(--cyan);color:#04121a}
+  .seg button:not(.on):hover{background:var(--navy3);color:var(--ink)}
+
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .presets button{background:var(--navy3);border:1px solid var(--line);color:var(--ink-dim);
+    border-radius:8px;padding:7px 3px;font-size:11px;cursor:pointer;font-weight:600;transition:.12s}
+  .presets button.on{border-color:var(--cyan);color:var(--white);
+    box-shadow:inset 0 0 0 1px var(--cyan),0 0 14px rgba(52,224,255,.18)}
+  .presets button:hover{color:var(--ink)}
+
+  input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:3px;
+    background:linear-gradient(90deg,var(--cyan-dim),var(--cyan));outline:none;margin:2px 0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:var(--white);border:3px solid var(--cyan);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--white);
+    border:3px solid var(--cyan);cursor:pointer}
+
+  .toggle{display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+    font-size:12.5px;color:var(--ink);user-select:none}
+  .switch{width:40px;height:22px;border-radius:12px;background:var(--navy3);border:1px solid var(--line);
+    position:relative;transition:.15s}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+    background:var(--ink-dim);transition:.15s}
+  .toggle.on .switch{background:var(--amber)}
+  .toggle.on .switch::after{left:20px;background:#1a0e00}
+
+  .hint{font-size:10.5px;color:var(--ink-dim);line-height:1.45;margin-top:7px}
+
+  /* ---- g-readout panel ---- */
+  .greadout{position:fixed;right:18px;bottom:50px;width:288px;z-index:30;
+    background:linear-gradient(180deg,rgba(16,25,63,.95),rgba(7,11,33,.97));
+    border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:12px;
+    padding:13px 15px;box-shadow:0 16px 44px rgba(0,0,0,.5)}
+  .greadout h2{margin:0 0 3px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+  .greadout .big{font-size:30px;font-weight:700;color:var(--white);line-height:1.05;font-variant-numeric:tabular-nums}
+  .greadout .big small{font-size:14px;color:var(--ink-dim);font-weight:500}
+  .greadout .eq{font-size:11px;color:var(--ink-dim);margin:6px 0 9px;line-height:1.5}
+  .greadout .eq b{color:var(--cyan)}
+  .gtab{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:11px;
+    font-variant-numeric:tabular-nums}
+  .gtab span:nth-child(odd){color:var(--ink-dim)}
+  .gtab span:nth-child(even){color:var(--ink);text-align:right}
+  .annoteonly{display:none}
+  body.anno .annoteonly{display:block}
+  body.anno .gtab.annoteonly{display:grid}
+
+  /* ---- views switcher ---- */
+  .views{position:fixed;right:18px;top:18px;z-index:40}
+  .views>button{background:rgba(16,25,63,.95);border:1px solid var(--line);color:var(--ink);
+    padding:8px 14px;border-radius:10px;font-size:12.5px;cursor:pointer;font-weight:600;
+    box-shadow:0 8px 22px rgba(0,0,0,.4)}
+  .views>button:hover{border-color:var(--cyan)}
+  .vmenu{position:absolute;right:0;top:42px;width:230px;background:rgba(9,14,40,.98);
+    border:1px solid var(--line);border-radius:11px;padding:7px;display:none;
+    box-shadow:0 18px 44px rgba(0,0,0,.6);max-height:72vh;overflow:auto}
+  .vmenu.open{display:block}
+  .vmenu .vh{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan-dim);
+    padding:9px 9px 4px}
+  .vmenu button{display:block;width:100%;text-align:left;background:transparent;border:none;
+    color:var(--ink);padding:7px 9px;border-radius:7px;font-size:12px;cursor:pointer}
+  .vmenu button:hover{background:var(--navy3);color:var(--white)}
+
+  /* ---- overlay ---- */
+  .scrim{position:fixed;inset:0;background:rgba(3,6,20,.78);z-index:60;display:flex;
+    align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+  .scrim.hide{display:none}
+  .card{max-width:560px;margin:20px;background:linear-gradient(180deg,#0c1238,#0a0f2b);border:1px solid var(--line);
+    border-radius:18px;padding:28px 30px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .card h2{margin:0 0 4px;color:var(--white);font-size:21px}
+  .card .tag{color:var(--cyan);font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin:0 0 16px}
+  .card p{font-size:14px;line-height:1.62;color:var(--ink)}
+  .card .ana{background:rgba(52,224,255,.07);border-left:3px solid var(--cyan);padding:13px 16px;
+    border-radius:8px;margin:16px 0;font-size:13.5px}
+  .card .ana b{color:var(--cyan)}
+  .card button{margin-top:8px;background:var(--cyan);color:#04121a;border:none;padding:11px 22px;
+    border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
+  .card .mini{font-size:11px;color:var(--ink-dim);margin-top:14px}
+
+  /* ---- footer badge ---- */
+  .badge{position:fixed;left:50%;bottom:9px;transform:translateX(-50%);z-index:25;
+    font-size:10.5px;color:var(--ink-dim);letter-spacing:.05em;background:rgba(7,11,33,.7);
+    padding:4px 12px;border-radius:20px;border:1px solid var(--line);white-space:nowrap}
+  .badge b{color:var(--cyan-dim)}
+
+  .legend{position:fixed;left:18px;bottom:9px;z-index:25;font-size:11px;color:var(--ink-dim);
+    display:flex;gap:14px;align-items:center;background:rgba(7,11,33,.6);padding:5px 11px;border-radius:9px;border:1px solid var(--line)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .disc{display:none}
+  body.anno .disc{display:flex}
+  @media (max-width:760px){.dock{width:248px}.greadout{display:none}}
+</style>
+</head>
+<body class="simple">
+<div id="stage"><canvas id="cv"></canvas></div>
+
+<!-- views switcher -->
+<div class="views">
+  <button id="vbtn">views &#9662;</button>
+  <div class="vmenu" id="vmenu">
+    <div class="vh">Mode</div>
+    <button data-v="simple">Simple (plain words)</button>
+    <button data-v="anno">Annotated (physicist)</button>
+    <div class="vh">Mass scenario</div>
+    <button data-v="m:flat">Flat — no mass</button>
+    <button data-v="m:earth">Earth — the apple number</button>
+    <button data-v="m:sun">Sun</button>
+    <button data-v="m:wd">White dwarf</button>
+    <button data-v="m:ns">Neutron star — visible tilt</button>
+    <button data-v="m:bh">Black hole — cones fall over</button>
+    <div class="vh">Scale &amp; objects</div>
+    <button data-v="true">True scale (&times;1)</button>
+    <button data-v="cartoon">Cartoon scale</button>
+    <button data-v="drop">Drop a test particle</button>
+    <button data-v="reset">Reset particles</button>
+    <button data-v="help">What am I looking at?</button>
+  </div>
+</div>
+
+<!-- control dock -->
+<div class="dock">
+  <h1><span class="spark">&#9650;</span> Tipping Light Cones</h1>
+  <p class="sub">Up is the <b>future</b>, across is <b>space</b>. Where mass sits, the future stops pointing
+     straight up — it leans toward the mass. That lean <i>is</i> falling.</p>
+
+  <div class="grp">
+    <div class="lbl">Reading mode</div>
+    <div class="seg" id="seg-mode">
+      <button data-m="simple" class="on">Simple</button>
+      <button data-m="anno">Annotated</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">Mass at the point <b id="massName">Earth</b></div>
+    <div class="presets" id="presets"></div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">Exaggeration <b id="exagVal">&times;10000</b></div>
+    <input type="range" id="exag" min="0" max="100" value="60">
+    <div class="hint" id="exagHint"></div>
+  </div>
+
+  <div class="grp">
+    <label class="toggle on" id="dropTog"><span>Drop a test particle (watch it fall)</span><span class="switch"></span></label>
+    <div class="hint">Released from rest. Each cone it passes tips it a little further toward the mass — tracing the parabola of a falling apple. <b>Click the sky</b> to drop more.</div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">Null-ray geometry <span class="annoteonly" style="font-size:10px;color:var(--ink-dim)">river / Painlev&eacute; frame</span></div>
+    <div class="hint" id="physReadout"></div>
+  </div>
+</div>
+
+<!-- g readout -->
+<div class="greadout">
+  <h2>The falling-apple number</h2>
+  <div class="big"><span id="gBig">9.8198</span> <small>m/s&sup2;</small></div>
+  <div class="eq">local <b>g</b> = c&sup2; &times; (how fast a clock&rsquo;s rate changes per&nbsp;metre of height)</div>
+  <div class="gtab">
+    <span>at surface r</span><span id="rOut">6 371 km</span>
+    <span>clock rate dT(r)</span><span id="dtOut">0.99999999930387</span>
+  </div>
+  <div class="gtab annoteonly" style="margin-top:4px">
+    <span>U = GM/rc&sup2;</span><span id="uOut">6.9613e-10</span>
+    <span>rate change /m</span><span id="gradOut">1.0926e-16</span>
+    <span>inflow &beta;=&radic;(r&#x209B;/r)</span><span id="betaOut">3.7e-5</span>
+    <span>cone tilt atan&beta;</span><span id="tiltOut">0.0021&deg;</span>
+    <span>local c(r)=c&middot;dT</span><span id="cOut">299 792 458</span>
+  </div>
+  <div class="disc annoteonly" style="margin-top:10px;font-size:10px;color:var(--ink-dim);gap:6px;align-items:flex-start;border-top:1px dashed var(--line);padding-top:8px">
+    <span style="color:var(--warn)">&#9888;</span>
+    <span>GR&rsquo;s measurable predictions are unchanged; this re-interprets what the same maths <i>means</i>.</span>
+  </div>
+</div>
+
+<!-- legend -->
+<div class="legend">
+  <span><i style="background:var(--cyan)"></i>future cone</span>
+  <span><i style="background:var(--amber)"></i>worldline</span>
+  <span><i style="background:var(--white)"></i>mass</span>
+</div>
+
+<!-- overlay -->
+<div class="scrim" id="scrim">
+  <div class="card">
+    <div class="tag">What am I looking at?</div>
+    <h2>The future has a direction. Mass bends it.</h2>
+    <p>This is a map of <b>time and space together</b>. Going <b>up</b> means <b>later</b>; going <b>across</b>
+       means <b>moving sideways</b>. The cyan fans are <b>light cones</b> — they show every place your
+       &ldquo;next moment&rdquo; is allowed to be.</p>
+    <p>Far from the heavy object, your future points <b>straight up</b>: stay still, just age. But near the mass,
+       time literally runs slower on the near side, so the cone <b>tips over toward the mass</b>. Now &ldquo;straight
+       into the future&rdquo; quietly means &ldquo;a bit closer to the mass.&rdquo;</p>
+    <div class="ana"><b>The analogy:</b> imagine a moving walkway in an airport that you can&rsquo;t feel.
+       Stand perfectly still and you still drift along it. Gravity is a walkway made of <b>time</b> — you fall not
+       because something pulls you, but because <b>the only way forward leans downhill</b>.</div>
+    <p style="font-size:12.5px;color:var(--ink-dim)">Drag the white mass left/right. Crank the
+       <b style="color:var(--cyan)">exaggeration</b> to make Earth&rsquo;s tiny tilt visible, then pull it back to
+       &times;1 to see how impossibly gentle the real effect is.</p>
+    <button id="closeHelp">Got it &mdash; show me</button>
+    <div class="mini">POC &middot; Tipping Light Cones &middot; nothing leaves your machine.</div>
+  </div>
+</div>
+
+<div class="badge">POC &middot; Tipping Light Cones &middot; <b>local demo, no server</b></div>
+
+<script>
+"use strict";
+//=================================================================
+//  CONSTANTS  (verbatim from requirements §4 / _proof/_calcs)
+//=================================================================
+const C  = 299792458;            // m/s
+const C2 = 89875517873681764;    // c^2, m^2/s^2  (= 8.98755e16)
+const G  = 6.6743e-11;           // m^3 kg^-1 s^-2
+
+const PRESETS = [
+  {key:'flat', name:'Flat',         M:0,          R:1,         note:'No mass: cones stand straight, clocks stay in sync — the control case.'},
+  {key:'earth',name:'Earth',        M:5.97219e24, R:6371000,
+     canon:{dT:'0.99999999930387', U:'6.9613e-10', grad:'1.0926e-16', g:'9.8198'},
+     note:'The apple number. A 1-metre rise speeds your clock by 1.0926&times;10&#8315;&#185;&#8310; — times c&sup2; that is 9.82 m/s&sup2;.'},
+  {key:'sun',  name:'Sun',          M:1.989e30,   R:696340000, note:'Surface dilation 0.999998; g&asymp;274. Tilt still microscopic.'},
+  {key:'wd',   name:'White dwarf',  M:1.989e30,   R:6000000,   note:'~1 solar mass in 6 000 km. Dilation 0.9997 — the gradient starts to show.'},
+  {key:'ns',   name:'Neutron star', M:2.7846e30,  R:12000,     note:'~1.4 M&#9737; in 12 km. Dilation ~0.77 — the cones now visibly lean even at &times;1.'},
+  {key:'bh',   name:'Black hole',   M:1.989e31,   R:null,      note:'At the horizon the inflow reaches c: the outward edge of the cone goes vertical, light freezes, the future has only one way to go — in.'}
+];
+
+const rs = M => 2*G*M/C2;                         // Schwarzschild radius
+const Usf = (M,r) => M>0 ? G*M/(r*C2) : 0;        // potential term
+const dT  = (M,r) => { const u=Usf(M,r); return u>=0.5?0:Math.sqrt(1-2*u); };
+const beta= (M,r) => { const b=rs(M)/r; return b>=1?0.999999:Math.sqrt(Math.max(0,b)); }; // river inflow /c
+const gAt = (M,r) => { const u=Usf(M,r); const d=1-2*u; return d<=0?Infinity:G*M/(r*r*d); };
+
+//=================================================================
+//  STATE
+//=================================================================
+const S = {
+  presetIdx: 1,            // Earth
+  exag: 60,                // 0..100 -> log scale
+  drop: true,
+  massX: 0.5,              // fraction of canvas width (mass screen position)
+  anno: false,
+  particles: [],           // extra dropped particles {xf} as canvas-x fraction
+  t: 0
+};
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let W=0,H=0,DPR=1;
+
+function exagFactor(){ return Math.pow(10, (S.exag/100)*6); } // 1 .. 1e6
+function preset(){ return PRESETS[S.presetIdx]; }
+function surfR(p){ return p.M>0 ? (p.R!=null?p.R:rs(p.M)) : 1; }
+
+//=================================================================
+//  LAYOUT / SCALE  — horizontal world metres per pixel
+//=================================================================
+function metresPerPx(){
+  const p = preset();
+  if(p.M===0) return 1; // arbitrary; no gradient
+  const Rc = Math.max(surfR(p), rs(p.M));
+  const halfSpanM = 3.2*Rc;            // show ~3 characteristic radii each side
+  return halfSpanM / (W*0.46);
+}
+// world distance r (metres) from the mass, for a canvas x in pixels
+function rAtPx(px){
+  const mpx = S.massX*W;
+  const mPerPx = metresPerPx();
+  const p=preset();
+  let r = Math.abs(px-mpx)*mPerPx;
+  // clamp to just outside the body / horizon so maths stays finite
+  const rmin = p.M>0 ? Math.max(surfR(p), rs(p.M)*1.0001) : 1;
+  return Math.max(r, rmin);
+}
+
+//=================================================================
+//  RESIZE
+//=================================================================
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio||1);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W*DPR; cv.height = H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', ()=>{resize();});
+
+//=================================================================
+//  DRAW
+//=================================================================
+function draw(){
+  S.t += 0.016;
+  ctx.clearRect(0,0,W,H);
+  paintBackground();
+
+  const p = preset();
+  const baseY = H-86;          // the x-axis (t=0) line
+  const topY  = 70;
+  const coneStepX = 76;
+  const mpx = S.massX*W;
+  const ef = exagFactor();
+
+  drawAxes(baseY, topY);
+
+  // ---- row of future light cones ----
+  for(let sx=44; sx<W-44; sx+=coneStepX){
+    if(Math.abs(sx-mpx) < 14) continue;           // skip the cone sitting on the mass
+    drawCone(sx, baseY, p, mpx, ef);
+  }
+
+  // ---- the mass glyph on the x-axis ----
+  drawMass(mpx, baseY, p);
+
+  // ---- worldlines (test particles) ----
+  if(S.drop){
+    const defaultX = mpx + (mpx < W*0.5 ? W*0.30 : -W*0.30);
+    drawWorldline(defaultX, baseY, topY, p, mpx, ef, true);
+  }
+  for(const q of S.particles){
+    drawWorldline(q.xf*W, baseY, topY, p, mpx, ef, false);
+  }
+
+  requestAnimationFrame(draw);
+}
+
+function paintBackground(){
+  const g = ctx.createRadialGradient(S.massX*W, H-86, 30, S.massX*W, H*0.4, Math.max(W,H));
+  g.addColorStop(0, '#0c1644');
+  g.addColorStop(1, '#070b21');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+}
+
+function drawAxes(baseY, topY){
+  ctx.save();
+  // faint vertical time gridlines
+  ctx.strokeStyle = 'rgba(40,58,120,.35)'; ctx.lineWidth=1;
+  for(let y=baseY; y>topY; y-=46){
+    ctx.beginPath(); ctx.moveTo(28,y); ctx.lineTo(W-28,y); ctx.stroke();
+  }
+  // x axis
+  ctx.strokeStyle='#3a4f9a'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(20,baseY); ctx.lineTo(W-20,baseY); ctx.stroke();
+  // time arrow
+  ctx.beginPath(); ctx.moveTo(34,baseY); ctx.lineTo(34,topY-6); ctx.stroke();
+  ctx.fillStyle='#3a4f9a';
+  ctx.beginPath(); ctx.moveTo(34,topY-12); ctx.lineTo(30,topY-2); ctx.lineTo(38,topY-2); ctx.closePath(); ctx.fill();
+  // labels
+  ctx.fillStyle='#7d92c4'; ctx.font='600 12px Segoe UI,sans-serif';
+  ctx.save(); ctx.translate(20,topY+34); ctx.rotate(-Math.PI/2); ctx.textAlign='right';
+  ctx.fillText('TIME  →  future', 0,0); ctx.restore();
+  ctx.textAlign='right'; ctx.fillText('SPACE  (1D)', W-26, baseY+22);
+  ctx.restore();
+}
+
+function drawCone(sx, baseY, p, mpx, ef){
+  const coneH = 132;                       // pixel height of each cone (a slab of future)
+  const topYc = baseY - coneH;
+  let bvis, tilt;
+  if(p.M===0){ bvis=0; }
+  else{
+    const r = rAtPx(sx);
+    const b = beta(p.M, r);                 // true inflow /c
+    bvis = Math.min(0.985, b*ef);           // exaggerate only the visual
+  }
+  const dir = (mpx > sx) ? 1 : -1;          // direction toward the mass
+  const towardX = sx + dir*(1+bvis)*coneH;  // ingoing null ray (steeper toward mass)
+  const awayX   = sx - dir*(1-bvis)*coneH;  // outgoing null ray (flattens)
+
+  // cone fill
+  ctx.beginPath();
+  ctx.moveTo(sx, baseY);
+  ctx.lineTo(towardX, topYc);
+  ctx.lineTo(awayX, topYc);
+  ctx.closePath();
+  const lean = Math.min(1, bvis/0.6);
+  const gfill = ctx.createLinearGradient(sx,baseY,sx,topYc);
+  gfill.addColorStop(0, `rgba(52,224,255,${0.05+0.10*lean})`);
+  gfill.addColorStop(1, `rgba(52,224,255,${0.015})`);
+  ctx.fillStyle = gfill; ctx.fill();
+
+  // null rays
+  ctx.lineWidth=1.6;
+  ctx.strokeStyle = `rgba(52,224,255,${0.55+0.4*lean})`;
+  ctx.beginPath(); ctx.moveTo(sx,baseY); ctx.lineTo(towardX,topYc); ctx.stroke();
+  ctx.strokeStyle = `rgba(52,224,255,${0.30})`;
+  ctx.beginPath(); ctx.moveTo(sx,baseY); ctx.lineTo(awayX,topYc); ctx.stroke();
+
+  // bisector (the "where the future actually points")
+  const midX = (towardX+awayX)/2;
+  ctx.strokeStyle = `rgba(255,178,77,${0.20+0.5*lean})`;
+  ctx.setLineDash([3,4]); ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(sx,baseY); ctx.lineTo(midX,topYc); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // apex dot
+  ctx.fillStyle='#34e0ff'; ctx.beginPath(); ctx.arc(sx,baseY,2.4,0,7); ctx.fill();
+
+  // annotated labels on a representative cone
+  if(S.anno && Math.abs(sx - (mpx + (mpx<W/2? W*0.62 : -W*0.62))) < coneStepX/2 && p.M>0){
+    ctx.fillStyle='#9fd9ff'; ctx.font='11px Segoe UI,sans-serif';
+    ctx.textAlign = dir>0?'left':'right';
+    ctx.fillText('c(1+β) in', towardX + dir*4, topYc+12);
+    ctx.textAlign = dir>0?'right':'left';
+    ctx.fillStyle='#5f86c0';
+    ctx.fillText('c(1−β) out', awayX - dir*4, topYc+12);
+  }
+}
+
+function drawMass(mpx, baseY, p){
+  if(p.M===0){
+    ctx.fillStyle='#5f86c0'; ctx.font='600 12px Segoe UI,sans-serif'; ctx.textAlign='center';
+    ctx.fillText('(no mass here)', mpx, baseY+40);
+    return;
+  }
+  // glow
+  const isBH = p.key==='bh';
+  const grd = ctx.createRadialGradient(mpx,baseY,1,mpx,baseY,46);
+  grd.addColorStop(0, isBH?'rgba(120,90,255,.6)':'rgba(246,251,255,.95)');
+  grd.addColorStop(1, 'rgba(246,251,255,0)');
+  ctx.fillStyle=grd; ctx.beginPath(); ctx.arc(mpx,baseY,46,0,7); ctx.fill();
+  // body
+  ctx.fillStyle = isBH ? '#05030f' : '#f6fbff';
+  ctx.beginPath(); ctx.arc(mpx,baseY,11,0,7); ctx.fill();
+  if(isBH){ ctx.strokeStyle='#8a6bff'; ctx.lineWidth=2; ctx.stroke(); }
+  ctx.fillStyle = isBH?'#b9a8ff':'#0a0f2b';
+  ctx.font='600 11px Segoe UI,sans-serif'; ctx.textAlign='center';
+  ctx.fillText(p.name, mpx, baseY+36);
+}
+
+// integrate a worldline upward through the tipping cones
+function drawWorldline(x0, baseY, topY, p, mpx, ef, primary){
+  let x = x0, y = baseY;
+  const pts=[[x,y]];
+  const dy = 3;
+  for(let y2=baseY; y2>topY; y2-=dy){
+    let bvis=0;
+    if(p.M>0){
+      const r = rAtPx(x);
+      bvis = Math.min(0.985, beta(p.M,r)*ef);
+    }
+    const dir = (mpx>x)?1:-1;
+    x += dir*bvis*dy;        // free-fall rides the inflow = tips spaceward toward mass
+    y = y2-dy;
+    pts.push([x,y]);
+    if(Math.abs(x-mpx)<10) break;   // reached the mass
+  }
+  // line
+  ctx.lineWidth = primary?2.6:1.8;
+  ctx.strokeStyle = primary?'#ffb24d':'rgba(255,138,61,.7)';
+  ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+  for(const pt of pts) ctx.lineTo(pt[0],pt[1]);
+  ctx.stroke();
+
+  // straight-up "if there were no mass" ghost
+  if(primary){
+    ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.setLineDash([2,5]); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x0,baseY); ctx.lineTo(x0,topY); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // animated marker climbing the worldline = "now"
+  const frac = (Math.sin(S.t*0.6)*0.5+0.5);
+  const idx = Math.min(pts.length-1, Math.floor(frac*(pts.length-1)));
+  const m = pts[idx];
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(m[0],m[1],primary?5:3.5,0,7); ctx.fill();
+  ctx.fillStyle = primary?'#ffb24d':'rgba(255,138,61,.8)';
+  ctx.beginPath(); ctx.arc(m[0],m[1],primary?3:2,0,7); ctx.fill();
+
+  // release marker
+  ctx.fillStyle='#ffb24d'; ctx.beginPath(); ctx.arc(x0,baseY,3.5,0,7); ctx.fill();
+  if(primary){
+    ctx.fillStyle='#ffcf99'; ctx.font='11px Segoe UI,sans-serif'; ctx.textAlign='center';
+    ctx.fillText('released at rest', x0, baseY-coneNudge());
+  }
+}
+function coneNudge(){ return S.anno?150:8; }
+
+//=================================================================
+//  READOUTS
+//=================================================================
+function fmt(x,d){ if(!isFinite(x)) return '∞'; return x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}); }
+function sci(x,d){ if(!isFinite(x)) return '∞'; return x.toExponential(d).replace('e','e'); }
+
+function updateReadout(){
+  const p = preset();
+  document.getElementById('massName').textContent = p.name;
+  document.getElementById('exagVal').innerHTML = '&times;'+Math.round(exagFactor()).toLocaleString('en-US');
+
+  const big = document.getElementById('gBig');
+  const rOut=document.getElementById('rOut'), dtOut=document.getElementById('dtOut');
+  const uOut=document.getElementById('uOut'), gradOut=document.getElementById('gradOut');
+  const betaOut=document.getElementById('betaOut'), tiltOut=document.getElementById('tiltOut');
+  const cOut=document.getElementById('cOut');
+
+  if(p.M===0){
+    big.textContent='0.0000';
+    rOut.textContent='—'; dtOut.textContent='1.000000000000';
+    uOut.textContent='0'; gradOut.textContent='0'; betaOut.textContent='0';
+    tiltOut.textContent='0°'; cOut.textContent='299 792 458';
+  } else {
+    const R = surfR(p);
+    const U = Usf(p.M,R), d = dT(p.M,R), b=beta(p.M,R), g=gAt(p.M,R);
+    const grad = isFinite(g)? g/C2 : Infinity;
+    const cloc = C*d;
+    // prefer verbatim canonical figures for Earth (the proof's punchline)
+    if(p.canon){
+      big.textContent = p.canon.g;
+      dtOut.textContent = p.canon.dT;
+      uOut.textContent = p.canon.U;
+      gradOut.textContent = p.canon.grad;
+    } else {
+      big.textContent = isFinite(g)? (g>=1000? g.toExponential(3) : g.toFixed(4)) : '∞';
+      dtOut.textContent = d>0.9999 ? d.toFixed(12) : d.toFixed(6);
+      uOut.textContent = U.toExponential(4);
+      gradOut.textContent = isFinite(grad)? grad.toExponential(4) : '∞';
+    }
+    rOut.textContent = R>=1000 ? fmt(R/1000,0)+' km' : fmt(R,0)+' m';
+    betaOut.textContent = b<0.001? b.toExponential(1) : b.toFixed(4);
+    const tiltDeg = Math.atan(b)*180/Math.PI;
+    tiltOut.textContent = tiltDeg<0.01? tiltDeg.toExponential(2)+'°' : tiltDeg.toFixed(3)+'°';
+    cOut.textContent = fmt(cloc,0)+' m/s';
+  }
+
+  // physics readout panel in the dock
+  const ph = document.getElementById('physReadout');
+  if(p.M===0){
+    ph.innerHTML = 'Flat space. The future points straight up everywhere — no preferred direction, nothing falls.';
+  } else {
+    const R=surfR(p), b=beta(p.M,R), tiltDeg=Math.atan(b)*180/Math.PI;
+    if(S.anno){
+      ph.innerHTML = 'Inward null ray rides at <b style="color:#34e0ff">c(1+&beta;)</b>, outward at '+
+        '<b style="color:#5f86c0">c(1&minus;&beta;)</b>, with inflow <b>&beta;=&radic;(r&#x209B;/r)='+
+        (b<0.001?b.toExponential(2):b.toFixed(4))+'</b>. True surface tilt <b>'+
+        (tiltDeg<0.01?tiltDeg.toExponential(2):tiltDeg.toFixed(3))+'&deg;</b>. '+
+        'A free particle&rsquo;s velocity equals that inflow — so &ldquo;falling&rdquo; is just threading the tipped cones.';
+    } else {
+      ph.innerHTML = p.note;
+    }
+  }
+  // exag hint
+  const eh = document.getElementById('exagHint');
+  const f = Math.round(exagFactor());
+  if(f<=2) eh.innerHTML = 'True scale. For Earth the tilt is real but ~a millionth of a degree — invisible, yet it is all of gravity.';
+  else eh.innerHTML = 'Visual tilt multiplied &times;'+f.toLocaleString('en-US')+'. <b>The physics readout always shows the true value.</b>';
+}
+
+//=================================================================
+//  CONTROLS
+//=================================================================
+function buildPresets(){
+  const box = document.getElementById('presets'); box.innerHTML='';
+  PRESETS.forEach((p,i)=>{
+    const b=document.createElement('button');
+    b.textContent = p.name; b.dataset.i=i;
+    if(i===S.presetIdx) b.classList.add('on');
+    b.onclick = ()=>{ S.presetIdx=i; refreshPresetUI(); updateReadout(); };
+    box.appendChild(b);
+  });
+}
+function refreshPresetUI(){
+  document.querySelectorAll('#presets button').forEach(b=>{
+    b.classList.toggle('on', +b.dataset.i===S.presetIdx);
+  });
+}
+document.getElementById('seg-mode').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  setMode(b.dataset.m==='anno');
+});
+function setMode(anno){
+  S.anno=anno;
+  document.body.classList.toggle('anno', anno);
+  document.body.classList.toggle('simple', !anno);
+  document.querySelectorAll('#seg-mode button').forEach(b=>b.classList.toggle('on', (b.dataset.m==='anno')===anno));
+  updateReadout();
+}
+document.getElementById('exag').addEventListener('input', e=>{ S.exag=+e.target.value; updateReadout(); });
+const dropTog=document.getElementById('dropTog');
+dropTog.addEventListener('click', ()=>{ S.drop=!S.drop; dropTog.classList.toggle('on',S.drop); });
+
+// click sky to drop a particle
+cv.addEventListener('click', e=>{
+  const r=cv.getBoundingClientRect();
+  const xf=(e.clientX-r.left)/W;
+  if((e.clientY-r.top) < H-100) S.particles.push({xf});
+});
+
+// drag the mass
+let dragging=false;
+cv.addEventListener('pointerdown', e=>{
+  const r=cv.getBoundingClientRect();
+  const px=e.clientX-r.left;
+  if(Math.abs(px - S.massX*W) < 40 && (e.clientY-r.top)>H-160){ dragging=true; cv.setPointerCapture(e.pointerId);}
+});
+cv.addEventListener('pointermove', e=>{
+  if(!dragging) return;
+  const r=cv.getBoundingClientRect();
+  S.massX = Math.min(0.95, Math.max(0.05,(e.clientX-r.left)/W));
+});
+cv.addEventListener('pointerup', ()=>{ dragging=false; });
+
+// views switcher
+const vbtn=document.getElementById('vbtn'), vmenu=document.getElementById('vmenu');
+vbtn.onclick = ()=> vmenu.classList.toggle('open');
+document.addEventListener('click', e=>{ if(!e.target.closest('.views')) vmenu.classList.remove('open'); });
+vmenu.addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  applyView(b.dataset.v); vmenu.classList.remove('open');
+});
+function applyView(v){
+  if(v==='simple') setMode(false);
+  else if(v==='anno') setMode(true);
+  else if(v.startsWith('m:')){
+    const key=v.slice(2); const i=PRESETS.findIndex(p=>p.key===key);
+    if(i>=0){ S.presetIdx=i; refreshPresetUI(); updateReadout(); }
+  }
+  else if(v==='true'){ S.exag=0; document.getElementById('exag').value=0; updateReadout(); }
+  else if(v==='cartoon'){ S.exag=100; document.getElementById('exag').value=100; updateReadout(); }
+  else if(v==='drop'){ S.drop=true; dropTog.classList.add('on'); }
+  else if(v==='reset'){ S.particles=[]; }
+  else if(v==='help'){ document.getElementById('scrim').classList.remove('hide'); }
+}
+
+// overlay
+document.getElementById('closeHelp').onclick = ()=> document.getElementById('scrim').classList.add('hide');
+document.getElementById('scrim').addEventListener('click', e=>{ if(e.target.id==='scrim') e.currentTarget.classList.add('hide'); });
+
+//=================================================================
+//  BOOT
+//=================================================================
+resize();
+buildPresets();
+setMode(false);
+updateReadout();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

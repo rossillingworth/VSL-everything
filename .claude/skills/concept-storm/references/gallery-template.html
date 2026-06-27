@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><!-- PRODUCT --> — UI/UX Concept Gallery</title>
+<!--
+  concept-storm gallery template. Fill in:
+  - <!-- PRODUCT -->, the hero copy, and the POCS[] array at the bottom.
+  - Each POC: { g:'game|pro|meta|narr', n:'01', slug, name, icon (emoji/unicode),
+                grad (CSS gradient for the thumb), ux (one line), sales (one line; omit if non-commercial) }
+  - Swap the --accent colour to suit the product. Keep it self-contained (no external deps).
+-->
+<style>
+  :root { --bg:#fafaf8; --fg:#1a1a1a; --accent:#2d5f2d; --border:#d8d4cc; --muted:#777; --hl:#fff3cd;
+    --mono:'SF Mono','Fira Code','Consolas',monospace; --serif:Georgia,serif; --sans:'Helvetica Neue',Arial,sans-serif; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:var(--serif); background:var(--bg); color:var(--fg); line-height:1.65; max-width:1100px; margin:0 auto; padding:2rem 1.5rem 5rem; }
+  .hero { text-align:center; padding:3rem 1rem 2rem; border-bottom:2px solid var(--accent); margin-bottom:2rem; }
+  .hero h1 { font-family:var(--sans); font-size:2.6rem; font-weight:800; color:var(--accent); letter-spacing:-.02em; margin-bottom:.5rem; }
+  .hero p { font-family:var(--sans); font-size:1.02rem; color:var(--muted); max-width:660px; margin:0 auto .4rem; }
+  .hero .meta { font-family:var(--mono); font-size:.8rem; color:#aaa; margin-top:.75rem; }
+  .hero a { color:var(--accent); }
+  .note { background:var(--hl); border-left:4px solid #e0a800; padding:.85rem 1.1rem; border-radius:0 6px 6px 0; font-family:var(--sans); font-size:.9rem; margin:1.5rem 0; }
+  h2.group { font-family:var(--sans); font-size:.82rem; font-weight:700; text-transform:uppercase; letter-spacing:.12em; color:#999; margin:2.5rem 0 1rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:1rem; }
+  .card { display:flex; flex-direction:column; text-decoration:none; color:var(--fg); border:2px solid var(--border); border-radius:10px; overflow:hidden; background:#fff; transition:border-color .15s,box-shadow .15s,transform .1s; }
+  .card:hover { border-color:var(--accent); box-shadow:0 4px 16px rgba(0,0,0,.1); transform:translateY(-2px); }
+  .thumb { height:96px; font-family:var(--sans); display:flex; align-items:center; justify-content:center; font-size:2.2rem; position:relative; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.35); }
+  .thumb .n { position:absolute; top:8px; left:10px; font-family:var(--mono); font-size:.72rem; opacity:.85; font-weight:700; }
+  .body { padding:.9rem 1.1rem 1.1rem; display:flex; flex-direction:column; flex:1; }
+  .body h3 { font-family:var(--sans); font-size:1.08rem; font-weight:700; color:var(--accent); margin-bottom:.3rem; }
+  .body .ux { font-size:.9rem; color:#444; margin-bottom:.6rem; flex:1; }
+  .body .sales { font-family:var(--sans); font-size:.78rem; color:var(--muted); border-top:1px solid var(--border); padding-top:.5rem; }
+  .body .sales b { color:var(--accent); font-weight:600; }
+  .slug { font-family:var(--mono); font-size:.72rem; color:#bbb; margin-top:.4rem; }
+  footer { margin-top:3.5rem; padding-top:1.5rem; border-top:1px solid var(--border); font-family:var(--sans); font-size:.82rem; color:#aaa; text-align:center; }
+  @media (max-width:600px){ .hero h1{font-size:2rem;} }
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1><!-- PRODUCT --> — UI/UX Concepts</h1>
+  <p><!-- one line: N radically different interfaces for the same product, same data. --></p>
+  <p style="font-size:.95rem;">Each is a complete, single-file, standalone demo. Click in, then use the
+  <strong>“screens ▾”</strong> switcher to jump between screens.</p>
+  <p class="meta">N POCs · no server · no dependencies · open from <code>file://</code> · spec: <a href="requirements.md">requirements.md</a></p>
+</div>
+<div class="note"><strong>How to read this:</strong> the metaphor isn't decoration — each one reshapes the
+sales offering. That mapping is the second line of each card (full table in <a href="requirements.md">requirements.md §7</a>).</div>
+
+<h2 class="group">① Gamified &amp; playful</h2><div class="grid" id="g-game"></div>
+<h2 class="group">② Pro &amp; calm</h2><div class="grid" id="g-pro"></div>
+<h2 class="group">③ Metaphor-rich</h2><div class="grid" id="g-meta"></div>
+<h2 class="group">④ Narrative &amp; immersive</h2><div class="grid" id="g-narr"></div>
+
+<footer><p><!-- product --> — concept exploration. Pick favourites, mix ideas, kill darlings.</p></footer>
+
+<script>
+const POCS = [
+  // { g:'game', n:'01', slug:'...', name:'...', icon:'⚔️', grad:'linear-gradient(135deg,#0a2a4a,#1e6fc4)', ux:'...', sales:'...' },
+];
+const GROUP = { game:'g-game', pro:'g-pro', meta:'g-meta', narr:'g-narr' };
+for (const p of POCS) {
+  const a = document.createElement('a');
+  a.className = 'card'; a.href = 'poc.' + p.slug + '.html';
+  a.innerHTML =
+    '<div class="thumb" style="background:'+p.grad+'"><span class="n">'+p.n+'</span>'+p.icon+'</div>'+
+    '<div class="body"><h3>'+p.name+'</h3><div class="ux">'+p.ux+'</div>'+
+    (p.sales ? '<div class="sales"><b>Sells as:</b> '+p.sales+'</div>' : '')+
+    '<div class="slug">poc.'+p.slug+'.html</div></div>';
+  (document.getElementById(GROUP[p.g]) || document.getElementById('g-meta')).appendChild(a);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+
+##################################
+
+# Install tooling
+npm install typescript -g
+
+# Build & Run
+tsc src/temporal.ts
+node src/temporal.js
+or
+npx tsx src\temporal.ts
+
+##################################
+

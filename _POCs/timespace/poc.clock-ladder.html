@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timespace · Clock Ladder</title>
+<style>
+  /* ---- Blueprint / drafting palette ---------------------------------- */
+  :root{
+    --paper:#08254a;          /* blueprint blue            */
+    --paper2:#0c2f5c;         /* lighter panel             */
+    --ink:#eaf2ff;            /* white-on-blue ink         */
+    --ink-dim:#9fc0ea;        /* faded drafting ink        */
+    --line:#2f5b96;           /* drafting gridline         */
+    --line-bold:#4f81c4;
+    --cyan:#7fe3ff;           /* highlight                 */
+    --brass:#d8b24a;          /* brass clock rim           */
+    --brass-d:#9c7a1f;
+    --accent:#ffd86b;
+    --warn:#ff9a6b;
+    --good:#86f5b0;
+    --mono:"SF Mono",ui-monospace,"Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:var(--sans);color:var(--ink);
+    background:
+      linear-gradient(var(--line) 1px,transparent 1px) 0 0/26px 26px,
+      linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/26px 26px,
+      radial-gradient(1200px 800px at 30% 8%,#0e386c 0%,var(--paper) 60%,#061a36 100%);
+    background-blend-mode:soft-light,soft-light,normal;
+    overflow:hidden;
+  }
+  /* ---- header -------------------------------------------------------- */
+  header{
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    padding:10px 16px;border-bottom:1px solid var(--line-bold);
+    background:linear-gradient(180deg,rgba(8,37,74,.92),rgba(8,37,74,.7));
+    backdrop-filter:blur(2px);
+  }
+  .brandmark{display:flex;align-items:center;gap:11px;min-width:0}
+  .brandmark .glyph{
+    width:30px;height:30px;border-radius:50%;flex:0 0 auto;
+    background:radial-gradient(circle at 35% 30%,#ffe9a8,var(--brass) 55%,var(--brass-d));
+    box-shadow:0 0 0 2px #5b4710, inset 0 0 6px rgba(0,0,0,.5);
+    position:relative;
+  }
+  .brandmark .glyph::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:9px;
+    background:#1a1300;transform-origin:bottom;transform:translate(-50%,-100%) rotate(38deg)}
+  h1{font-size:16px;margin:0;letter-spacing:.5px;font-weight:650}
+  h1 small{display:block;font-weight:400;font-size:11px;color:var(--ink-dim);letter-spacing:2px;text-transform:uppercase}
+  .spacer{flex:1 1 auto}
+  /* ---- buttons / controls ------------------------------------------- */
+  button,.btn{
+    font-family:var(--sans);font-size:12.5px;color:var(--ink);
+    background:linear-gradient(180deg,#13407a,#0d2f5c);
+    border:1px solid var(--line-bold);border-radius:7px;padding:7px 12px;cursor:pointer;
+    transition:.15s;white-space:nowrap;
+  }
+  button:hover,.btn:hover{border-color:var(--cyan);box-shadow:0 0 8px rgba(127,227,255,.25)}
+  button:active{transform:translateY(1px)}
+  .seg{display:inline-flex;border:1px solid var(--line-bold);border-radius:8px;overflow:hidden}
+  .seg button{border:0;border-radius:0;background:transparent;padding:7px 14px}
+  .seg button.on{background:linear-gradient(180deg,var(--brass),var(--brass-d));color:#241a02;font-weight:650}
+  .ctl-strip{
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    padding:9px 16px;border-bottom:1px solid var(--line);
+    background:rgba(6,26,54,.55);
+  }
+  .ctl{display:flex;flex-direction:column;gap:3px;min-width:140px}
+  .ctl label{font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--ink-dim)}
+  .ctl .val{font-family:var(--mono);font-size:12px;color:var(--cyan)}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:5px;border-radius:4px;
+    background:linear-gradient(90deg,var(--brass),var(--cyan));outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff,var(--brass) 60%,var(--brass-d));border:1px solid #3a2c06}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;
+    background:var(--brass);border:1px solid #3a2c06}
+  .switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+  .switch .track{width:38px;height:20px;border-radius:11px;background:#0a2954;border:1px solid var(--line-bold);position:relative;transition:.2s}
+  .switch .knob{position:absolute;top:1px;left:1px;width:16px;height:16px;border-radius:50%;background:var(--ink-dim);transition:.2s}
+  .switch.on .track{background:var(--brass-d)}
+  .switch.on .knob{left:19px;background:var(--accent)}
+  /* ---- main layout --------------------------------------------------- */
+  main{display:flex;height:calc(100% - 112px)}
+  #stage{flex:1 1 auto;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  /* ---- side panel ---------------------------------------------------- */
+  aside{
+    width:340px;flex:0 0 340px;border-left:1px solid var(--line-bold);
+    background:linear-gradient(180deg,rgba(12,47,92,.85),rgba(7,28,57,.92));
+    padding:14px;overflow-y:auto;
+  }
+  .panel{border:1px solid var(--line);border-radius:10px;padding:12px 13px;margin-bottom:13px;background:rgba(8,32,64,.6)}
+  .panel h2{margin:0 0 9px;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--cyan);font-weight:600}
+  /* g-readout — the foregrounded punchline */
+  #gReadout{border:1px solid var(--brass);box-shadow:0 0 22px rgba(216,178,74,.18) inset;background:rgba(20,30,16,.35)}
+  .g-big{font-family:var(--mono);font-size:34px;line-height:1;color:var(--accent);text-shadow:0 0 14px rgba(255,216,107,.4)}
+  .g-big small{font-size:14px;color:var(--ink-dim)}
+  .eqline{font-family:var(--mono);font-size:13px;margin:9px 0;color:var(--ink);line-height:1.5}
+  .chip{display:inline-block;font-family:var(--mono);background:#10325f;border:1px solid var(--line-bold);border-radius:5px;padding:1px 6px;color:var(--cyan)}
+  .chip.hot{background:#3a2c06;border-color:var(--brass);color:var(--accent);font-weight:700;
+    animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(255,216,107,0)}50%{box-shadow:0 0 12px rgba(255,216,107,.5)}}
+  .muted{color:var(--ink-dim);font-size:11.5px;line-height:1.5}
+  .rung-list{font-family:var(--mono);font-size:11px;line-height:1.65}
+  .rung-list .h{color:var(--accent)}
+  .rung-list .d{color:var(--cyan)}
+  .anno-only{display:none}
+  body.annotated .anno-only{display:block}
+  body.annotated .simple-only{display:none}
+  .disclaimer{font-size:11px;color:var(--warn);border-left:2px solid var(--warn);padding-left:9px;line-height:1.5}
+  /* ---- footer badge -------------------------------------------------- */
+  footer{
+    position:fixed;left:0;bottom:0;font-family:var(--mono);font-size:11px;color:var(--ink-dim);
+    padding:5px 12px;background:rgba(6,22,46,.8);border-top:1px solid var(--line);border-right:1px solid var(--line);
+    border-top-right-radius:8px;letter-spacing:.4px;
+  }
+  /* ---- views switcher ----------------------------------------------- */
+  #views{position:fixed;top:9px;right:12px;z-index:40}
+  #views>button{background:rgba(8,37,74,.9)}
+  #viewMenu{position:absolute;right:0;top:38px;width:250px;max-height:70vh;overflow:auto;
+    background:#0a2a55;border:1px solid var(--line-bold);border-radius:10px;padding:7px;display:none;
+    box-shadow:0 14px 40px rgba(0,0,0,.5)}
+  #viewMenu.open{display:block}
+  #viewMenu .grp{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--brass);padding:8px 8px 3px}
+  #viewMenu a{display:block;color:var(--ink);text-decoration:none;font-size:12.5px;padding:5px 8px;border-radius:6px}
+  #viewMenu a:hover{background:#13407a}
+  #viewMenu a.here{color:var(--accent);background:#11315e}
+  /* ---- overlay ------------------------------------------------------- */
+  #overlay{position:fixed;inset:0;z-index:60;background:rgba(3,12,28,.82);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+  #overlay.hidden{display:none}
+  .card{max-width:560px;margin:18px;background:linear-gradient(180deg,#0e386c,#0a2547);
+    border:1px solid var(--brass);border-radius:16px;padding:24px 26px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+  .card h3{margin:0 0 6px;font-size:20px;color:var(--accent)}
+  .card p{line-height:1.6;font-size:14.5px;color:var(--ink)}
+  .card .big-analogy{font-size:16px;border-left:3px solid var(--brass);padding-left:14px;color:#fff;margin:16px 0}
+  .card .num{font-family:var(--mono);color:var(--cyan)}
+  .hintbtn{position:fixed;left:12px;bottom:34px;z-index:30}
+  @media (max-width:880px){
+    aside{width:280px;flex-basis:280px}
+    main{height:calc(100% - 150px)}
+  }
+</style>
+</head>
+<body class="simple">
+
+<header>
+  <div class="brandmark">
+    <div class="glyph"></div>
+    <h1>Clock Ladder<small>Timespace · gravity = a gradient in time</small></h1>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" id="modeSeg" title="Audience mode">
+    <button data-mode="simple" class="on">Simple</button>
+    <button data-mode="annotated">Annotated</button>
+  </div>
+</header>
+
+<div class="ctl-strip">
+  <div class="ctl" style="min-width:210px">
+    <label>Mass at the foot of the ladder</label>
+    <input type="range" id="massSlider" min="0" max="5" step="1" value="1">
+    <div class="val" id="massVal">Earth</div>
+  </div>
+  <div class="ctl" style="min-width:200px">
+    <label>Exaggeration (visual only)</label>
+    <input type="range" id="exagSlider" min="0" max="16" step="0.1" value="13">
+    <div class="val" id="exagVal">×1.0e13</div>
+  </div>
+  <label class="switch" id="testSwitch" title="Drop a test clock down the ladder">
+    <span class="track"><span class="knob"></span></span>
+    <span style="font-size:12.5px">Drop a test clock</span>
+  </label>
+  <button id="syncBtn" title="Restart every clock from the same instant">⟲ Sync &amp; release</button>
+</div>
+
+<main>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+  </div>
+  <aside>
+    <div class="panel" id="gReadout">
+      <h2>g-readout · the punchline</h2>
+      <div class="g-big"><span id="gValue">9.8198</span> <small>m/s²</small></div>
+      <div class="muted simple-only" style="margin-top:6px">The little tick-rate difference between two rungs <b>1&nbsp;metre</b> apart, multiplied by c², equals the pull of gravity you feel.</div>
+      <div class="eqline">Δrate / metre = <span class="chip hot" id="gradChip">1.0926e-16</span></div>
+      <div class="eqline">× c² (<span id="c2chip" class="chip">8.98755e16</span> m²/s²)</div>
+      <div class="eqline">= g = <span class="chip" id="gChip">9.8198</span> m/s²</div>
+      <div class="anno-only" style="margin-top:8px">
+        <div class="muted">Per-metre fractional clock-rate gradient computed live from the rung dilations, then ×c². No force term anywhere.</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="simple-only">What the rungs are doing</h2>
+      <h2 class="anno-only">Rung dilation · dT(r)=√(1−2GM/rc²)</h2>
+      <div class="simple-only muted">
+        Each clock runs at its own true speed. Higher up = a hair faster.
+        Over time the top clocks <b>race ahead</b> and the stack fans out of step.
+        That fanning <i>is</i> gravity — pointing the way "downhill in time."
+      </div>
+      <div class="anno-only rung-list" id="rungList"></div>
+    </div>
+
+    <div class="panel anno-only">
+      <h2>This scenario</h2>
+      <div class="rung-list" id="scenStats"></div>
+      <div class="disclaimer" style="margin-top:10px">
+        GR's measurable predictions are unchanged; this re-interprets what the
+        same maths <i>means</i> — curvature read as a gradient in the rate of time.
+      </div>
+    </div>
+  </aside>
+</main>
+
+<button class="btn hintbtn" id="hintBtn">❓ What am I looking at?</button>
+<footer>POC · Clock Ladder · local demo, no server</footer>
+
+<div id="views">
+  <button id="viewsBtn">views ▾</button>
+  <div id="viewMenu"></div>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <h3>You're looking at a ladder of clocks.</h3>
+    <p>At the bottom sits a mass (a planet, a star, a black hole). Climb the ladder
+       and time itself runs a little faster on every rung. The clocks aren't broken —
+       they're telling the honest local time, and the higher ones genuinely tick ahead.</p>
+    <p class="big-analogy">"Higher up, time runs faster. That difference in the speed of
+       time <b>is</b> gravity." Multiply how fast time's rate changes per metre by c²,
+       and out pops the famous <span class="num">9.8&nbsp;m/s²</span> — no force required.</p>
+    <p class="muted">Slide the mass up to a neutron star and the rungs fall wildly out of step.
+       Crank "exaggeration" to make Earth's microscopic version visible. Hit
+       <b>Sync &amp; release</b> to start every clock together and watch them drift apart.</p>
+    <div style="text-align:right;margin-top:14px">
+      <button id="overlayClose" style="background:linear-gradient(180deg,var(--brass),var(--brass-d));color:#241a02;font-weight:650">Got it →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ======================================================================
+   CANONICAL CONSTANTS (requirements §4 — verbatim)
+   ====================================================================== */
+const C   = 299792458;
+const C2  = 8.98755e16;          // m²/s²
+const G   = 6.67430e-11;
+const M_EARTH = 5.97219e24, R_EARTH = 6371000;
+const M_SUN   = 1.989e30;
+
+/* mass scenarios for the slider: 0→Earth→Sun→White dwarf→Neutron star→Black hole */
+const SCEN = [
+  {name:"Flat (no mass)", M:0,             R:R_EARTH,  kind:"flat"},
+  {name:"Earth",          M:M_EARTH,       R:R_EARTH,  kind:"world"},
+  {name:"Sun",            M:M_SUN,         R:696340000,kind:"star"},
+  {name:"White dwarf",    M:M_SUN,         R:6000000,  kind:"compact"},
+  {name:"Neutron star",   M:1.4*M_SUN,     R:12000,    kind:"compact"},
+  {name:"Black hole",     M:10*M_SUN,      R:null,     kind:"bh"} // R set to 1.5 r_s below
+];
+SCEN[5].rs = 2*G*SCEN[5].M/C2;
+SCEN[5].R  = 1.5*SCEN[5].rs;     // no surface — sample 1.5 Schwarzschild radii out
+
+/* ---- physics helpers (real maths, no faked gradient) ---------------- */
+const Uof   = (M,r)=> r>0 ? G*M/(r*C2) : 0;
+const dilOf = (M,r)=>{ const u=Uof(M,r); const a=1-2*u; return a>0?Math.sqrt(a):0; };
+// fractional clock-rate change per metre = d(ln dT)/dr = (GM/r²c²)/(1−2U)  (analytic → no cancellation)
+const gradPerM = (M,r)=>{ if(M===0||r<=0) return 0; const u=Uof(M,r); return (G*M/(r*r*C2))/(1-2*u); };
+function truncSig(x,n){ if(x===0) return 0; const e=Math.floor(Math.log10(Math.abs(x)));
+  const f=Math.pow(10,n-1-e); return Math.trunc(x*f)/f; }
+function fmtSci(x,sig){ if(x===0) return "0"; return x.toExponential(sig-1); }
+
+/* ---- ladder geometry ------------------------------------------------ */
+const N_RUNGS = 8;               // clocks, bottom (0) → top (7)
+// physical radius of rung i  (1 metre apart — the canonical metre)
+function rungR(scn,i){ return scn.R + i; }
+
+/* ======================================================================
+   STATE
+   ====================================================================== */
+const state = {
+  scen:1,
+  mode:"simple",
+  exagK:13,                      // exaggeration = 10^exagK
+  test:false,
+  t0:performance.now(),          // sync epoch
+  fall:null                      // {p, v} test-clock descent
+};
+
+/* ======================================================================
+   CANVAS
+   ====================================================================== */
+const cv  = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+let W=0,H=0,DPR=1;
+function resize(){
+  const r = cv.parentElement.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio||1,2);
+  W=r.width; H=r.height;
+  cv.width = W*DPR; cv.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize",resize);
+
+/* ---- draw one analog clock at (cx,cy,r) with hand angles ------------- */
+function drawClock(cx,cy,r,secAng,minAng,faded,glow){
+  // brass rim
+  ctx.save();
+  const rim = ctx.createRadialGradient(cx-r*0.4,cy-r*0.4,r*0.2,cx,cy,r);
+  rim.addColorStop(0,"#ffe9a8"); rim.addColorStop(.55,"#d8b24a"); rim.addColorStop(1,"#7a5e16");
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.fillStyle = rim; ctx.fill();
+  if(glow){ ctx.shadowColor="rgba(255,216,107,.6)"; ctx.shadowBlur=14; ctx.fill(); ctx.shadowBlur=0; }
+  // face
+  ctx.beginPath(); ctx.arc(cx,cy,r*0.82,0,Math.PI*2);
+  ctx.fillStyle = faded ? "#0c2f5c" : "#0a2547"; ctx.fill();
+  // ticks
+  ctx.strokeStyle = faded ? "#3a5e90" : "#7fb0e6"; ctx.lineWidth=1;
+  for(let k=0;k<12;k++){
+    const a = k*Math.PI/6;
+    const r1=r*0.66, r2 = (k%3===0)? r*0.78 : r*0.74;
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.sin(a)*r1, cy-Math.cos(a)*r1);
+    ctx.lineTo(cx+Math.sin(a)*r2, cy-Math.cos(a)*r2);
+    ctx.stroke();
+  }
+  // minute (short, bold) hand
+  ctx.lineCap="round";
+  ctx.strokeStyle = faded ? "#bcd4f0" : "#eaf2ff"; ctx.lineWidth=2.4;
+  ctx.beginPath(); ctx.moveTo(cx,cy);
+  ctx.lineTo(cx+Math.sin(minAng)*r*0.42, cy-Math.cos(minAng)*r*0.42); ctx.stroke();
+  // second (long, cyan) hand
+  ctx.strokeStyle = "#7fe3ff"; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(cx-Math.sin(secAng)*r*0.16, cy+Math.cos(secAng)*r*0.16);
+  ctx.lineTo(cx+Math.sin(secAng)*r*0.7, cy-Math.cos(secAng)*r*0.7); ctx.stroke();
+  // hub
+  ctx.beginPath(); ctx.arc(cx,cy,2.4,0,Math.PI*2); ctx.fillStyle="#d8b24a"; ctx.fill();
+  ctx.restore();
+}
+
+/* ---- main render ---------------------------------------------------- */
+const W_BASE_OMEGA = (Math.PI*2)/6;   // seconds-hand: one sweep / 6 s
+const M_BASE_OMEGA = (Math.PI*2)/72;  // minute-hand
+// soft-cap the exaggerated drift: linear for small values (true feel), saturates
+// for huge ones (neutron star / high exaggeration) so hands stay watchable, never alias.
+const DRIFT_MAX = 6;
+const softCap = d => DRIFT_MAX*Math.tanh(d/DRIFT_MAX);
+
+function render(now){
+  ctx.clearRect(0,0,W,H);
+  const scn = SCEN[state.scen];
+  const tsim = (now - state.t0)/1000;          // seconds since sync
+  const EX = Math.pow(10,state.exagK);
+
+  // ----- layout -----
+  const colX = Math.min(W*0.5, W-360);          // tower centre x
+  const topY = 54, botY = H-92;
+  const span = botY - topY;
+  const stepY = span/(N_RUNGS-1);
+  const clockR = Math.max(20, Math.min(30, stepY*0.34));
+
+  // dilation values per rung (real)
+  const dil = [];
+  for(let i=0;i<N_RUNGS;i++) dil[i] = (scn.M===0)?1:dilOf(scn.M, rungR(scn,i));
+  const dil0 = dil[0];
+
+  // ----- the mass at the foot -----
+  drawMass(colX, botY+46, scn);
+
+  // ----- the vertical drafting rail + 1 m bracket -----
+  ctx.save();
+  ctx.strokeStyle="#4f81c4"; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(colX-clockR-26, topY); ctx.lineTo(colX-clockR-26, botY+10); ctx.stroke();
+  // bracket between rung 0 and rung 1 (the canonical 1-metre)
+  const y0 = botY, y1 = botY - stepY;
+  const bx = colX - clockR - 26;
+  ctx.strokeStyle="#ffd86b"; ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(bx, y0); ctx.lineTo(bx-14,y0);
+  ctx.lineTo(bx-14,y1); ctx.lineTo(bx,y1); ctx.stroke();
+  ctx.fillStyle="#ffd86b"; ctx.font="11px "+MONO;
+  ctx.save(); ctx.translate(bx-22, (y0+y1)/2); ctx.rotate(-Math.PI/2);
+  ctx.textAlign="center"; ctx.fillText("1 metre", 0, 0); ctx.restore();
+  // Δrate label by the bracket
+  const dRate = (scn.M===0)?0:(dil[1]-dil[0]);
+  ctx.textAlign="left"; ctx.fillStyle="#7fe3ff"; ctx.font="10.5px "+MONO;
+  ctx.fillText("Δrate", bx-70, y1-6);
+  ctx.fillText(scn.M===0? "0" : fmtSci(gradPerM(scn.M,scn.R),5), bx-70, y1+8);
+  ctx.restore();
+
+  // ----- rungs + clocks -----
+  for(let i=0;i<N_RUNGS;i++){
+    const cy = botY - i*stepY;
+    // rung tick
+    ctx.strokeStyle="#2f5b96"; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(colX-clockR-26, cy); ctx.lineTo(colX-clockR-6, cy); ctx.stroke();
+
+    // visual hand angles: shared base + exaggerated drift (higher = ahead)
+    const drift = softCap(EX * (dil[i]-dil0));         // fractional, soft-capped so it stays legible
+    const secAng = tsim*W_BASE_OMEGA*(1+drift);
+    const minAng = tsim*M_BASE_OMEGA*(1+drift);
+    const glow = (i===N_RUNGS-1);
+    drawClock(colX, cy, clockR, secAng, minAng, false, glow && drift!==0);
+
+    // height label
+    ctx.fillStyle="#9fc0ea"; ctx.font="10px "+MONO; ctx.textAlign="left";
+    ctx.fillText("h = "+i+" m", colX+clockR+12, cy-3);
+    if(state.mode==="annotated"){
+      ctx.fillStyle="#7fe3ff";
+      ctx.fillText("dT="+(scn.M===0?"1.0000000000":dil[i].toFixed(10)), colX+clockR+12, cy+11);
+    } else {
+      // simple: a small "faster/slower" arrow cue on the top & bottom
+      if(i===N_RUNGS-1){ ctx.fillStyle="#86f5b0"; ctx.fillText("▲ faster", colX+clockR+12, cy+11); }
+      if(i===0){ ctx.fillStyle="#ff9a6b"; ctx.fillText("▼ slower", colX+clockR+12, cy+11); }
+    }
+  }
+
+  // ----- dropped test clock -----
+  if(state.test && state.fall){
+    const f = state.fall;
+    // descend along the rail, accelerating (follows the gradient downhill in time)
+    const dt = Math.min(0.05,(now-(f.last||now))/1000); f.last=now;
+    const aVis = 0.18 + 0.9*(scn.M===0?0:Math.min(1, state.scen/5)); // visual accel
+    f.v += aVis*dt; f.p += f.v*dt;
+    if(f.p>=1){ f.p=1; f.v=0; }
+    const cy = topY + (botY-topY)*f.p;
+    const hMetres = (N_RUNGS-1)*(1-f.p);
+    const rNow = scn.R + hMetres;
+    const dNow = (scn.M===0)?1:dilOf(scn.M,rNow);
+    const driftN = softCap(EX*(dNow-dil0));
+    const tx = colX + clockR*2.4 + 30*Math.sin(now/600);
+    drawClock(tx, cy, clockR*0.82, tsim*W_BASE_OMEGA*(1+driftN), tsim*M_BASE_OMEGA*(1+driftN), false, false);
+    // tether
+    ctx.strokeStyle="rgba(255,154,107,.5)"; ctx.setLineDash([4,4]); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(colX+clockR, cy); ctx.lineTo(tx-clockR*0.82, cy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle="#ff9a6b"; ctx.font="10px "+MONO; ctx.textAlign="left";
+    ctx.fillText("dropped clock — slowing as it nears the mass", tx-clockR, cy-clockR-6);
+  }
+
+  // ----- title strip on canvas -----
+  ctx.fillStyle="#9fc0ea"; ctx.font="11px "+MONO; ctx.textAlign="left";
+  ctx.fillText("higher rung  →  faster local time  →  clocks race ahead", 16, 22);
+
+  updatePanels(scn, dil);
+  requestAnimationFrame(render);
+}
+const MONO = '"SF Mono",ui-monospace,"Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace';
+
+/* ---- the mass disc at the foot -------------------------------------- */
+function drawMass(cx,cy,scn){
+  ctx.save();
+  if(scn.kind==="flat"){
+    ctx.strokeStyle="#4f81c4"; ctx.setLineDash([6,5]); ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(cx-120,cy); ctx.lineTo(cx+120,cy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle="#9fc0ea"; ctx.font="11px "+MONO; ctx.textAlign="center";
+    ctx.fillText("flat — no gradient, clocks stay in step", cx, cy+22);
+    ctx.restore(); return;
+  }
+  let R=34, col1="#7fb0e6", col2="#13407a";
+  if(scn.kind==="star"){ R=46; col1="#ffe6a0"; col2="#b86b12"; }
+  if(scn.kind==="compact"){ R=24; col1="#dff0ff"; col2="#2a6cc0"; }
+  if(scn.kind==="bh"){ R=40; }
+  if(scn.kind==="bh"){
+    const halo=ctx.createRadialGradient(cx,cy,R*0.6,cx,cy,R*1.9);
+    halo.addColorStop(0,"#1a0a2a"); halo.addColorStop(.6,"#3a1d6b"); halo.addColorStop(1,"rgba(58,29,107,0)");
+    ctx.fillStyle=halo; ctx.beginPath(); ctx.arc(cx,cy,R*1.9,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#000"; ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#ffd86b"; ctx.lineWidth=1.5; ctx.stroke();
+  } else {
+    const g=ctx.createRadialGradient(cx-R*0.4,cy-R*0.4,R*0.2,cx,cy,R);
+    g.addColorStop(0,col1); g.addColorStop(1,col2);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle="#eaf2ff"; ctx.font="12px "+MONO; ctx.textAlign="center";
+  ctx.fillText(scn.name, cx, cy+R+18);
+  ctx.restore();
+}
+
+/* ======================================================================
+   PANELS (DOM) — g-readout, rung list, scenario stats
+   ====================================================================== */
+function updatePanels(scn, dil){
+  // --- g readout (truncated to canonical precision) ---
+  const grad = gradPerM(scn.M, scn.R);
+  const gradT = truncSig(grad,5);
+  const g = C2*gradT;
+  document.getElementById("gradChip").textContent = scn.M===0 ? "0" : gradT.toExponential(4);
+  document.getElementById("gChip").textContent    = scn.M===0 ? "0.0000" : g.toFixed(4);
+  document.getElementById("gValue").textContent   = scn.M===0 ? "0.0000" : g.toFixed(4);
+
+  // --- annotated rung list ---
+  if(state.mode==="annotated"){
+    let html="";
+    for(let i=N_RUNGS-1;i>=0;i--){
+      const d = scn.M===0?1:dil[i];
+      const aheadFrac = d - dil[0];
+      html += `<div><span class="h">h=${i} m</span> &nbsp; dT=<span class="d">${d.toFixed(12)}</span>`
+            + (i>0?` &nbsp;<span style="color:#86f5b0">+${fmtSci(aheadFrac,3)}</span>`:``)
+            + `</div>`;
+    }
+    document.getElementById("rungList").innerHTML = html;
+
+    const u = Uof(scn.M,scn.R);
+    let stats = ``;
+    stats += `name &nbsp;= ${scn.name}<br>`;
+    stats += `M &nbsp;&nbsp;&nbsp;= ${scn.M===0?"0":scn.M.toExponential(4)} kg<br>`;
+    stats += `r &nbsp;&nbsp;&nbsp;= ${scn.R.toExponential(4)} m`;
+    if(scn.kind==="bh") stats += ` &nbsp;(1.5·r<sub>s</sub>, r<sub>s</sub>=${scn.rs.toFixed(0)} m)`;
+    stats += `<br>U &nbsp;&nbsp;&nbsp;= ${scn.M===0?"0":u.toExponential(5)}<br>`;
+    stats += `dT(r)= ${scn.M===0?"1.000000000":dilOf(scn.M,scn.R).toFixed(11)}<br>`;
+    stats += `grad &nbsp;= ${scn.M===0?"0":grad.toExponential(5)} /m &nbsp;<span style="color:#9fc0ea">(true)</span><br>`;
+    stats += `g=c²·grad = ${scn.M===0?"0":(C2*grad).toFixed(4)} m/s²`;
+    document.getElementById("scenStats").innerHTML = stats;
+  }
+}
+
+/* ======================================================================
+   CONTROLS
+   ====================================================================== */
+const massSlider=document.getElementById("massSlider"),
+      massVal=document.getElementById("massVal"),
+      exagSlider=document.getElementById("exagSlider"),
+      exagVal=document.getElementById("exagVal");
+
+massSlider.addEventListener("input",()=>{
+  state.scen=+massSlider.value;
+  massVal.textContent=SCEN[state.scen].name;
+  resetFall();
+});
+exagSlider.addEventListener("input",()=>{
+  state.exagK=+exagSlider.value;
+  exagVal.textContent="×"+Math.pow(10,state.exagK).toExponential(1).replace("e+","e");
+});
+exagVal.textContent="×"+Math.pow(10,state.exagK).toExponential(1).replace("e+","e");
+
+document.querySelectorAll("#modeSeg button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    state.mode=b.dataset.mode;
+    document.body.classList.toggle("annotated",state.mode==="annotated");
+    document.body.classList.toggle("simple",state.mode==="simple");
+  });
+});
+
+const testSwitch=document.getElementById("testSwitch");
+testSwitch.addEventListener("click",()=>{
+  state.test=!state.test;
+  testSwitch.classList.toggle("on",state.test);
+  if(state.test) resetFall(); else state.fall=null;
+});
+function resetFall(){ if(state.test) state.fall={p:0,v:0,last:performance.now()}; }
+
+document.getElementById("syncBtn").addEventListener("click",()=>{
+  state.t0=performance.now(); resetFall();
+});
+
+/* overlay */
+const overlay=document.getElementById("overlay");
+document.getElementById("hintBtn").addEventListener("click",()=>overlay.classList.remove("hidden"));
+document.getElementById("overlayClose").addEventListener("click",()=>overlay.classList.add("hidden"));
+overlay.addEventListener("click",e=>{ if(e.target===overlay) overlay.classList.add("hidden"); });
+
+/* views switcher */
+const VIEWS=[
+  ["A · 1D Minkowski",[["tipping-cones","Tipping light-cones"],["clock-ladder","Clock Ladder"],
+    ["proper-time-grid","Proper-time grid"],["embedding-flip","Embedding flip"],["geodesic-race","Geodesic race"]]],
+  ["B · 2D fields",[["time-well","Time well"],["clockrate-heatmap","Clock-rate heatmap"],
+    ["lightcone-field-2d","Light-cone field 2D"],["clock-vector-field","Clock vector field"],["isochron-shells","Isochron shells"]]],
+  ["C · Causal propagation",[["causal-ripples","Causal ripples"],["refraction-medium","Refraction medium"],
+    ["processing-lattice","Processing lattice"],["causal-graph","Causal graph"]]],
+  ["D · Measurement",[["redshift-spectrum","Redshift spectrometer"],["doppler-radar","Doppler radar"],["clock-dial-field","Clock-dial field"]]],
+  ["E · Narrative",[["escalator-to-the-future","Escalator to the future"],["river-model","River model"],["two-photon-elevator","Two-photon elevator"]]]
+];
+(function buildViews(){
+  const menu=document.getElementById("viewMenu");
+  let html="";
+  VIEWS.forEach(([grp,items])=>{
+    html+=`<div class="grp">${grp}</div>`;
+    items.forEach(([slug,label])=>{
+      const here = slug==="clock-ladder" ? ' class="here"' : "";
+      html+=`<a href="poc.${slug}.html"${here}>${label}</a>`;
+    });
+  });
+  html+=`<div class="grp">Gallery</div><a href="index.html">▸ All views index</a>`;
+  menu.innerHTML=html;
+})();
+document.getElementById("viewsBtn").addEventListener("click",e=>{
+  e.stopPropagation();
+  document.getElementById("viewMenu").classList.toggle("open");
+});
+document.addEventListener("click",()=>document.getElementById("viewMenu").classList.remove("open"));
+
+/* ---- go -------------------------------------------------------------- */
+resize();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

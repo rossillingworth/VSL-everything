@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timespace — Causal Network</title>
+<style>
+  :root{
+    --bg:#04060f; --bg2:#070b1c;
+    --ink:#cdd7ff; --dim:#7d88b8; --faint:#4a5688;
+    --edge:#2b3f7a; --edge-lit:#7fe7ff;
+    --node:#8fa6ff; --node-hot:#ff8db0;
+    --accent:#7fe7ff; --accent2:#b58dff;
+    --pathA:#ffd27f; --pathB:#7fffd0;
+    --panel:rgba(10,14,32,0.82); --panel-line:rgba(127,231,255,0.18);
+    --good:#7fffba;
+    --font: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    --mono: "SF Mono", "Consolas", "Roboto Mono", ui-monospace, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:
+     radial-gradient(1200px 800px at 70% 18%, #0a1130 0%, var(--bg2) 42%, var(--bg) 100%);
+     color:var(--ink);font-family:var(--font);overflow:hidden}
+  canvas{display:block;position:fixed;inset:0;z-index:0}
+
+  /* ---- Views switcher (persistent corner) ---- */
+  .views{position:fixed;top:12px;left:12px;z-index:40;font-size:13px}
+  .views button{
+    background:var(--panel);color:var(--ink);border:1px solid var(--panel-line);
+    border-radius:9px;padding:7px 12px;cursor:pointer;backdrop-filter:blur(7px);
+    letter-spacing:.3px}
+  .views button:hover{border-color:var(--accent)}
+  .views menu{display:none;list-style:none;margin:6px 0 0;padding:6px;
+    position:absolute;left:0;top:100%;max-height:60vh;overflow:auto;
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:11px;
+    backdrop-filter:blur(9px);min-width:248px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+  .views.open menu{display:block}
+  .views a{display:block;color:var(--dim);text-decoration:none;padding:6px 9px;
+    border-radius:7px;font-size:12.5px}
+  .views a:hover{background:rgba(127,231,255,.10);color:var(--ink)}
+  .views a.cur{color:var(--accent);background:rgba(127,231,255,.08)}
+  .views .grp{color:var(--faint);font-size:10.5px;text-transform:uppercase;
+    letter-spacing:1.3px;padding:9px 9px 3px}
+
+  /* ---- Control panel ---- */
+  .panel{position:fixed;top:12px;right:12px;z-index:30;width:312px;
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:14px;
+    backdrop-filter:blur(9px);padding:14px 15px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  .panel h1{font-size:15px;margin:0 0 2px;letter-spacing:.4px;font-weight:650;
+    color:#eaf0ff}
+  .panel .sub{font-size:11px;color:var(--dim);margin:0 0 11px;line-height:1.45}
+  .row{margin:11px 0}
+  .row label{display:flex;justify-content:space-between;font-size:11.5px;
+    color:var(--dim);margin-bottom:5px;letter-spacing:.3px}
+  .row label b{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;height:18px}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;background:rgba(127,231,255,.05);color:var(--dim);
+    border:1px solid var(--panel-line);border-radius:8px;padding:7px 0;font-size:12px;
+    cursor:pointer;letter-spacing:.3px}
+  .seg button.on{background:rgba(127,231,255,.16);color:#eaf6ff;border-color:var(--accent)}
+  .btn{width:100%;background:rgba(181,141,255,.10);color:var(--ink);
+    border:1px solid rgba(181,141,255,.35);border-radius:8px;padding:8px 0;font-size:12.5px;
+    cursor:pointer;letter-spacing:.3px;margin-top:2px}
+  .btn:hover{border-color:var(--accent2);background:rgba(181,141,255,.18)}
+  .btn.on{background:rgba(127,255,208,.14);border-color:var(--pathB);color:#ddfff0}
+
+  /* g-readout */
+  .gout{margin-top:13px;border-top:1px dashed var(--panel-line);padding-top:11px}
+  .gout .big{font-family:var(--mono);font-size:23px;color:var(--good);
+    letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  .gout .big span{font-size:13px;color:var(--dim)}
+  .gout .lines{font-family:var(--mono);font-size:11px;color:var(--dim);
+    margin-top:6px;line-height:1.7}
+  .gout .lines b{color:var(--ink);font-weight:500}
+  .ann-only{display:none}
+  body.annotated .ann-only{display:block}
+  .hint{font-size:11px;color:var(--faint);margin-top:10px;line-height:1.5}
+  body.annotated .hint{color:var(--dim)}
+
+  /* overlay */
+  .overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;
+    justify-content:center;background:rgba(2,4,12,.72);backdrop-filter:blur(4px)}
+  .overlay.hide{display:none}
+  .card{max-width:560px;margin:18px;background:linear-gradient(180deg,#0b1130,#070b1c);
+    border:1px solid var(--panel-line);border-radius:18px;padding:26px 28px;
+    box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .card h2{margin:0 0 6px;font-size:21px;color:#eaf0ff;letter-spacing:.3px}
+  .card .tag{color:var(--accent);font-size:12px;letter-spacing:2px;text-transform:uppercase}
+  .card p{color:var(--dim);font-size:14.5px;line-height:1.62}
+  .card .big-an{color:var(--ink);font-size:15.5px;border-left:2px solid var(--accent2);
+    padding-left:13px;margin:16px 0}
+  .card code{font-family:var(--mono);color:var(--pathA);font-size:13px}
+  .card button{margin-top:8px;background:var(--accent);color:#04121a;border:none;
+    border-radius:9px;padding:10px 20px;font-size:14px;font-weight:650;cursor:pointer}
+  .legend{position:fixed;bottom:40px;left:12px;z-index:20;font-size:11px;color:var(--dim);
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;
+    padding:9px 12px;backdrop-filter:blur(7px);line-height:1.85;max-width:230px}
+  .legend .k{display:inline-block;width:11px;height:11px;border-radius:50%;
+    vertical-align:-1px;margin-right:6px}
+  .legend b{color:var(--ink);font-weight:500}
+
+  .footer{position:fixed;bottom:0;left:0;right:0;z-index:25;text-align:center;
+    font-size:11px;color:var(--faint);padding:7px;font-family:var(--mono);
+    background:linear-gradient(0deg,rgba(4,6,15,.9),transparent);letter-spacing:.4px}
+  .footer b{color:var(--dim);font-weight:500}
+  @media (max-width:760px){.panel{width:auto;left:12px;right:12px;top:auto;bottom:46px}
+    .legend{display:none}.views menu{max-height:46vh}}
+</style>
+</head>
+<body class="simple">
+<canvas id="cv"></canvas>
+
+<!-- views switcher -->
+<nav class="views" id="views">
+  <button id="viewsBtn">views ▾</button>
+  <menu id="viewsMenu"></menu>
+</nav>
+
+<!-- control panel -->
+<section class="panel">
+  <h1>Causal Network</h1>
+  <p class="sub">Time is how many cause→effect <em>steps</em> it takes to get
+     between two events. Near mass the network is denser — more steps — so time stretches.</p>
+
+  <div class="row">
+    <div class="seg" id="modeSeg">
+      <button data-mode="simple" class="on">Simple</button>
+      <button data-mode="annotated">Annotated</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <label>Local mass <b id="massLbl">Earth</b></label>
+    <input type="range" id="mass" min="0" max="5" step="1" value="1">
+  </div>
+
+  <div class="row">
+    <label>Exaggeration <b id="exagLbl">×1</b></label>
+    <input type="range" id="exag" min="0" max="100" step="1" value="58">
+  </div>
+
+  <div class="row">
+    <button class="btn" id="pulseBtn">▶ Play causal pulse</button>
+  </div>
+  <div class="row">
+    <button class="btn" id="testBtn">Drop a test clock</button>
+  </div>
+
+  <div class="gout">
+    <div class="big" id="gBig">9.820 <span>m/s²</span></div>
+    <div class="lines">
+      <div>clock-rate gradient: <b id="gGrad">1.093e-16 /m</b></div>
+      <div>× c² (8.98755e16) = <b id="gG">9.820 m/s²</b> ≈ local g</div>
+      <div class="ann-only">surface dilation √(1−2GM/rc²): <b id="gDil">0.99999999930</b></div>
+      <div class="ann-only">edge-count along radius ∝ ∫dr / √(1−2GM/rc²)</div>
+    </div>
+    <div class="hint" id="hintTxt">Click any two glowing nodes to trace the shortest
+       causal path between them — its length <em>is</em> the elapsed time.</div>
+    <div class="hint ann-only" style="margin-top:8px;color:var(--faint)">
+      Discrete-spacetime sketch (causal-set / quantum-gravity flavour). GR's measurable
+      predictions are unchanged; this re-interprets what the same maths means.</div>
+  </div>
+</section>
+
+<!-- legend -->
+<div class="legend">
+  <div><span class="k" style="background:var(--node-hot)"></span><b>dense tangle</b> = slow time (near mass)</div>
+  <div><span class="k" style="background:var(--node)"></span><b>sparse lattice</b> = fast time (far)</div>
+  <div><span class="k" style="background:var(--pathA)"></span>picked events &amp; their causal path</div>
+  <div><span class="k" style="background:var(--edge-lit)"></span>causal pulse wavefront</div>
+</div>
+
+<!-- what am I looking at -->
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="tag">What am I looking at?</div>
+    <h2>A map of cause and effect</h2>
+    <p>Every dot is an <b>event</b>. Every thread is a link saying "this event can cause that
+       one." To get from one event to another, a signal has to <b>hop along the threads</b>.</p>
+    <p>Time, here, is simply <b>how many hops</b> it takes. Watch the pulse crawl: out in the
+       open it leaps across the sparse web, but near the heavy mass the web knots up — many tiny
+       hops to cross the same gap. <b>More hops = more time = "gravitational time dilation."</b>
+       What looks like a pull is really just the long way round through a thicker net.</p>
+    <p class="big-an"><b>Analogy:</b> two cities the same distance apart. One is open countryside —
+       a few long strides and you're there. The other is a dense old town of tiny winding
+       lanes — same distance, far more steps. Mass turns smooth countryside into a maze.</p>
+    <p class="ann-only"><b>For the physicist:</b> a Lorentzian causal set / discrete-graph caricature.
+       The radial hop-count between shells scales as <code>∫ dr / √(1 − 2GM/rc²)</code>; graph
+       distance plays the role of proper time. A model picture, not a derivation — GR's numbers
+       are untouched, only the picture of <em>what time is</em> changes.</p>
+    <button id="overlayClose">Got it — show me</button>
+  </div>
+</div>
+
+<div class="footer">POC · <b>Causal Network</b> · local demo, no server</div>
+
+<script>
+"use strict";
+/* ============================ physics (real, live) ============================ */
+const C = 299792458, C2 = 8.98755e16, G = 6.6743e-11, MSUN = 1.989e30;
+const SCEN = [
+  {name:"Flat",         M:0,           R:1,         note:"no gradient — light cones upright, clocks synced"},
+  {name:"Earth",        M:5.97219e24,  R:6371000,   note:"g ≈ 9.82"},
+  {name:"Sun",          M:MSUN,        R:696340000, note:"g ≈ 274"},
+  {name:"White dwarf",  M:1.0*MSUN,    R:6.0e6,     note:"~1 M☉ in 6 000 km"},
+  {name:"Neutron star", M:1.4*MSUN,    R:12000,     note:"~1.4 M☉ in 12 km — gradient now blatant"},
+  {name:"Black hole",   M:10*MSUN,     R:null,      note:"r_s = 2GM/c² — clocks stop at the horizon"}
+];
+const rs = M => 2*G*M/C2;
+function surfaceR(s){ return s.R==null ? rs(s.M) : s.R; }
+function dilation(M, r){ if(M<=0) return 1; const x = 2*G*M/(r*C2); return x>=1 ? 0 : Math.sqrt(1-x); }
+// analytic gradient of clock-rate per metre (avoids float cancellation near 1)
+function gradPerM(M, r){ if(M<=0) return 0; const d = dilation(M,r); if(d<=0) return Infinity; return G*M/(r*r*C2*d); }
+
+/* ============================ catalog (views switcher) ============================ */
+const CATALOG = [
+  ["A · 1D Minkowski", [["tipping-cones","Tipping light cones"],["clock-ladder","Clock ladder"],
+     ["proper-time-grid","Proper-time grid"],["embedding-flip","Embedding flip"],["geodesic-race","Geodesic race"]]],
+  ["B · 2D fields", [["time-well","Time well"],["clockrate-heatmap","Clock-rate heatmap"],
+     ["lightcone-field-2d","Light-cone field 2D"],["clock-vector-field","Clock vector field"],["isochron-shells","Isochron shells"]]],
+  ["C · Causal / quanta", [["causal-ripples","Causal ripples"],["refraction-medium","Refraction medium"],
+     ["processing-lattice","Processing lattice"],["causal-graph","Causal Network"]]],
+  ["D · Observation", [["redshift-spectrum","Redshift spectrum"],["doppler-radar","Doppler radar"],["clock-dial-field","Clock-dial field"]]],
+  ["E · Narrative", [["escalator-to-the-future","Escalator to the future"],["river-model","The River of Time"],["two-photon-elevator","Two-photon elevator"]]]
+];
+(function buildViews(){
+  const m = document.getElementById("viewsMenu");
+  CATALOG.forEach(([grp,items]) => {
+    const h = document.createElement("div"); h.className="grp"; h.textContent=grp; m.appendChild(h);
+    items.forEach(([slug,name]) => {
+      const a = document.createElement("a"); a.href = "poc."+slug+".html"; a.textContent = name;
+      if(slug==="causal-graph") a.className="cur";
+      m.appendChild(a);
+    });
+  });
+  const v=document.getElementById("views"), b=document.getElementById("viewsBtn");
+  b.addEventListener("click", e=>{ e.stopPropagation(); v.classList.toggle("open"); });
+  document.addEventListener("click", ()=> v.classList.remove("open"));
+})();
+
+/* ============================ canvas setup ============================ */
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let W=0, H=0, DPR=1, cx=0, cy=0;
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio||1);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W*DPR; cv.height = H*DPR;
+  cv.style.width=W+"px"; cv.style.height=H+"px";
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  cx = W*0.5; cy = H*0.5;
+  buildGraph();
+}
+window.addEventListener("resize", resize);
+
+/* ============================ state ============================ */
+const S = { massIdx:1, exag:1, mode:"simple", testOn:false,
+            pickA:null, pickB:null, path:[], pulseT:-1, source:0 };
+
+/* map a pixel radius from the mass to a physical r in [R, RANGE·R] */
+const RANGE = 5;                     // outer radius covers 5× the surface radius
+let maxPix = 1;
+function rOfPix(p){ const s=SCEN[S.massIdx]; const R=surfaceR(s);
+  return R*(1 + (p/maxPix)*(RANGE-1)); }
+// amplified visual "slowness" used only to densify the graph
+function slowVis(p){
+  const s=SCEN[S.massIdx]; if(s.M<=0) return 1;
+  const d = Math.max(dilation(s.M, rOfPix(p)), 1e-4);
+  return 1 + S.exag*(1/d - 1);
+}
+
+/* ============================ graph build ============================ */
+let NODES=[], EDGES=[], ADJ=[];
+const CORE_PIX = 26;                  // dead zone = the mass core
+const MAXN = 760;
+function buildGraph(){
+  maxPix = Math.hypot(Math.max(cx,W-cx), Math.max(cy,H-cy));
+  const baseSpace = Math.max(34, Math.min(W,H)/15);
+  const minSpace  = 13;
+  // blue-noise rejection sampling with variable min-spacing (denser near mass)
+  const cell = minSpace;
+  const cols = Math.ceil(W/cell)+1, rows = Math.ceil(H/cell)+1;
+  const hash = new Map();
+  const key = (gx,gy)=> gx*100000+gy;
+  NODES = [];
+  function near(x,y,minD){
+    const gx=Math.floor(x/cell), gy=Math.floor(y/cell), span=Math.ceil(minD/cell)+1;
+    for(let i=gx-span;i<=gx+span;i++) for(let j=gy-span;j<=gy+span;j++){
+      const arr=hash.get(key(i,j)); if(!arr) continue;
+      for(const idx of arr){ const n=NODES[idx];
+        if((n.x-x)*(n.x-x)+(n.y-y)*(n.y-y) < minD*minD) return true; }
+    }
+    return false;
+  }
+  function place(x,y){
+    const idx=NODES.length, p=Math.hypot(x-cx,y-cy);
+    NODES.push({x,y,p,r:rOfPix(p)});
+    const gx=Math.floor(x/cell), gy=Math.floor(y/cell), k=key(gx,gy);
+    if(!hash.has(k)) hash.set(k,[]); hash.get(k).push(idx);
+  }
+  let attempts = 9000;
+  while(attempts-- > 0 && NODES.length < MAXN){
+    const x = Math.random()*W, y = Math.random()*H;
+    const p = Math.hypot(x-cx,y-cy);
+    if(p < CORE_PIX) continue;
+    const minD = Math.max(minSpace, baseSpace / slowVis(p)) * 0.9;
+    if(!near(x,y,minD)) place(x,y);
+  }
+  // edges: connect to neighbours within a radius scaled by local spacing
+  EDGES = []; ADJ = NODES.map(()=>[]);
+  for(let i=0;i<NODES.length;i++){
+    const a=NODES[i];
+    const reach = Math.max(minSpace, baseSpace/slowVis(a.p)) * 1.95;
+    const gx=Math.floor(a.x/cell), gy=Math.floor(a.y/cell), span=Math.ceil(reach/cell)+1;
+    for(let ii=gx-span;ii<=gx+span;ii++) for(let jj=gy-span;jj<=gy+span;jj++){
+      const arr=hash.get(key(ii,jj)); if(!arr) continue;
+      for(const j of arr){ if(j<=i) continue; const b=NODES[j];
+        const d=Math.hypot(a.x-b.x,a.y-b.y);
+        if(d<reach){ EDGES.push([i,j]); ADJ[i].push(j); ADJ[j].push(i); } }
+    }
+  }
+  // pick a source for the pulse: a far node near the top
+  let best=-1,bs=1e18;
+  for(let i=0;i<NODES.length;i++){ const sc = NODES[i].y + (maxPix-NODES[i].p)*0.4;
+    if(sc<bs){bs=sc;best=i;} }
+  S.source = best<0?0:best;
+  // reset picks/paths since indices changed
+  S.pickA=S.pickB=null; S.path=[]; S.pulseT=-1;
+  if(S.testOn) startTest();
+}
+
+/* BFS shortest path (unweighted = hop count) */
+function bfs(src, dst){
+  const prev = new Int32Array(NODES.length).fill(-1);
+  const dist = new Int32Array(NODES.length).fill(-1);
+  const q=[src]; dist[src]=0; let head=0;
+  while(head<q.length){ const u=q[head++];
+    if(u===dst) break;
+    for(const v of ADJ[u]) if(dist[v]<0){ dist[v]=dist[u]+1; prev[v]=u; q.push(v); } }
+  if(dst>=0 && dist[dst]<0) return {path:[],len:0,dist};
+  let path=[]; if(dst>=0){ let c=dst; while(c>=0){ path.push(c); c=prev[c]; } path.reverse(); }
+  return {path, len:path.length?path.length-1:0, dist};
+}
+function bfsLayers(src){ return bfs(src,-1).dist; }
+
+/* ============================ test clock (falls down the gradient) ============================ */
+let TEST=null;
+function startTest(){
+  // start at a far, high node; descend greedily toward the mass
+  let best=-1,bs=-1;
+  for(let i=0;i<NODES.length;i++){ const sc=NODES[i].p - NODES[i].y*0.3;
+    if(sc>bs){bs=sc;best=i;} }
+  TEST = { at: best<0?0:best, tick:0, refTick:0, stepT:0, trail:[] };
+}
+function stepTest(dt){
+  if(!TEST) return;
+  TEST.stepT += dt;
+  // proper time accrues at the LOCAL dilation rate; reference clock at infinity ticks at 1
+  const s=SCEN[S.massIdx]; const n=NODES[TEST.at];
+  const d = s.M<=0 ? 1 : dilation(s.M, n.r);
+  TEST.tick += dt*d*1.2;
+  TEST.refTick += dt*1.2;
+  if(TEST.stepT > 0.42){
+    TEST.stepT = 0;
+    // move to neighbour closest to the mass core (greedy infall)
+    let nb=-1,nd=n.p;
+    for(const v of ADJ[TEST.at]){ if(NODES[v].p < nd){ nd=NODES[v].p; nb=v; } }
+    if(nb>=0){ TEST.trail.push(TEST.at); if(TEST.trail.length>26) TEST.trail.shift(); TEST.at=nb; }
+  }
+}
+
+/* ============================ interaction ============================ */
+function nearestNode(mx,my){
+  let best=-1,bd=26*26;
+  for(let i=0;i<NODES.length;i++){ const dx=NODES[i].x-mx, dy=NODES[i].y-my, d=dx*dx+dy*dy;
+    if(d<bd){bd=d;best=i;} }
+  return best;
+}
+cv.addEventListener("click", e=>{
+  const r=cv.getBoundingClientRect();
+  const idx=nearestNode(e.clientX-r.left, e.clientY-r.top);
+  if(idx<0) return;
+  if(S.pickA===null || (S.pickA!==null && S.pickB!==null)){ S.pickA=idx; S.pickB=null; S.path=[]; }
+  else { S.pickB=idx; const res=bfs(S.pickA,S.pickB); S.path=res.path;
+    updateHint(res.len, res.path.length>0); }
+});
+function updateHint(len, ok){
+  const h=document.getElementById("hintTxt");
+  if(!ok){ h.innerHTML = "No causal link between those events in this network — pick another pair."; return; }
+  const s=SCEN[S.massIdx];
+  h.innerHTML = "Shortest causal path: <b style='color:var(--pathA)'>"+len+" hops</b>"
+    + (s.M>0 ? " — that hop-count <em>is</em> the elapsed time between the two events." :
+               " — flat space, so the count is just the straight-line distance.");
+}
+
+/* ============================ controls ============================ */
+const massEl=document.getElementById("mass"), exagEl=document.getElementById("exag");
+const massLbl=document.getElementById("massLbl"), exagLbl=document.getElementById("exagLbl");
+function exagFromSlider(v){ return Math.pow(10, v/25); } // 1 .. 1e4
+function refreshLabels(){
+  const s=SCEN[S.massIdx]; massLbl.textContent=s.name;
+  exagLbl.textContent = S.exag>=1000 ? "×"+(S.exag/1000).toFixed(1)+"k"
+                       : "×"+ (S.exag<10? S.exag.toFixed(1) : Math.round(S.exag));
+  updateReadout();
+}
+function updateReadout(){
+  const s=SCEN[S.massIdx], R=surfaceR(s);
+  const grad = gradPerM(s.M, R), g = grad*C2, dil = dilation(s.M, R);
+  const fmt = x => !isFinite(x) ? "∞" : x===0 ? "0" : x.toExponential(3);
+  document.getElementById("gBig").innerHTML =
+     (s.M<=0 ? "0.000" : g.toFixed(3)) + " <span>m/s²</span>";
+  document.getElementById("gGrad").textContent = (s.M<=0? "0 /m" : fmt(grad)+" /m");
+  document.getElementById("gG").textContent = (s.M<=0? "0 m/s²" : g.toFixed(s.name==="Earth"?4:3)+" m/s²");
+  document.getElementById("gDil").textContent = s.M<=0 ? "1 (flat)" :
+     (dil>0.999 ? dil.toFixed(11) : dil.toFixed(5));
+}
+massEl.addEventListener("input", ()=>{ S.massIdx=+massEl.value; buildGraph(); refreshLabels(); });
+exagEl.addEventListener("input", ()=>{ S.exag=exagFromSlider(+exagEl.value); buildGraph(); refreshLabels(); });
+
+document.getElementById("modeSeg").addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  S.mode=b.dataset.mode;
+  document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  document.body.classList.toggle("annotated", S.mode==="annotated");
+  document.body.classList.toggle("simple", S.mode==="simple");
+});
+document.getElementById("pulseBtn").addEventListener("click", ()=>{ S.pulseT=0; });
+document.getElementById("testBtn").addEventListener("click", e=>{
+  S.testOn=!S.testOn; e.target.classList.toggle("on",S.testOn);
+  e.target.textContent = S.testOn ? "■ Remove test clock" : "Drop a test clock";
+  if(S.testOn) startTest(); else TEST=null;
+});
+document.getElementById("overlayClose").addEventListener("click", ()=> document.getElementById("overlay").classList.add("hide"));
+
+/* ============================ render ============================ */
+let lastT=performance.now();
+let pulseLayers=null;
+function draw(now){
+  const dt = Math.min(0.05, (now-lastT)/1000); lastT=now;
+  ctx.clearRect(0,0,W,H);
+
+  // soft mass core glow
+  const coreGlow = ctx.createRadialGradient(cx,cy,0,cx,cy,CORE_PIX*5);
+  const s=SCEN[S.massIdx];
+  const hot = s.M>0;
+  coreGlow.addColorStop(0, hot? "rgba(255,150,190,0.55)":"rgba(140,166,255,0.30)");
+  coreGlow.addColorStop(1, "rgba(255,150,190,0)");
+  ctx.fillStyle=coreGlow; ctx.beginPath(); ctx.arc(cx,cy,CORE_PIX*5,0,7); ctx.fill();
+
+  // ---- edges ----
+  ctx.lineWidth=1;
+  for(const [i,j] of EDGES){
+    const a=NODES[i], b=NODES[j];
+    const closeP = Math.min(a.p,b.p);
+    const t = 1 - closeP/maxPix;              // 0 far .. 1 near
+    const alpha = 0.10 + 0.34*t;
+    ctx.strokeStyle = "rgba("+(43+ (t*140|0))+","+(63+(t*60|0))+","+(122+(t*40|0))+","+alpha+")";
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  }
+
+  // ---- causal pulse ----
+  if(S.pulseT>=0){
+    if(pulseLayers===null || S.pulseT===0) pulseLayers = bfsLayers(S.source);
+    S.pulseT += dt;
+    const front = S.pulseT*7.5;                // layers per second
+    let maxL=0; for(const l of pulseLayers) if(l>maxL) maxL=l;
+    for(const [i,j] of EDGES){
+      const li=pulseLayers[i], lj=pulseLayers[j];
+      if(li<0||lj<0) continue;
+      const m=Math.max(li,lj);
+      const d=front-m;
+      if(d>=0 && d<3.0){
+        const glow = Math.max(0, 1-d/3.0);
+        const a=NODES[i], b=NODES[j];
+        ctx.strokeStyle = "rgba(127,231,255,"+(0.85*glow)+")";
+        ctx.lineWidth = 1+1.6*glow;
+        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+      }
+    }
+    ctx.lineWidth=1;
+    if(front>maxL+4) S.pulseT=-1;             // finished
+  }
+
+  // ---- nodes ----
+  for(let i=0;i<NODES.length;i++){
+    const n=NODES[i], t=1-n.p/maxPix;
+    const rad = 1.4 + 1.7*t;
+    const cr = (143 + t*112)|0, cg=(166 - t*78)|0, cb=(255 - t*100)|0;
+    ctx.fillStyle = "rgba("+cr+","+Math.max(40,cg)+","+cb+",0.9)";
+    ctx.beginPath(); ctx.arc(n.x,n.y,rad,0,7); ctx.fill();
+    if(t>0.6){ ctx.fillStyle="rgba("+cr+",120,150,0.10)";
+      ctx.beginPath(); ctx.arc(n.x,n.y,rad*3,0,7); ctx.fill(); }
+  }
+
+  // ---- picked path ----
+  if(S.path.length>1){
+    ctx.lineWidth=2.4; ctx.strokeStyle="rgba(255,210,127,0.9)";
+    ctx.shadowColor="rgba(255,210,127,0.8)"; ctx.shadowBlur=10;
+    ctx.beginPath();
+    for(let k=0;k<S.path.length;k++){ const n=NODES[S.path[k]];
+      if(k===0) ctx.moveTo(n.x,n.y); else ctx.lineTo(n.x,n.y); }
+    ctx.stroke(); ctx.shadowBlur=0; ctx.lineWidth=1;
+  }
+  // pick markers
+  for(const [idx,lab] of [[S.pickA,"A"],[S.pickB,"B"]]){
+    if(idx===null) continue; const n=NODES[idx];
+    ctx.fillStyle="#ffd27f"; ctx.beginPath(); ctx.arc(n.x,n.y,5.5,0,7); ctx.fill();
+    ctx.fillStyle="#1a1300"; ctx.font="bold 9px system-ui,Segoe UI,Helvetica,Arial,sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(lab,n.x,n.y+0.5);
+  }
+  if(S.path.length>1){
+    const mid=NODES[S.path[Math.floor(S.path.length/2)]];
+    ctx.fillStyle="#ffd27f"; ctx.font="600 13px system-ui,Segoe UI,Helvetica,Arial,sans-serif"; ctx.textAlign="center"; ctx.textBaseline="bottom";
+    ctx.fillText((S.path.length-1)+" hops", mid.x, mid.y-9);
+  }
+
+  // ---- test clock ----
+  if(S.testOn && TEST){
+    stepTest(dt);
+    // trail
+    ctx.strokeStyle="rgba(127,255,208,0.35)"; ctx.lineWidth=1.6; ctx.beginPath();
+    let started=false;
+    for(const idx of TEST.trail){ const n=NODES[idx];
+      if(!started){ctx.moveTo(n.x,n.y);started=true;} else ctx.lineTo(n.x,n.y); }
+    const cur=NODES[TEST.at]; if(started) ctx.lineTo(cur.x,cur.y); ctx.stroke(); ctx.lineWidth=1;
+    // clock body
+    ctx.fillStyle="rgba(127,255,208,0.95)"; ctx.beginPath(); ctx.arc(cur.x,cur.y,7,0,7); ctx.fill();
+    // clock hand
+    const ang = -Math.PI/2 + (TEST.tick%1)*Math.PI*2;
+    ctx.strokeStyle="#04140d"; ctx.lineWidth=1.6; ctx.beginPath();
+    ctx.moveTo(cur.x,cur.y); ctx.lineTo(cur.x+Math.cos(ang)*5, cur.y+Math.sin(ang)*5); ctx.stroke(); ctx.lineWidth=1;
+    // readout near it
+    ctx.fillStyle="rgba(205,215,255,0.9)"; ctx.font="11px Consolas,Menlo,monospace"; ctx.textAlign="left"; ctx.textBaseline="middle";
+    const lag = TEST.refTick>0 ? (TEST.tick/TEST.refTick) : 1;
+    ctx.fillText("ticks "+TEST.tick.toFixed(1)+" vs far "+TEST.refTick.toFixed(1)
+       +"  (rate "+lag.toFixed(s.name==="Neutron star"||s.name==="Black hole"?2:6)+")",
+       cur.x+11, cur.y);
+  }
+
+  // ---- annotated overlay labels on canvas ----
+  if(S.mode==="annotated"){
+    ctx.fillStyle="rgba(125,136,184,0.85)"; ctx.font="11px Consolas,Menlo,monospace";
+    ctx.textAlign="left"; ctx.textBaseline="top";
+    ctx.fillText("nodes: "+NODES.length+"   edges: "+EDGES.length, 14, H-58);
+    ctx.fillText("mass: "+s.name+"   r_s = "+(s.M>0?(rs(s.M)/1000).toFixed(s.M>1e29?1:6)+" km":"—"), 14, H-44);
+    ctx.fillText("graph density ∝ 1/√(1−2GM/rc²)  (visual ×"+(S.exag<10?S.exag.toFixed(1):Math.round(S.exag))+")", 14, H-30);
+  }
+
+  requestAnimationFrame(draw);
+}
+
+/* ============================ go ============================ */
+S.exag = exagFromSlider(+exagEl.value);
+resize();
+refreshLabels();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timespace — Variable-Time Relativity Diagrams</title>
+<style>
+  :root { --bg:#070b14; --fg:#e8ecf5; --accent:#5ad1c8; --accent2:#f2b24a; --border:#1d2740; --muted:#8b97b4; --hl:#12203a;
+    --mono:'SF Mono','Fira Code','Consolas',monospace; --serif:Georgia,serif; --sans:'Helvetica Neue',Arial,sans-serif; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:var(--sans); background:
+      radial-gradient(900px 500px at 50% -10%, #16335a55, transparent 70%), var(--bg);
+    color:var(--fg); line-height:1.6; max-width:1180px; margin:0 auto; padding:2rem 1.5rem 5rem; }
+  .hero { text-align:center; padding:2.6rem 1rem 1.8rem; border-bottom:1px solid var(--border); margin-bottom:1.5rem; }
+  .hero h1 { font-size:2.7rem; font-weight:800; letter-spacing:-.02em; margin-bottom:.5rem;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .hero .sub { font-size:1.05rem; color:var(--fg); max-width:760px; margin:0 auto .5rem; }
+  .hero .sub b { color:var(--accent); }
+  .hero p.small { font-size:.95rem; color:var(--muted); max-width:720px; margin:.4rem auto; }
+  .hero .meta { font-family:var(--mono); font-size:.78rem; color:#5e6b8a; margin-top:.8rem; }
+  .hero a { color:var(--accent); }
+  .punch { background:var(--hl); border:1px solid var(--border); border-left:4px solid var(--accent2); padding:1rem 1.2rem;
+    border-radius:0 8px 8px 0; font-size:.95rem; margin:1.6rem auto; max-width:860px; }
+  .punch code { font-family:var(--mono); color:var(--accent2); font-size:.9em; }
+  .punch b { color:var(--accent); }
+  h2.group { font-size:.8rem; font-weight:700; text-transform:uppercase; letter-spacing:.14em; color:var(--accent);
+    margin:2.4rem 0 .4rem; padding-top:.6rem; }
+  h2.group span { color:var(--muted); font-weight:500; text-transform:none; letter-spacing:0; font-size:.9rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1rem; margin-top:.8rem; }
+  .card { display:flex; flex-direction:column; text-decoration:none; color:var(--fg); border:1px solid var(--border);
+    border-radius:12px; overflow:hidden; background:#0c1322; transition:border-color .15s,box-shadow .15s,transform .1s; }
+  .card:hover { border-color:var(--accent); box-shadow:0 6px 26px #000a; transform:translateY(-3px); }
+  .thumb { height:92px; display:flex; align-items:center; justify-content:center; font-size:2.3rem; position:relative; color:#fff; text-shadow:0 2px 8px #000a; }
+  .thumb .n { position:absolute; top:8px; left:11px; font-family:var(--mono); font-size:.72rem; opacity:.9; font-weight:700; }
+  .thumb .dim { position:absolute; top:8px; right:11px; font-family:var(--mono); font-size:.66rem; opacity:.8; background:#0007; padding:1px 6px; border-radius:20px; }
+  .body { padding:.85rem 1.05rem 1.05rem; display:flex; flex-direction:column; flex:1; }
+  .body h3 { font-size:1.06rem; font-weight:700; color:var(--fg); margin-bottom:.3rem; }
+  .body .ux { font-size:.88rem; color:var(--muted); margin-bottom:.55rem; flex:1; }
+  .body .teaches { font-size:.76rem; color:var(--accent2); border-top:1px solid var(--border); padding-top:.5rem; }
+  .slug { font-family:var(--mono); font-size:.7rem; color:#4b5878; margin-top:.4rem; }
+  footer { margin-top:3.5rem; padding-top:1.5rem; border-top:1px solid var(--border); font-size:.8rem; color:var(--muted); text-align:center; }
+  footer a { color:var(--accent); }
+  @media (max-width:600px){ .hero h1{font-size:2rem;} }
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>Timespace</h1>
+  <p class="sub">20 radically different diagrams for one idea: <b>gravity is not a force — it is a temporal gradient.</b></p>
+  <p class="small">Clocks (the local speed of causality) run slower nearer mass. Worldlines follow that gradient
+  "uphill in time," which only <i>looks</i> like a spatial pull. Same Einstein maths — re-read as <b>time</b> curving, not space.</p>
+  <p class="meta">20 POCs · 5 families · no server · no dependencies · open from <code>file://</code> · spec: <a href="requirements.md">requirements.md</a></p>
+</div>
+
+<div class="punch">
+  <b>The shared punchline every diagram surfaces (the g-readout):</b> raise an Earth clock <code>1&nbsp;m</code> and its
+  rate changes by <code>1.0926e-16</code>. Multiply that temporal gradient by <code>c²</code> →
+  <code>9.82&nbsp;m/s²</code>. That is <b>g</b>. The pull of a falling apple is just <i>c² × how fast time's rate changes with height</i> — no force required.
+</div>
+
+<h2 class="group">A · 1D Minkowski core <span>— time (vertical) | 1D space (horizontal): the rigorous family</span></h2>
+<div class="grid" id="g-a"></div>
+<h2 class="group">B · 2D fields &amp; landscapes <span>— time over a 2D spatial plane</span></h2>
+<div class="grid" id="g-b"></div>
+<h2 class="group">C · Causal field, propagation &amp; computation <span>— "every erg emits a field at c"</span></h2>
+<div class="grid" id="g-c"></div>
+<h2 class="group">D · Observational &amp; measurement <span>— what an instrument actually sees</span></h2>
+<div class="grid" id="g-d"></div>
+<h2 class="group">E · Narrative &amp; intuition <span>— analogies + the equivalence-principle teaser</span></h2>
+<div class="grid" id="g-e"></div>
+
+<footer>
+  <p>Timespace — a concept-storm of teaching diagrams. The maths (General Relativity) is unchanged;
+  this explores what the same equations <i>mean</i> if time, not space, is the curved dimension.</p>
+  <p style="margin-top:.5rem;">← <a href="../index.html">All concept-storm runs</a> · <a href="requirements.md">requirements.md</a></p>
+</footer>
+
+<script>
+const POCS = [
+  // A — 1D Minkowski core
+  { g:'a', n:'A1', slug:'tipping-cones', name:'Tipping Light Cones', icon:'⏃', dim:'t · 1D x',
+    grad:'linear-gradient(135deg,#0a1838,#2a6fd6)', ux:'Light cones tilt toward mass as local c drops; a dropped worldline curves in — "falling" is just following tipped cones.',
+    teaches:'The canonical diagram: future-direction bends toward mass.' },
+  { g:'a', n:'A2', slug:'clock-ladder', name:'Clock Ladder', icon:'🪜', dim:'t · height',
+    grad:'linear-gradient(135deg,#0d2b4e,#1f7ab8)', ux:'A tower of identical clocks drifts out of sync with height — the temporal gradient made literal. Foregrounds the g-readout.',
+    teaches:'Higher = faster time, and that difference IS gravity.' },
+  { g:'a', n:'A3', slug:'proper-time-grid', name:'Proper-Time Graph Paper', icon:'▦', dim:'t · x',
+    grad:'linear-gradient(135deg,#13301f,#3a8f5a)', ux:'Minkowski graph-paper whose time gridlines bunch up near mass; a geodesic bends through the warped grid.',
+    teaches:'Straight lines bend because time is squished, not space.' },
+  { g:'a', n:'A4', slug:'embedding-flip', name:'Curved Space ⇄ Curved Time', icon:'⇄', dim:'split view',
+    grad:'linear-gradient(135deg,#13294e,#b9802f)', ux:'One flip toggle shows the SAME worldlines as "curved space" vs "curved time" — identical predictions, opposite intuition.',
+    teaches:'The epistemological core: the maths is unchanged, only the meaning flips.' },
+  { g:'a', n:'A5', slug:'geodesic-race', name:'The Aging Race', icon:'⏱', dim:'t · height',
+    grad:'linear-gradient(135deg,#3a1020,#d6404f)', ux:'Throw a clock up vs leave one resting; the arc through more time ages more. Things fall to bank maximum future.',
+    teaches:'Gravity = the path of maximum proper time (extremal aging).' },
+
+  // B — 2D fields & landscapes
+  { g:'b', n:'B1', slug:'time-well', name:'The Time Well', icon:'🕳', dim:'2D + depth',
+    grad:'linear-gradient(135deg,#04140e,#27c08a)', ux:'The rubber-sheet well RE-LABELLED: depth = local clock rate, not space. A ball rolls downhill in TIME.',
+    teaches:'Right shape, wrong label — the valley is time slowing.' },
+  { g:'b', n:'B2', slug:'clockrate-heatmap', name:'Clock-Rate Heatmap', icon:'🌡', dim:'2D top-down',
+    grad:'linear-gradient(135deg,#1a0a3a,#e0432a)', ux:'Top-down plane coloured by clock rate (cool=fast, hot=slow) with isochrone rings; a test particle orbits along the gradient.',
+    teaches:'Colour = how fast time runs; things drift to the slow zone.' },
+  { g:'b', n:'B3', slug:'lightcone-field-2d', name:'Field of Tipping Cones (2D)', icon:'◇', dim:'2D plane',
+    grad:'linear-gradient(135deg,#1a0c34,#7a4fd6)', ux:'A plane tiled with little light cones, each tipping toward mass; drop a particle and it follows the tilt into orbit/infall.',
+    teaches:'Every spot has a future-direction; near mass they point inward.' },
+  { g:'b', n:'B4', slug:'clock-vector-field', name:'Newton’s Arrows = Time’s Slope', icon:'➶', dim:'2D field',
+    grad:'linear-gradient(135deg,#0c1a30,#c8901f)', ux:'Toggle Newton’s force-arrows vs the clock-rate gradient field — they are the SAME arrows. Force was never needed.',
+    teaches:'The killer demo: force = temporal gradient, proven identical.' },
+  { g:'b', n:'B5', slug:'isochron-shells', name:'Time Shells (the onion)', icon:'◎', dim:'3D cutaway',
+    grad:'linear-gradient(135deg,#06201f,#2fae9e)', ux:'Nested equal-clock-rate shells around mass, bunching inward; a falling object crosses into ever-slower layers.',
+    teaches:'Gravity as a stack of time-layers you descend.' },
+
+  // C — Causal field, propagation & computation
+  { g:'c', n:'C1', slug:'causal-ripples', name:'Causal Wavefronts', icon:'⌇', dim:'2D field',
+    grad:'linear-gradient(135deg,#04140a,#37d05a)', ux:'Causal wavefronts that slow and bunch near mass; two masses → the gradient between them reads as attraction.',
+    teaches:'Every erg broadcasts at c; near mass the message crawls — that lag is the pull.' },
+  { g:'c', n:'C2', slug:'refraction-medium', name:'Timespace as Optical Medium', icon:'🔦', dim:'2D rays',
+    grad:'linear-gradient(135deg,#1a0606,#d6324f)', ux:'A medium with variable refractive index n(r); light rays bend and focus like a lens or a straw in water (lensing).',
+    teaches:'The cleanest variable-speed-of-light pump.' },
+  { g:'c', n:'C3', slug:'processing-lattice', name:'Timespace as Processors', icon:'▤', dim:'CA grid',
+    grad:'linear-gradient(135deg,#0a1404,#9ad633)', ux:'A cellular automaton: cells near mass have more to process, so they tick slower; a signal visibly lags through the dense core.',
+    teaches:'Computational-universe view — every parcel takes longer to process.' },
+  { g:'c', n:'C4', slug:'causal-graph', name:'Causal Network', icon:'✶', dim:'graph',
+    grad:'linear-gradient(135deg,#0a1030,#5566e0)', ux:'Events as nodes, causal links as edges; near mass it takes more hops, so time dilation = graph distance.',
+    teaches:'Discrete-spacetime flavour — may jog a quantum-gravity intuition.' },
+
+  // D — Observational & measurement
+  { g:'d', n:'D1', slug:'redshift-spectrum', name:'Redshift Spectrometer', icon:'🌈', dim:'instrument',
+    grad:'linear-gradient(135deg,#140622,#c0324f)', ux:'Light climbing out of the well reddens; the spectral shift ties exactly to the clock-rate ratio (Pound–Rebka).',
+    teaches:'Real measured evidence: redshift = time slowing.' },
+  { g:'d', n:'D2', slug:'doppler-radar', name:'Two-Station Radar Ping', icon:'📡', dim:'2 points',
+    grad:'linear-gradient(135deg,#04160c,#37b06a)', ux:'Two observers bounce a ping; the round-trip lag reveals the gradient. "Relative needs two points."',
+    teaches:'The operational measurement you can actually run.' },
+  { g:'d', n:'D3', slug:'clock-dial-field', name:'Field of Clock Faces', icon:'🕰', dim:'2D dials',
+    grad:'linear-gradient(135deg,#2a1c08,#caa23a)', ux:'A plane of analog clock faces started in sync; hands near mass visibly fall behind — a sea of desyncing dials.',
+    teaches:'Visceral proof that time itself is the curved thing.' },
+
+  // E — Narrative & intuition
+  { g:'e', n:'E1', slug:'escalator-to-the-future', name:'Escalator to the Future', icon:'🌌', dim:'narrative',
+    grad:'linear-gradient(135deg,#05060f,#3a1d6e)', ux:'A black hole as a one-way temporal escalator: infalling ticks stretch to infinity and freeze — why we stop seeing what falls in.',
+    teaches:'Not a compressor — an escalator to the future.' },
+  { g:'e', n:'E2', slug:'river-model', name:'The River of Time', icon:'🌊', dim:'flow',
+    grad:'linear-gradient(135deg,#04101e,#2f7fc8)', ux:'A river of TIME accelerating toward mass; floats drift in, and at the horizon the current reaches c so nothing swims out.',
+    teaches:'Famous waterfall analogy, re-labelled to time-flow.' },
+  { g:'e', n:'E3', slug:'two-photon-elevator', name:'Two-Beam Elevator', icon:'⇊', dim:'2 panels',
+    grad:'linear-gradient(135deg,#0c1424,#b9802f)', ux:'Accelerating rocket (photons stay parallel) vs gravity well (photons converge). With two beams you CAN tell them apart.',
+    teaches:'Equivalence-principle teaser — bridges to phase 2.' },
+];
+const GROUP = { a:'g-a', b:'g-b', c:'g-c', d:'g-d', e:'g-e' };
+for (const p of POCS) {
+  const a = document.createElement('a');
+  a.className = 'card'; a.href = 'poc.' + p.slug + '.html';
+  a.innerHTML =
+    '<div class="thumb" style="background:'+p.grad+'"><span class="n">'+p.n+'</span>'+
+      (p.dim ? '<span class="dim">'+p.dim+'</span>' : '')+p.icon+'</div>'+
+    '<div class="body"><h3>'+p.name+'</h3><div class="ux">'+p.ux+'</div>'+
+    '<div class="teaches">'+p.teaches+'</div>'+
+    '<div class="slug">poc.'+p.slug+'.html</div></div>';
+  (document.getElementById(GROUP[p.g]) || document.getElementById('g-a')).appendChild(a);
+}
+</script>
+</body>
+</html>

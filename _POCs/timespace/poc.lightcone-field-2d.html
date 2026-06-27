@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field of Tipping Cones (2D) — Timespace POC</title>
+<style>
+  :root{
+    --bg:#070912;            /* deep plane */
+    --bg2:#0c1024;
+    --ink:#dfe7ff;
+    --dim:#7d88b5;
+    --cyan:#39e0ff;          /* cone rings */
+    --cyan-soft:#1d6f86;
+    --violet:#9b5cff;        /* the mass */
+    --violet-glow:#c79bff;
+    --amber:#ffb13b;         /* the test object */
+    --amber-soft:#a86a14;
+    --line:#1b2244;
+    --panel:#0d1330ee;
+    --good:#52e08a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(120% 90% at 50% 0%, #0b1130 0%, var(--bg) 60%);
+    color:var(--ink);
+    font:14px/1.45 ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial;
+    overflow:hidden;
+  }
+  .stage{position:fixed;inset:0;display:flex;flex-direction:column}
+  header.bar{
+    display:flex;align-items:center;gap:14px;padding:10px 16px;
+    border-bottom:1px solid var(--line);background:#070a18cc;backdrop-filter:blur(6px);
+    z-index:6;
+  }
+  header.bar h1{
+    font-size:15px;margin:0;font-weight:650;letter-spacing:.3px;
+    display:flex;align-items:center;gap:9px;white-space:nowrap;
+  }
+  header.bar h1 .dot{width:12px;height:12px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,var(--violet-glow),var(--violet) 60%,#3d1f73);
+    box-shadow:0 0 12px var(--violet)}
+  .sub{color:var(--dim);font-size:12px;font-weight:400}
+  .spacer{flex:1}
+  .modeToggle{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .modeToggle button{
+    background:transparent;color:var(--dim);border:0;padding:6px 13px;cursor:pointer;
+    font:600 12px/1 inherit;letter-spacing:.4px;
+  }
+  .modeToggle button.on{background:var(--cyan);color:#04222c}
+  .views{position:relative}
+  .views>button{
+    background:#11183a;border:1px solid var(--line);color:var(--ink);border-radius:8px;
+    padding:6px 12px;cursor:pointer;font:600 12px/1 inherit;
+  }
+  .views>button:hover{border-color:var(--cyan-soft)}
+  .views .menu{
+    position:absolute;right:0;top:calc(100% + 6px);width:290px;max-height:70vh;overflow:auto;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;
+    box-shadow:0 18px 50px #000a;display:none;z-index:30;
+  }
+  .views.open .menu{display:block}
+  .views .menu h4{margin:8px 8px 4px;font-size:10.5px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase}
+  .views .menu a{
+    display:block;padding:6px 9px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:12.5px;
+  }
+  .views .menu a:hover{background:#1a2350}
+  .views .menu a.cur{color:var(--cyan);background:#0e2b34}
+  .views .menu a small{color:var(--dim);display:block;font-size:10.5px}
+
+  .body{flex:1;display:flex;min-height:0}
+  .canvasWrap{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  .hud{
+    position:absolute;left:14px;top:12px;display:flex;flex-direction:column;gap:8px;pointer-events:none;
+    max-width:330px;
+  }
+  .chip{
+    background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 11px;
+    pointer-events:auto;
+  }
+  .gread{border-color:var(--cyan-soft)}
+  .gread .big{font-size:22px;font-weight:700;color:var(--cyan);letter-spacing:.3px}
+  .gread .lbl{color:var(--dim);font-size:11px;letter-spacing:.4px;text-transform:uppercase}
+  .gread .formula{font-size:12px;color:var(--ink);margin-top:5px}
+  .gread .anno{display:none;margin-top:7px;border-top:1px dashed var(--line);padding-top:7px;font-size:11.5px;color:var(--dim)}
+  body.annotated .gread .anno{display:block}
+  .gread .anno b{color:var(--ink);font-weight:600}
+  .gread .anno .disc{color:var(--good);margin-top:6px;font-style:italic;font-size:10.8px;display:block;line-height:1.35}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+
+  .panel{
+    width:286px;border-left:1px solid var(--line);background:#080c1c;overflow:auto;
+    padding:14px;display:flex;flex-direction:column;gap:16px;z-index:5;
+  }
+  .grp h3{margin:0 0 9px;font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:var(--dim)}
+  .masschips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .masschips button{
+    background:#10162f;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:8px 6px;
+    cursor:pointer;font:600 11.5px/1 inherit;text-align:left;
+  }
+  .masschips button .nt{display:block;color:var(--dim);font-weight:400;font-size:9.5px;margin-top:3px}
+  .masschips button.on{border-color:var(--violet);background:#1a1140;color:var(--violet-glow)}
+  input[type=range]{width:100%;accent-color:var(--cyan);margin:6px 0 2px}
+  .rowlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+  .rowlbl b{color:var(--ink);font-weight:600}
+  .toggle{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:13px}
+  .toggle input{width:16px;height:16px;accent-color:var(--amber)}
+  .btn{
+    background:#13183a;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:8px 10px;
+    cursor:pointer;font:600 12px/1 inherit;width:100%;
+  }
+  .btn:hover{border-color:var(--amber-soft)}
+  .hint{font-size:11px;color:var(--dim);line-height:1.4}
+  .note{font-size:11px;color:var(--dim);border-left:2px solid var(--cyan-soft);padding-left:8px}
+  body.annotated .annoOnly{display:block}
+  .annoOnly{display:none}
+
+  /* hover tooltip */
+  .tip{
+    position:absolute;pointer-events:none;background:#060912f2;border:1px solid var(--cyan-soft);
+    border-radius:8px;padding:8px 10px;font-size:11.5px;min-width:150px;display:none;z-index:8;
+    box-shadow:0 10px 30px #000a;
+  }
+  .tip .t{color:var(--cyan);font-weight:600;margin-bottom:3px}
+  .tip div span{color:var(--dim)}
+  .tip b{color:var(--ink)}
+
+  /* overlay */
+  .overlay{
+    position:fixed;inset:0;background:#04060fdd;backdrop-filter:blur(4px);z-index:40;
+    display:flex;align-items:center;justify-content:center;padding:24px;
+  }
+  .overlay.hide{display:none}
+  .card{
+    max-width:560px;background:linear-gradient(180deg,#0e1430,#0a0e22);border:1px solid var(--cyan-soft);
+    border-radius:16px;padding:26px 28px;box-shadow:0 30px 80px #000;
+  }
+  .card h2{margin:0 0 6px;font-size:20px;color:var(--cyan)}
+  .card p{color:#cdd6ff;font-size:14px;line-height:1.55}
+  .card .ana{background:#0a1f27;border:1px solid var(--cyan-soft);border-radius:10px;padding:13px 15px;margin:14px 0;font-size:13.5px}
+  .card .ana b{color:var(--amber)}
+  .card button{
+    background:var(--cyan);color:#042029;border:0;border-radius:9px;padding:11px 18px;font:700 13px/1 inherit;
+    cursor:pointer;margin-top:6px;
+  }
+  .footer{
+    position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none;z-index:6;
+  }
+  .badge{
+    background:#060912cc;border:1px solid var(--line);border-top-left-radius:8px;border-top-right-radius:8px;
+    border-bottom:0;padding:4px 14px;font-size:11px;color:var(--dim);letter-spacing:.3px;
+  }
+  .badge b{color:var(--cyan)}
+  .helpBtn{
+    background:#10162f;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:6px 11px;
+    cursor:pointer;font:600 12px/1 inherit;
+  }
+  @media (max-width:780px){ .panel{width:220px} .hud{max-width:60vw} }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="bar">
+    <h1><span class="dot"></span> Field of Tipping Cones <span class="sub">2D · timespace</span></h1>
+    <div class="spacer"></div>
+    <button class="helpBtn" id="helpBtn">What am I looking at?</button>
+    <div class="modeToggle" id="modeToggle">
+      <button data-mode="simple" class="on">SIMPLE</button>
+      <button data-mode="annotated">ANNOTATED</button>
+    </div>
+    <div class="views" id="views">
+      <button>views ▾</button>
+      <div class="menu" id="viewsMenu"></div>
+    </div>
+  </header>
+
+  <div class="body">
+    <div class="canvasWrap" id="canvasWrap">
+      <canvas id="cv"></canvas>
+      <div class="hud">
+        <div class="chip gread">
+          <div class="lbl">Local gravity here</div>
+          <div class="big" id="gBig">9.82 m/s²</div>
+          <div class="formula">= c² × (how fast time's rate changes per metre)</div>
+          <div class="anno" id="gAnno"></div>
+        </div>
+        <div class="chip" style="font-size:12px;color:var(--dim)">
+          <b style="color:var(--ink)">Mass:</b> <span id="massName">Earth</span> ·
+          <span id="massNote"></span>
+        </div>
+      </div>
+      <div class="tip" id="tip"></div>
+    </div>
+
+    <aside class="panel">
+      <div class="grp">
+        <h3>Mass at centre</h3>
+        <div class="masschips" id="massChips"></div>
+      </div>
+
+      <div class="grp">
+        <h3>Exaggeration</h3>
+        <div class="rowlbl"><span>true scale → cartoon</span><b id="exagVal">×1</b></div>
+        <input type="range" id="exag" min="0" max="1000" value="520">
+        <div class="hint">Real cone-tilt near Earth is microscopic. Crank this to make the
+          invisible visible. <span class="annoOnly">Annotated keeps the true tilt in the read-outs.</span></div>
+      </div>
+
+      <div class="grp">
+        <h3>Test objects</h3>
+        <label class="toggle"><input type="checkbox" id="dropOn" checked>
+          <span>Drop on click — particle follows the local tip</span></label>
+        <div style="display:flex;gap:6px;margin-top:9px">
+          <button class="btn" id="dropCenter">Drop one</button>
+          <button class="btn" id="clearP">Clear</button>
+        </div>
+        <div class="hint" style="margin-top:8px">Click the plane to release an amber particle.
+          It rides the cones — spiralling into infall or a curved orbit.</div>
+      </div>
+
+      <div class="grp">
+        <h3>Reading the picture</h3>
+        <div class="note" id="explain"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="footer"><span class="badge">POC · <b>Field of Tipping Cones (2D)</b> · local demo, no server</span></div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h2>Every spot has a "future direction"</h2>
+    <p>This plane is tiled with tiny <b style="color:var(--cyan)">light cones</b> — each one points the way
+       the future opens up at that spot. Far from the mass they stand upright: the future is symmetric, no
+       preferred way to drift. Close to the <b style="color:var(--violet-glow)">mass</b>, the local speed of
+       causality drops, so every cone <b>tips inward</b>.</p>
+    <div class="ana">
+      <b>Analogy.</b> Imagine a flat field of grass where every blade points "to tomorrow." Near a heavy
+      object the blades all lean toward it. Let go of a marble and it doesn't get <i>pushed</i> — it simply
+      drifts the way the blades lean. That drift is what we call <b>falling</b>.
+    </div>
+    <p>Drop a particle and watch: it never feels a force. It just follows the tipped cones into the mass.
+       Gravity, re-read as the <b>tilt of time</b>.</p>
+    <button id="overlayClose">Got it — show me</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ----------------------------------------------------------------------------
+   Timespace POC — Field of Tipping Cones (2D)
+   Real physics, computed live. The exaggeration slider scales ONLY the visual.
+---------------------------------------------------------------------------- */
+
+/* ---- canonical constants (requirements §4, verbatim) ---- */
+const C  = 299792458;       // m/s
+const C2 = 8.98755e16;      // m^2/s^2
+const G  = 6.6743e-11;      // N m^2 / kg^2
+const MSUN = 1.989e30;      // kg
+
+/* ---- mass scenarios (§4) ---- */
+const SCEN = [
+  {name:"Flat",        M:0,           R:1,         note:"no mass — cones upright, clocks synced"},
+  {name:"Earth",       M:5.97219e24,  R:6371000,   note:"R 6 371 km · g ≈ 9.82"},
+  {name:"Sun",         M:MSUN,        R:6.9634e8,  note:"R 696 340 km · g ≈ 274"},
+  {name:"White dwarf", M:1.0*MSUN,    R:6.0e6,     note:"~1 M☉ in 6 000 km"},
+  {name:"Neutron star",M:1.4*MSUN,    R:1.2e4,     note:"~1.4 M☉ in 12 km"},
+  {name:"Black hole",  M:5.0*MSUN,    R:null,      note:"horizon r_s = 2GM/c²"},
+];
+function scenR(s){ return s.R!==null ? s.R : 2*G*s.M/C2; }   // black-hole surface = r_s
+
+/* ---- physics helpers (all real, no fakes) ---- */
+const U       = (M,r)=> M===0 ? 0 : G*M/(r*C2);                 // dimensionless potential
+const dt2     = (M,r)=> { const x=1-2*U(M,r); return x>0?x:0; };// (clock rate)^2
+const dilation= (M,r)=> Math.sqrt(dt2(M,r));                    // √(1−2GM/rc²)
+const beta    = (M,r)=> { const u=2*U(M,r); return u<1?Math.sqrt(u):1; }; // river/inflow fraction √(2U)
+// per-metre fractional clock-rate slope × c²  ==  local gravitational acceleration
+const gLocal  = (M,r)=> { const d2=dt2(M,r); return d2>0 ? G*M/(r*r*d2) : Infinity; };
+
+/* number formatting */
+function fmtDil(d){
+  if(d===0) return "0  (time frozen)";
+  if(d>0.9999) return d.toFixed(14);
+  if(d>0.99)   return d.toFixed(8);
+  return d.toFixed(5);
+}
+function fmtG(g){
+  if(!isFinite(g)) return "→ ∞ (horizon)";
+  if(g>=1000) return g.toPrecision(5);
+  return g.toFixed(4);
+}
+function sci(x,p){ return x===0?"0":x.toExponential(p||4); }
+
+/* ---- state ---- */
+const state = {
+  massIdx: 1,            // Earth
+  exagT: 520,            // slider 0..1000 -> log exaggeration
+  mode: "simple",
+  dropOn: true,
+  particles: [],
+  hover: null,           // {x,y,r,b,tipDeg,dil,g}
+};
+function exag(){ return Math.pow(10, (state.exagT/1000)*8); }  // ×1 .. ×1e8
+
+/* ---- canvas ---- */
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const wrap = document.getElementById("canvasWrap");
+let W=0,H=0,DPR=1, cx=0,cy=0, Rpx=26;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = wrap.clientWidth; H = wrap.clientHeight;
+  cv.width = W*DPR; cv.height = H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  cx = W*0.5; cy = H*0.5;
+  Rpx = Math.max(20, Math.min(W,H)*0.052);
+}
+window.addEventListener("resize", resize);
+
+/* screen<->physics radius mapping: pixel distance d maps to physical r so that
+   the on-screen mass edge (Rpx) sits at the real surface radius scenR.        */
+function rOfPx(d){ const s=SCEN[state.massIdx]; return d * scenR(s) / Rpx; }
+
+/* particle physics in screen units (scale-free 1/r^2 + GR plunge term).
+   The orbit SHAPE is real; cross-mass timescale is normalised so motion shows. */
+const VPX = 150;                 // px/s circular speed at the surface
+function gravParams(){
+  const s = SCEN[state.massIdx];
+  if(s.M===0) return {mu:0, rsPx:0};
+  const mu = VPX*VPX*Rpx;        // circular orbit at Rpx has speed VPX
+  const rsPx = Rpx * (2*G*s.M/C2) / scenR(s);  // visual Schwarzschild radius
+  return {mu, rsPx};
+}
+
+/* ============================ RENDER ============================ */
+function draw(){
+  const s = SCEN[state.massIdx];
+  ctx.clearRect(0,0,W,H);
+
+  // background plane wash + faint grid
+  const bg = ctx.createRadialGradient(cx,cy,Rpx*0.4, cx,cy, Math.max(W,H)*0.7);
+  bg.addColorStop(0,"#0e1330"); bg.addColorStop(1,"#070912");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  // isochrone-ish faint rings (constant clock-rate) for orientation
+  if(s.M>0){
+    ctx.strokeStyle="#11204022"; ctx.lineWidth=1;
+    for(let k=1;k<=6;k++){ ctx.beginPath(); ctx.arc(cx,cy,Rpx+k*Rpx*0.9,0,7); ctx.stroke(); }
+  }
+
+  drawConeField();
+
+  // central mass
+  drawMass();
+
+  // particles
+  stepAndDrawParticles();
+}
+
+function drawMass(){
+  const s = SCEN[state.massIdx];
+  if(s.M===0){
+    ctx.fillStyle="#2a3360"; ctx.beginPath(); ctx.arc(cx,cy,5,0,7); ctx.fill();
+    ctx.fillStyle="#5a67a0"; ctx.font="11px ui-sans-serif"; ctx.textAlign="center";
+    ctx.fillText("flat — no mass", cx, cy+22);
+    return;
+  }
+  const isBH = s.name==="Black hole";
+  const g = ctx.createRadialGradient(cx-Rpx*0.3,cy-Rpx*0.3,1, cx,cy,Rpx*1.5);
+  if(isBH){ g.addColorStop(0,"#000"); g.addColorStop(.7,"#060309"); g.addColorStop(1,"#1a0f33"); }
+  else { g.addColorStop(0,"#d6b6ff"); g.addColorStop(.5,"#9b5cff"); g.addColorStop(1,"#3d1f73"); }
+  ctx.save();
+  ctx.shadowColor = isBH? "#6a3cff" : "#9b5cff"; ctx.shadowBlur=isBH?26:18;
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,Rpx,0,7); ctx.fill();
+  ctx.restore();
+  if(isBH){ // photon-ringish edge
+    ctx.strokeStyle="#c79bff"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.arc(cx,cy,Rpx*1.06,0,7); ctx.stroke();
+  }
+}
+
+/* draw the grid of tipping cones */
+function drawConeField(){
+  const s = SCEN[state.massIdx];
+  const step = Math.max(38, Math.min(W,H)/16);
+  const cell = step*0.46;
+  const E = exag();
+  const maxTip = 78*Math.PI/180;
+
+  for(let gx=step*0.5; gx<W; gx+=step){
+    for(let gy=step*0.5; gy<H; gy+=step){
+      const dx = gx-cx, dy = gy-cy;
+      const d = Math.hypot(dx,dy);
+      if(d < Rpx*1.25) continue;           // inside / on the mass
+      const r = rOfPx(d);
+      const b = beta(s.M, r);              // 0 (upright) .. 1 (horizon)
+      // visual tilt: real β scaled by exaggeration, capped
+      let tip = Math.atan(b*E) ;           // smooth saturate
+      if(s.M===0) tip = 0;
+      if(tip>maxTip) tip=maxTip;
+      const dir = Math.atan2(-dy,-dx);     // toward centre
+      drawCone(gx,gy, dir, tip/maxTip, cell);
+    }
+  }
+}
+
+/* one cone glyph: a light-ring (ellipse) leaning toward the mass + an axis arrow */
+function drawCone(x,y,dir,lean,cell){
+  // lean in [0,1] ; 0 = upright symmetric ring, 1 = strongly tipped
+  const rx = cell*(0.30 + lean*0.28);     // stretch along tip direction
+  const ry = cell*0.30*(1-lean*0.45);     // squash across
+  const off = lean*cell*0.62;             // ring centre slid toward mass
+  const ox = x + Math.cos(dir)*off, oy = y + Math.sin(dir)*off;
+
+  const a = 0.18 + lean*0.72;
+  // light ring
+  ctx.save();
+  ctx.translate(ox,oy); ctx.rotate(dir);
+  ctx.strokeStyle = `rgba(57,224,255,${a})`;
+  ctx.lineWidth = 1 + lean*0.6;
+  ctx.beginPath(); ctx.ellipse(0,0,rx,ry,0,0,7); ctx.stroke();
+  // bright leading edge (the future opening inward)
+  if(lean>0.02){
+    ctx.strokeStyle=`rgba(160,245,255,${a})`; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.ellipse(0,0,rx,ry,0,-Math.PI*0.42,Math.PI*0.42); ctx.stroke();
+  }
+  ctx.restore();
+
+  // axis arrow: from node toward where the future leans
+  const len = cell*(0.34+lean*0.7);
+  const ex = x + Math.cos(dir)*len, ey = y + Math.sin(dir)*len;
+  ctx.strokeStyle = lean>0.02 ? `rgba(57,224,255,${0.25+lean*0.6})` : "rgba(80,110,160,0.35)";
+  ctx.lineWidth = 1+lean;
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(ex,ey); ctx.stroke();
+  if(lean>0.08){
+    const ah=cell*0.16;
+    ctx.fillStyle=`rgba(57,224,255,${0.3+lean*0.6})`;
+    ctx.beginPath();
+    ctx.moveTo(ex,ey);
+    ctx.lineTo(ex-Math.cos(dir-0.5)*ah, ey-Math.sin(dir-0.5)*ah);
+    ctx.lineTo(ex-Math.cos(dir+0.5)*ah, ey-Math.sin(dir+0.5)*ah);
+    ctx.closePath(); ctx.fill();
+  }
+  // node
+  ctx.fillStyle="rgba(120,150,210,0.5)";
+  ctx.beginPath(); ctx.arc(x,y,1.3,0,7); ctx.fill();
+}
+
+/* ============================ PARTICLES ============================ */
+function dropParticle(px,py,vx,vy){
+  state.particles.push({x:px,y:py,vx:vx||0,vy:vy||0,trail:[],dead:false});
+  if(state.particles.length>40) state.particles.shift();
+}
+function dropAt(px,py){
+  const dx=px-cx, dy=py-cy, d=Math.hypot(dx,dy)||1;
+  // give a sub-circular tangential nudge → pretty spiral / ellipse
+  const {mu}=gravParams();
+  const vc = mu? Math.sqrt(mu/d) : 0;
+  const tang = vc*0.55;
+  const tx = -dy/d, ty = dx/d;          // tangent
+  dropParticle(px,py, tx*tang, ty*tang);
+}
+
+let lastT = performance.now();
+function stepAndDrawParticles(){
+  const now = performance.now();
+  let dt = (now-lastT)/1000; lastT = now;
+  if(dt>0.05) dt=0.05;
+  const {mu,rsPx} = gravParams();
+
+  for(const p of state.particles){
+    if(p.dead) continue;
+    if(mu>0){
+      // substep for stability near centre
+      const N=4, h=dt/N;
+      for(let i=0;i<N;i++){
+        const dx=cx-p.x, dy=cy-p.y; let d=Math.hypot(dx,dy);
+        if(d<Rpx*0.9){ p.dead=true; break; }
+        const ux=dx/d, uy=dy/d;
+        // Newtonian + GR plunge term (3 r_s / r): precession & capture near compact masses
+        const a = mu/(d*d) * (1 + 3*rsPx/d);
+        p.vx += ux*a*h; p.vy += uy*a*h;
+        p.x  += p.vx*h;  p.y  += p.vy*h;
+      }
+    }
+    p.trail.push(p.x,p.y);
+    if(p.trail.length>240) p.trail.splice(0, p.trail.length-240);
+  }
+  state.particles = state.particles.filter(p=> !(p.dead && p.trail.length===0));
+
+  // draw trails
+  for(const p of state.particles){
+    if(p.trail.length>=4){
+      ctx.beginPath();
+      ctx.moveTo(p.trail[0],p.trail[1]);
+      for(let i=2;i<p.trail.length;i+=2) ctx.lineTo(p.trail[i],p.trail[i+1]);
+      ctx.strokeStyle="rgba(255,177,59,0.45)"; ctx.lineWidth=1.6; ctx.stroke();
+    }
+    if(!p.dead){
+      ctx.save(); ctx.shadowColor="#ffb13b"; ctx.shadowBlur=12;
+      ctx.fillStyle="#ffcf7a"; ctx.beginPath(); ctx.arc(p.x,p.y,4,0,7); ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+/* ============================ HOVER ============================ */
+const tipEl = document.getElementById("tip");
+wrap.addEventListener("mousemove", (e)=>{
+  const rct = cv.getBoundingClientRect();
+  const mx = e.clientX-rct.left, my=e.clientY-rct.top;
+  const s = SCEN[state.massIdx];
+  const dx=mx-cx, dy=my-cy, d=Math.hypot(dx,dy);
+  if(s.M===0 || d<Rpx*1.25){ tipEl.style.display="none"; return; }
+  const r = rOfPx(d);
+  const b = beta(s.M,r);
+  const tipDeg = Math.min(78, Math.atan(b*exag())*180/Math.PI);
+  const trueDeg = Math.atan(b)*180/Math.PI;
+  tipEl.style.display="block";
+  tipEl.style.left = Math.min(W-170, mx+16)+"px";
+  tipEl.style.top  = Math.min(H-120, my+14)+"px";
+  tipEl.innerHTML =
+    `<div class="t">cone @ this spot</div>`+
+    `<div><span>radius r</span> <b>${fmtR(r)}</b></div>`+
+    `<div><span>tip shown</span> <b>${tipDeg.toFixed(1)}°</b></div>`+
+    `<div><span>true tilt</span> <b>${trueDeg<0.001?sci(trueDeg,2)+"°":trueDeg.toFixed(3)+"°"}</b></div>`+
+    `<div><span>inflow β=√(2U)</span> <b>${b<0.001?sci(b,3):b.toFixed(4)}</b></div>`+
+    `<div><span>clock rate</span> <b>${fmtDil(dilation(s.M,r))}</b></div>`;
+});
+wrap.addEventListener("mouseleave",()=> tipEl.style.display="none");
+function fmtR(r){
+  if(r>1e8) return (r/1e9).toFixed(3)+" Gm";
+  if(r>1e5) return (r/1e3).toFixed(0)+" km";
+  if(r>1e3) return (r/1e3).toFixed(2)+" km";
+  return r.toFixed(0)+" m";
+}
+
+/* click to drop */
+wrap.addEventListener("click",(e)=>{
+  if(!state.dropOn) return;
+  const rct = cv.getBoundingClientRect();
+  dropAt(e.clientX-rct.left, e.clientY-rct.top);
+});
+
+/* ============================ READOUTS / UI ============================ */
+function updateReadout(){
+  const s = SCEN[state.massIdx];
+  const R = scenR(s);
+  const g = s.M===0 ? 0 : gLocal(s.M,R);
+  const dil = dilation(s.M,R);
+  const frac = isFinite(g)? g/C2 : Infinity;
+
+  document.getElementById("gBig").textContent = s.M===0 ? "0  (flat)" : fmtG(g)+" m/s²";
+  document.getElementById("massName").textContent = s.name;
+  document.getElementById("massNote").textContent = s.note;
+
+  const anno = document.getElementById("gAnno");
+  if(s.M===0){
+    anno.innerHTML = `<b>Flat control.</b> No mass → no temporal gradient → cones upright, nothing falls.`+
+      `<span class="disc">GR's measurable predictions are unchanged; this re-interprets what the same maths means.</span>`;
+  } else {
+    anno.innerHTML =
+      `<b>r</b> = ${fmtR(R)} &nbsp; <b>U</b>=GM/rc² = ${sci(U(s.M,R),4)}<br>`+
+      `<b>dilation</b> √(1−2U) = ${fmtDil(dil)}<br>`+
+      `<b>slope</b> d(rate)/dr = ${isFinite(frac)?sci(frac,4):"∞"} /m<br>`+
+      `<b>× c²</b> = ${fmtG(g)} m/s²  → local g<br>`+
+      `<span style="color:var(--dim)">proof's published Earth seed: 1.0926e-16 → 9.8198 m/s²</span>`+
+      `<span class="disc">GR's measurable predictions are unchanged; this re-interprets what the same maths means.</span>`;
+  }
+
+  // exaggeration label
+  const E = exag();
+  document.getElementById("exagVal").textContent = "×"+(E>=1000? E.toExponential(1).replace("e+","e") : Math.round(E));
+
+  // explainer per mode
+  const ex = document.getElementById("explain");
+  if(state.mode==="simple"){
+    ex.innerHTML = `Each ring is a little "future". Near the mass they lean inward, so anything let go
+      <b style="color:var(--amber)">drifts in</b>. That drift is gravity — no push needed.`;
+  } else {
+    ex.innerHTML = `Tip angle ≈ atan(β·exaggeration), β=√(2GM/rc²) is the local inflow (river) fraction:
+      0 far away, 1 at a horizon. The particle integrates the geodesic flow (1/r² + 3r_s/r GR term), so it
+      threads the tipped cones — the discrete field of futures <i>is</i> the geodesic field.`;
+  }
+}
+
+/* mass chips */
+const chipsEl = document.getElementById("massChips");
+SCEN.forEach((s,i)=>{
+  const b=document.createElement("button");
+  b.innerHTML = `${s.name}<span class="nt">${s.note}</span>`;
+  b.onclick=()=>{ state.massIdx=i; state.particles=[]; syncChips(); updateReadout(); };
+  chipsEl.appendChild(b);
+});
+function syncChips(){ [...chipsEl.children].forEach((c,i)=>c.classList.toggle("on",i===state.massIdx)); }
+
+/* exaggeration */
+document.getElementById("exag").addEventListener("input",e=>{ state.exagT=+e.target.value; updateReadout(); });
+
+/* drop controls */
+document.getElementById("dropOn").addEventListener("change",e=> state.dropOn=e.target.checked);
+document.getElementById("dropCenter").onclick=()=> dropAt(cx+Rpx*3.4, cy);
+document.getElementById("clearP").onclick=()=> state.particles=[];
+
+/* mode toggle */
+document.getElementById("modeToggle").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  state.mode=b.dataset.mode;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle("on",x===b));
+  document.body.classList.toggle("annotated", state.mode==="annotated");
+  updateReadout();
+});
+
+/* overlay */
+const overlay=document.getElementById("overlay");
+document.getElementById("overlayClose").onclick=()=> overlay.classList.add("hide");
+document.getElementById("helpBtn").onclick=()=> overlay.classList.remove("hide");
+
+/* ============================ VIEWS SWITCHER ============================ */
+const CATALOG = [
+  ["A · 1D Minkowski",[
+    ["tipping-cones","light cones tilt toward the mass"],
+    ["clock-ladder","stacked clocks drift out of sync"],
+    ["proper-time-grid","time gridlines bunch up"],
+    ["embedding-flip","curved space ↔ curved time"],
+    ["geodesic-race","falling = maximum proper time"],
+  ]],
+  ["B · 2D fields & landscapes",[
+    ["time-well","rubber sheet = clock rate, not space"],
+    ["clockrate-heatmap","colour = local clock rate"],
+    ["lightcone-field-2d","field of tipping cones (2D)"],
+    ["clock-vector-field","Newton arrows = time's slope"],
+    ["isochron-shells","nested equal-clock-rate shells"],
+  ]],
+  ["C · causal field / quanta",[
+    ["causal-ripples","causal wavefronts slow & bunch"],
+    ["refraction-medium","timespace as a lens, n(r)"],
+    ["processing-lattice","cells process causal updates"],
+    ["causal-graph","events & causal links as a network"],
+  ]],
+  ["D · what an instrument sees",[
+    ["redshift-spectrum","light reddens climbing out"],
+    ["doppler-radar","two-point radar echo timing"],
+    ["clock-dial-field","field of desyncing clock faces"],
+  ]],
+  ["E · narrative & equivalence",[
+    ["escalator-to-the-future","black hole as time escalator"],
+    ["river-model","a flowing river of time"],
+    ["two-photon-elevator","rocket vs gravity, two photons"],
+  ]],
+];
+const CURRENT="lightcone-field-2d";
+const menu=document.getElementById("viewsMenu");
+CATALOG.forEach(([fam,items])=>{
+  const h=document.createElement("h4"); h.textContent=fam; menu.appendChild(h);
+  items.forEach(([slug,desc])=>{
+    const a=document.createElement("a");
+    a.href="poc."+slug+".html";
+    a.className = slug===CURRENT?"cur":"";
+    a.innerHTML = (slug===CURRENT?"● ":"")+slug.replace(/-/g," ")+`<small>${desc}</small>`;
+    menu.appendChild(a);
+  });
+});
+const views=document.getElementById("views");
+views.querySelector("button").onclick=()=> views.classList.toggle("open");
+document.addEventListener("click",e=>{ if(!views.contains(e.target)) views.classList.remove("open"); });
+
+/* ============================ BOOT ============================ */
+function loop(){ draw(); requestAnimationFrame(loop); }
+resize(); syncChips(); updateReadout();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

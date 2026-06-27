@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-Way Escalator to the Future — Timespace POC</title>
+<style>
+  /* ---------- Cinematic palette ---------- */
+  :root{
+    --void:#02030a;
+    --deep:#070b1f;
+    --mid:#0d1638;
+    --star:#cdd6ff;
+    --glow:#7fd4ff;
+    --glow2:#aa8bff;
+    --escalator:#5ad1ff;
+    --redshift:#ff5a4d;
+    --amber:#ffcf6b;
+    --ink:#e7ecff;
+    --dim:#8a93bf;
+    --panel:rgba(10,16,40,0.82);
+    --panel-edge:rgba(120,150,255,0.22);
+    --mono:'DejaVu Sans Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(120% 80% at 50% -10%, #122046 0%, var(--deep) 40%, var(--void) 100%);
+    color:var(--ink);
+    font-family:var(--sans);
+    overflow:hidden;
+  }
+  #stage{position:fixed;inset:0;display:flex}
+  canvas{display:block;height:100%;width:100%}
+  #scene{flex:1 1 auto}
+
+  /* ---------- Side controls ---------- */
+  #side{
+    flex:0 0 340px;
+    max-width:42vw;
+    height:100%;
+    overflow-y:auto;
+    background:linear-gradient(180deg, rgba(8,12,30,0.96), rgba(6,9,22,0.99));
+    border-left:1px solid var(--panel-edge);
+    padding:18px 18px 90px 18px;
+  }
+  #side h1{
+    font-size:18px;margin:2px 0 2px;letter-spacing:.2px;
+    background:linear-gradient(90deg,var(--glow),var(--glow2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  #side .sub{font-size:11.5px;color:var(--dim);margin:0 0 14px;line-height:1.5}
+  .group{
+    background:var(--panel);border:1px solid var(--panel-edge);
+    border-radius:12px;padding:12px 12px 14px;margin-bottom:12px;
+  }
+  .group h2{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:var(--glow);margin:0 0 9px}
+  label.row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);margin:8px 0 4px}
+  label.row b{color:var(--ink);font-variant-numeric:tabular-nums;font-family:var(--mono)}
+  input[type=range]{width:100%;accent-color:var(--glow);background:transparent}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button, .toggle{
+    flex:1 1 auto;min-width:0;cursor:pointer;
+    background:rgba(30,42,86,0.6);color:var(--ink);
+    border:1px solid var(--panel-edge);border-radius:8px;
+    padding:7px 6px;font-size:11.5px;font-family:var(--sans);
+    transition:.15s;
+  }
+  .seg button:hover,.toggle:hover{border-color:var(--glow);background:rgba(45,66,130,0.7)}
+  .seg button.on,.toggle.on{background:linear-gradient(90deg,#1d5fb0,#2f9fd6);border-color:var(--glow);color:#eaffff;box-shadow:0 0 12px rgba(90,209,255,.35)}
+  .masslist{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .masslist button{font-size:11px;padding:8px 4px}
+
+  /* ---------- Readout ---------- */
+  #readout{font-family:var(--mono);font-size:11.5px;line-height:1.75}
+  #readout .kv{display:flex;justify-content:space-between;gap:8px}
+  #readout .kv span:first-child{color:var(--dim)}
+  #readout .kv span:last-child{color:var(--amber);text-align:right}
+  #readout .big{margin-top:8px;padding-top:8px;border-top:1px dashed var(--panel-edge);font-size:13px}
+  #readout .big span:last-child{color:#fff;font-weight:bold}
+  .annoNote{display:none;font-family:var(--sans);font-size:10.5px;color:var(--dim);
+    line-height:1.5;margin-top:10px;border-left:2px solid var(--glow2);padding-left:8px}
+  body.anno .annoNote{display:block}
+  .annoOnly{display:none}
+  body.anno .annoOnly{display:inline}
+  .simpleOnly{display:inline}
+  body.anno .simpleOnly{display:none}
+
+  /* ---------- Views switcher ---------- */
+  #views{position:fixed;top:14px;left:14px;z-index:40;font-size:12px}
+  #viewsBtn{
+    background:var(--panel);border:1px solid var(--panel-edge);color:var(--ink);
+    border-radius:9px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(6px);
+  }
+  #viewsBtn:hover{border-color:var(--glow)}
+  #viewsMenu{
+    display:none;position:absolute;top:40px;left:0;width:264px;max-height:70vh;overflow:auto;
+    background:rgba(8,12,30,0.97);border:1px solid var(--panel-edge);border-radius:10px;padding:8px;
+  }
+  #viewsMenu.open{display:block}
+  #viewsMenu .fam{font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--glow);margin:9px 6px 3px}
+  #viewsMenu a{display:block;color:var(--ink);text-decoration:none;font-size:11.5px;padding:5px 8px;border-radius:6px}
+  #viewsMenu a:hover{background:rgba(60,90,180,.35)}
+  #viewsMenu a.here{background:rgba(90,209,255,.18);color:var(--glow)}
+
+  /* ---------- Overlay ---------- */
+  #overlay{
+    position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(80% 80% at 50% 40%,rgba(8,12,34,.86),rgba(2,3,10,.96));
+  }
+  #overlay.hidden{display:none}
+  .card{
+    max-width:560px;margin:20px;background:linear-gradient(180deg,#0c1233,#070b20);
+    border:1px solid var(--panel-edge);border-radius:16px;padding:26px 28px;
+    box-shadow:0 30px 80px rgba(0,0,0,.6);
+  }
+  .card h2{margin:0 0 6px;font-size:21px;background:linear-gradient(90deg,var(--glow),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .card p{font-size:14px;line-height:1.65;color:#cdd6ff}
+  .card .analogy{background:rgba(90,209,255,.08);border:1px solid var(--panel-edge);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:13.5px}
+  .card button{margin-top:6px;background:linear-gradient(90deg,#1d5fb0,#2f9fd6);border:none;color:#eaffff;
+    padding:10px 18px;border-radius:9px;font-size:14px;cursor:pointer}
+  .helpchip{position:fixed;bottom:46px;left:14px;z-index:40;background:var(--panel);border:1px solid var(--panel-edge);
+    color:var(--glow);border-radius:20px;padding:7px 14px;font-size:12px;cursor:pointer}
+  .helpchip:hover{border-color:var(--glow)}
+
+  /* ---------- Footer ---------- */
+  #footer{position:fixed;bottom:0;left:0;right:0;height:30px;z-index:35;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:11px;color:var(--dim);
+    background:linear-gradient(180deg,transparent,rgba(2,3,10,.9));pointer-events:none}
+  #footer b{color:var(--glow);font-weight:normal}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="scene"></canvas>
+  <aside id="side">
+    <h1>One-Way Escalator to the Future</h1>
+    <p class="sub">A black hole isn't a crusher — it's a <b style="color:var(--glow)">temporal escalator</b>. An infalling clock's ticks stretch toward forever, so from out here it freezes and fades. It just rides too far into the future for us to see.</p>
+
+    <div class="group">
+      <h2>Mode</h2>
+      <div class="seg">
+        <button id="mSimple" class="on">Simple</button>
+        <button id="mAnno">Annotated</button>
+      </div>
+      <p class="annoNote">Annotated mode shows real axes, the √(1−2GM/rc²) formula, true magnitudes, and redshift z. <b>GR's measurable predictions are unchanged; this re-interprets what the same maths means.</b></p>
+    </div>
+
+    <div class="group">
+      <h2>Vantage point</h2>
+      <div class="seg">
+        <button id="vOur" class="on">Our view</button>
+        <button id="vFall">Faller's view</button>
+      </div>
+      <p class="annoNote annoOnly"><span id="viewExplain"></span></p>
+    </div>
+
+    <div class="group">
+      <h2>Local mass (sets the horizon)</h2>
+      <div class="masslist" id="massList"></div>
+      <label class="row">Mass <b id="massVal"></b></label>
+      <input id="massSlide" type="range" min="0" max="5" step="1" value="5">
+    </div>
+
+    <div class="group">
+      <h2>Exaggeration <span style="color:var(--dim);font-weight:normal">(visual only)</span></h2>
+      <label class="row">Stretch &amp; redshift drama <b id="exVal">×6</b></label>
+      <input id="exSlide" type="range" min="1" max="40" step="1" value="6">
+      <p class="annoNote annoOnly">Amplifies only the <i>drawn</i> tick-stretch and colour shift so the effect is visible. True magnitudes still shown below.</p>
+    </div>
+
+    <div class="group">
+      <h2>Test object</h2>
+      <div class="seg">
+        <button id="dropBtn" class="toggle">▶ Release a clock</button>
+        <button id="resetBtn" class="toggle" style="flex:0 0 38%">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>g-readout — gravity as a temporal gradient</h2>
+      <div id="readout"></div>
+      <p class="annoNote">Per-metre fractional clock-rate change × c² ≈ local g. <b>The pull of gravity is exactly c² times how fast time's rate changes with height — no force required.</b></p>
+    </div>
+  </aside>
+</div>
+
+<!-- Views switcher -->
+<div id="views">
+  <button id="viewsBtn">views ▾</button>
+  <div id="viewsMenu"></div>
+</div>
+
+<button class="helpchip" id="helpChip">？ What am I looking at?</button>
+
+<!-- Overlay -->
+<div id="overlay">
+  <div class="card">
+    <h2>What am I looking at?</h2>
+    <p>You're watching a clock fall toward a black hole. Near the edge (the <b>event horizon</b>), each tick takes longer and longer for us to receive — the ticks <b>stretch out toward forever</b>. So from out here the clock seems to slow, redden, and freeze at the brink, fading from view.</p>
+    <p><b>Nothing gets crushed at the edge.</b> From the clock's own point of view it just keeps ticking and rides smoothly across — it has simply gone too far into the future for our light to ever catch up.</p>
+    <div class="analogy">🛗 <b>The analogy:</b> the horizon is a one-way escalator into the future. Step on and you keep moving forward in your own time — but to anyone watching from the lobby, you appear to slow to a stop at the top step and never quite arrive.</div>
+    <button id="overlayClose">Got it — show me</button>
+  </div>
+</div>
+
+<div id="footer">POC&nbsp; ·&nbsp; <b>One-Way Escalator to the Future</b>&nbsp; ·&nbsp; local demo, no server</div>
+
+<script>
+"use strict";
+/* ============================================================
+   CONSTANTS — canonical seed numbers (requirements §4, verbatim)
+   ============================================================ */
+const C   = 299792458;          // m/s
+const C2  = 8.98755e16;         // m^2/s^2
+const G   = 6.6743e-11;
+const MSUN= 1.989e30;
+
+/* Schwarzschild dilation factor: dT(r) = sqrt(1 - 2GM/(r c^2)) */
+const rsOf      = (M)      => 2*G*M/C2;
+const dilation  = (M,r)    => { const u = 2*G*M/(r*C2); return u>=1 ? 0 : Math.sqrt(1-u); };
+const redshiftZ = (M,r)    => { const d = dilation(M,r); return d<=0 ? Infinity : 1/d - 1; };
+
+/* Bodies — mass scenarios (requirements §4). Published Earth strings used VERBATIM. */
+const BODIES = [
+  { name:'Flat',         M:0,            R:6371000,    kind:'flat' },
+  { name:'Earth',        M:5.97219e24,   R:6371000,
+    pub:{ U:'6.9613e-10', dil:'0.99999999930387', per:'1.0926e-16', g:'9.8198' } },
+  { name:'Sun',          M:MSUN,         R:696340000 },
+  { name:'White dwarf',  M:1.0*MSUN,     R:6000000 },
+  { name:'Neutron star', M:1.4*MSUN,     R:12000 },
+  { name:'Black hole',   M:10*MSUN,      R:rsOf(10*MSUN), kind:'bh' },
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  bodyIndex: 5,            // Black hole — this is the BH narrative; default to it
+  anno: false,
+  view: 'our',             // 'our' | 'fall'
+  exaggeration: 6,
+  // faller
+  active:false, t0:0, properClock:0, receivedClock:0,
+  ticks:[],                // emitted tick rungs {r, propLabel, recvLabel}
+  lastTickProp:0, lastTickRecv:0,
+  frozen:false,
+};
+
+/* ---- canvas ---- */
+const cv = document.getElementById('scene');
+const ctx = cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  const rect = cv.getBoundingClientRect();
+  W = rect.width; H = rect.height;
+  cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize);
+
+/* ---- starfield (static, generated once) ---- */
+const STARS = [];
+for(let i=0;i<220;i++){
+  STARS.push({x:Math.random(), y:Math.random()*0.7, r:Math.random()*1.3+0.2, tw:Math.random()*Math.PI*2});
+}
+
+/* ============================================================
+   RADIUS <-> SCREEN mapping
+   The scene is vertical: far away (large r) at top, the mass at bottom.
+   We map radius onto y with a curve that gives the near-horizon
+   region plenty of room (that's where the action is).
+   ============================================================ */
+function body(){ return BODIES[state.bodyIndex]; }
+/* effective floor radius: the larger of physical surface R or horizon r_s.
+   For a black hole the horizon is exposed; for others the clock lands on R. */
+function floorRadius(){
+  const b = body();
+  if(b.M===0) return b.R;
+  return Math.max(b.R, rsOf(b.M));
+}
+function horizonRadius(){ const b=body(); return b.M===0?0:rsOf(b.M); }
+function topRadius(){ return floorRadius()*6 + 10; } // start the clock up here
+
+/* map radius -> y (pixels). top of scene = topRadius, bottom margin = floor */
+const TOP_Y = 70, BOT_Y_PAD = 70;
+function rToY(r){
+  const rTop = topRadius(), rFloor = floorRadius();
+  // normalized 0 at top(rTop) -> 1 at floor(rFloor), use sqrt curve to expand near-floor
+  let t = (rTop - r)/(rTop - rFloor);
+  t = Math.max(-0.05, Math.min(1.15, t));
+  const eased = Math.pow(Math.max(0,t), 0.6);
+  return TOP_Y + eased*(H - TOP_Y - BOT_Y_PAD);
+}
+
+/* ============================================================
+   COLOUR — redshift ramp (white -> amber -> deep red -> black)
+   ============================================================ */
+function redshiftColor(z, alpha){
+  // z in [0..inf). map with exaggeration emphasis.
+  const k = 1 - 1/(1 + z);          // 0 (no shift) .. 1 (extreme)
+  const r = 255;
+  const g = Math.round(235*(1-k));
+  const b = Math.round(200*(1-Math.min(1,k*1.4)));
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+/* ============================================================
+   DRAW
+   ============================================================ */
+function draw(now){
+  ctx.clearRect(0,0,W,H);
+  const b = body();
+  const rFloor = floorRadius();
+  const rHor   = horizonRadius();
+  const yFloor = rToY(rFloor);
+  const yHor   = rHor>0 ? rToY(Math.max(rHor,rFloor)) : H;
+  const hasHorizon = rHor>0 && rHor >= b.R - 1;  // horizon exposed (black hole)
+
+  /* --- background vertical gradient: starfield -> event-horizon black --- */
+  const bg = ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,   '#0a1230');
+  bg.addColorStop(0.45,'#0a1024');
+  bg.addColorStop(yFloor/H*0.92, hasHorizon?'#05060f':'#0a1024');
+  bg.addColorStop(1,   hasHorizon?'#000000':'#070d1e');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+
+  /* --- stars (upper region only) --- */
+  for(const s of STARS){
+    const yy = s.y*H*0.7;
+    if(yy > yFloor-20) continue;
+    const tw = 0.55 + 0.45*Math.sin(now/700 + s.tw);
+    ctx.fillStyle = `rgba(205,214,255,${tw*0.8})`;
+    ctx.fillRect(s.x*W, yy, s.r, s.r);
+  }
+
+  /* --- escalator motif: glowing rungs from top toward the floor.
+        Rung spacing follows proper-time ticks placed at decreasing radii;
+        because dT->0 near horizon, equal proper ticks crowd toward the floor,
+        i.e. each received tick takes longer = "stretching toward forever". --- */
+  drawEscalator(yFloor, rFloor, hasHorizon, now);
+
+  /* --- horizon / surface line --- */
+  if(hasHorizon){
+    // event horizon: glowing rim above pure black
+    const grd = ctx.createLinearGradient(0,yHor-26,0,yHor+4);
+    grd.addColorStop(0,'rgba(90,209,255,0)');
+    grd.addColorStop(1,'rgba(120,90,255,0.5)');
+    ctx.fillStyle=grd; ctx.fillRect(0,yHor-26,W,30);
+    ctx.fillStyle='#000'; ctx.fillRect(0,yHor,W,H-yHor);
+    ctx.strokeStyle='rgba(170,139,255,0.9)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(0,yHor); ctx.lineTo(W,yHor); ctx.stroke();
+    label(W-14, yHor-10, 'event horizon  r_s', 'right', 'rgba(170,139,255,0.95)');
+  } else if(b.M>0){
+    // physical surface
+    ctx.fillStyle='rgba(60,80,150,0.25)'; ctx.fillRect(0,yFloor,W,H-yFloor);
+    ctx.strokeStyle='rgba(127,212,255,0.6)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(0,yFloor); ctx.lineTo(W,yFloor); ctx.stroke();
+    label(W-14, yFloor-10, b.name+' surface', 'right', 'rgba(127,212,255,0.85)');
+  }
+
+  /* --- the falling clock --- */
+  if(state.active || state.ticks.length){
+    drawFaller(now, hasHorizon, rFloor, rHor);
+  } else {
+    label(W/2, H/2, '▶ Release a clock to watch it ride the escalator', 'center', 'rgba(138,147,191,0.8)');
+  }
+
+  /* --- title strip --- */
+  ctx.font = '600 13px '+getFont();
+  ctx.fillStyle='rgba(231,236,255,0.5)';
+  ctx.textAlign='left';
+  ctx.fillText(state.view==='our' ? 'OUR VIEW  —  from far away, looking in' : "FALLER'S VIEW  —  riding down with the clock", 18, 32);
+
+  if(state.anno) drawAnnoAxis(rFloor, rHor, hasHorizon);
+}
+
+function getFont(){ return "ui-monospace, 'DejaVu Sans Mono', monospace"; }
+function label(x,y,txt,align,color){
+  ctx.font='11px '+getFont();
+  ctx.fillStyle=color||'rgba(231,236,255,0.7)';
+  ctx.textAlign=align||'left';
+  ctx.fillText(txt,x,y);
+  ctx.textAlign='left';
+}
+
+/* --- escalator rungs --------------------------------------------------- */
+function drawEscalator(yFloor, rFloor, hasHorizon, now){
+  const b = body();
+  const rTop = topRadius();
+  const cx = W*0.5, halfW = Math.min(W*0.36, 230);
+  // choose a set of "proper tick" radii descending from top to floor
+  const N = 26;
+  ctx.lineWidth = 2;
+  for(let i=0;i<N;i++){
+    // radius for rung i: spread so they crowd near floor (where dilation small)
+    const f = i/(N-1);
+    const r = rTop - (rTop-rFloor)*Math.pow(f,1.0);
+    const y = rToY(r);
+    if(y > yFloor+2) break;
+    const d = b.M? dilation(b.M, Math.max(r, rFloor*1.0001)) : 1;
+    // glow brightens where time runs full, dims (reddens) where it slows
+    const ex = state.exaggeration;
+    const slow = 1 - d;                      // 0 far .. ->1 near horizon
+    const slowV = Math.min(1, slow*ex*0.5);  // visual emphasis
+    const w = halfW * (1 - 0.18*f);
+    const alpha = 0.16 + 0.5*(1-slowV);
+    const col = b.M ? redshiftColor(slowV*8, alpha*0.9) : `rgba(90,209,255,${alpha})`;
+    ctx.strokeStyle = col;
+    ctx.shadowColor = b.M? 'rgba(255,120,90,0.4)' : 'rgba(90,209,255,0.5)';
+    ctx.shadowBlur = 8*(1-f);
+    ctx.beginPath();
+    ctx.moveTo(cx-w, y); ctx.lineTo(cx+w, y);
+    ctx.stroke();
+    // side rails
+    ctx.shadowBlur=0;
+  }
+  ctx.shadowBlur=0;
+  // glowing side rails
+  ctx.strokeStyle='rgba(90,209,255,0.25)';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(cx-halfW, rToY(rTop)); ctx.lineTo(cx-halfW*0.82, yFloor);
+  ctx.moveTo(cx+halfW, rToY(rTop)); ctx.lineTo(cx+halfW*0.82, yFloor);
+  ctx.stroke();
+}
+
+/* --- the falling clock + emitted tick stamps --------------------------- */
+function drawFaller(now, hasHorizon, rFloor, rHor){
+  const b = body();
+  const cx = W*0.5;
+  const r  = state.fallerR!==undefined ? state.fallerR : topRadius();
+  const y  = rToY(Math.max(r, rFloor));
+  const d  = b.M ? dilation(b.M, Math.max(r,rFloor)) : 1;
+  const z  = b.M ? redshiftZ(b.M, Math.max(r,rFloor)) : 0;
+
+  // emitted tick stamps trailing above the clock
+  for(const t of state.ticks){
+    const ty = rToY(Math.max(t.r, rFloor));
+    const td = b.M? dilation(b.M, Math.max(t.r,rFloor)) : 1;
+    const tz = b.M? redshiftZ(b.M, Math.max(t.r,rFloor)) : 0;
+    const stamp = state.view==='our' ? t.recvLabel : t.propLabel;
+    const alpha = state.view==='our' ? Math.max(0.12, td) : 0.85;
+    ctx.font='10.5px '+getFont();
+    ctx.textAlign='left';
+    ctx.fillStyle = state.view==='our' ? redshiftColor(tz*state.exaggeration*0.4, alpha) : 'rgba(127,212,255,0.85)';
+    // small rung at emission radius
+    ctx.fillRect(cx+34, ty-1, 26, 2);
+    ctx.fillText('tick '+stamp, cx+66, ty+4);
+  }
+  ctx.textAlign='left';
+
+  // the clock disc
+  let alpha = 1, drawColor='#eafcff';
+  if(state.view==='our' && b.M){
+    // fades + reddens as it approaches horizon
+    alpha = Math.max(0.04, Math.pow(d, 0.7));
+    drawColor = redshiftColor(z*state.exaggeration*0.5, alpha);
+  } else if(state.view==='fall' && hasHorizon && r<=rHor*1.02){
+    drawColor = 'rgba(180,160,255,0.9)';
+  }
+  const R = 22;
+  // glow
+  ctx.shadowColor = state.view==='our'? redshiftColor(z*4,0.6) : 'rgba(127,212,255,0.7)';
+  ctx.shadowBlur = 18;
+  ctx.beginPath(); ctx.arc(cx, y, R, 0, Math.PI*2);
+  ctx.fillStyle = state.view==='our'? redshiftColor(z*state.exaggeration*0.5, alpha*0.28) : 'rgba(40,90,160,0.4)';
+  ctx.fill();
+  ctx.shadowBlur=0;
+  // clock face
+  ctx.beginPath(); ctx.arc(cx,y,R,0,Math.PI*2);
+  ctx.strokeStyle=drawColor; ctx.lineWidth=2.4; ctx.stroke();
+  // hands — angle from proper clock (faller's own time keeps advancing)
+  const ang = (state.properClock*0.9)%(Math.PI*2);
+  ctx.strokeStyle=drawColor; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(cx,y); ctx.lineTo(cx+Math.sin(ang)*R*0.7, y-Math.cos(ang)*R*0.7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,y); ctx.lineTo(cx+Math.sin(ang*0.083)*R*0.45, y-Math.cos(ang*0.083)*R*0.45); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx,y,2,0,Math.PI*2); ctx.fillStyle=drawColor; ctx.fill();
+
+  // status caption near the clock
+  ctx.font='600 11.5px '+getFont(); ctx.textAlign='left';
+  if(state.view==='our'){
+    if(state.frozen || (b.M && d<0.04)){
+      ctx.fillStyle='rgba(255,90,77,0.95)';
+      ctx.fillText('frozen & fading — never quite arrives', cx-R-6, y+R+22);
+    } else if(b.M){
+      ctx.fillStyle='rgba(255,180,120,0.9)';
+      ctx.fillText('ticks stretching… z = '+fmtZ(z), cx-R-6, y+R+22);
+    }
+  } else {
+    if(hasHorizon && r<=rHor*1.02){
+      ctx.fillStyle='rgba(180,160,255,0.95)';
+      ctx.fillText('crossed the horizon — still ticking, riding into the future', cx-R-6, y+R+22);
+    } else {
+      ctx.fillStyle='rgba(127,212,255,0.9)';
+      ctx.fillText('falling smoothly — own clock steady', cx-R-6, y+R+22);
+    }
+  }
+}
+
+function fmtZ(z){
+  if(!isFinite(z)) return '∞';
+  if(z>=100) return z.toExponential(2);
+  return z.toFixed(z<1?3:2);
+}
+
+/* --- annotated axis ---------------------------------------------------- */
+function drawAnnoAxis(rFloor, rHor, hasHorizon){
+  const b=body();
+  ctx.save();
+  ctx.font='10px '+getFont(); ctx.textAlign='left';
+  ctx.strokeStyle='rgba(120,150,255,0.25)'; ctx.lineWidth=1;
+  // a few radius gridlines with dilation labels
+  const rTop=topRadius();
+  const marks=[1,1.5,2,3,5];
+  for(const m of marks){
+    const r = (rHor>0?rHor:rFloor)*m;
+    if(r>rTop) continue;
+    const y=rToY(r);
+    ctx.setLineDash([3,5]);
+    ctx.beginPath(); ctx.moveTo(W*0.5+150,y); ctx.lineTo(W-12,y); ctx.stroke();
+    ctx.setLineDash([]);
+    const d=b.M?dilation(b.M,r):1;
+    ctx.fillStyle='rgba(170,190,255,0.7)';
+    ctx.fillText('r='+m+'·r_s   dT='+d.toFixed(d>0.99?5:3), W*0.5+156, y-3);
+  }
+  ctx.restore();
+}
+
+/* ============================================================
+   FALLER PHYSICS / ANIMATION
+   Our view : r approaches the horizon asymptotically (coordinate time
+              -> infinity), ticks received ever slower -> freeze.
+   Fall view: r decreases ~linearly, crosses the horizon, proper clock
+              keeps advancing steadily into the future.
+   ============================================================ */
+const TAU = 2.6;      // asymptotic time-constant (our view), seconds
+const FALL_V = 0.42;  // fraction of span per second (faller view)
+function releaseClock(){
+  state.active=true;
+  state.t0=performance.now()/1000;
+  state.properClock=0; state.receivedClock=0;
+  state.ticks=[]; state.lastTickProp=0; state.lastTickRecv=0;
+  state.frozen=false;
+  state.fallerR=topRadius();
+}
+function resetClock(){
+  state.active=false; state.ticks=[]; state.properClock=0; state.receivedClock=0;
+  state.frozen=false; state.fallerR=topRadius();
+  document.getElementById('dropBtn').classList.remove('on');
+  document.getElementById('dropBtn').textContent='▶ Release a clock';
+}
+
+let lastFrame = performance.now();
+function step(nowMs){
+  const now = nowMs/1000;
+  const dt = Math.min(0.05, (nowMs-lastFrame)/1000);
+  lastFrame = nowMs;
+  const b=body();
+  const rFloor=floorRadius(), rHor=horizonRadius();
+  const hasHorizon = rHor>0 && rHor>=b.R-1;
+
+  if(state.active){
+    const t = now - state.t0;
+    const rTop = topRadius();
+    if(state.view==='our'){
+      // asymptotic approach to the floor (horizon or surface)
+      const target = rFloor;
+      state.fallerR = target + (rTop-target)*Math.exp(-t/TAU);
+      const d = b.M ? dilation(b.M, Math.max(state.fallerR, target)) : 1;
+      // proper clock advances at full rate; received clock at rate d (slows to 0)
+      state.properClock += dt*2.2;
+      state.receivedClock += dt*2.2*d;
+      // emit a received tick each integer of receivedClock
+      if(Math.floor(state.receivedClock) > state.lastTickRecv){
+        state.lastTickRecv = Math.floor(state.receivedClock);
+        state.ticks.push({ r:state.fallerR,
+          recvLabel:state.lastTickRecv.toString(),
+          propLabel:Math.floor(state.properClock).toString() });
+        if(state.ticks.length>30) state.ticks.shift();
+      }
+      if(d<0.02) state.frozen=true;
+    } else {
+      // faller's view: descend linearly through the floor/horizon
+      const span = rTop - rFloor;
+      state.fallerR = rTop - FALL_V*span*t;
+      state.properClock += dt*2.2;
+      // proper ticks at steady cadence
+      if(Math.floor(state.properClock) > state.lastTickProp){
+        state.lastTickProp = Math.floor(state.properClock);
+        state.ticks.push({ r:Math.max(state.fallerR, rFloor*0.2),
+          propLabel:state.lastTickProp.toString(),
+          recvLabel:'—' });
+        if(state.ticks.length>30) state.ticks.shift();
+      }
+      // once well past, reset for replay
+      if(state.fallerR < rFloor*0.2){
+        if(!hasHorizon){
+          state.fallerR = rFloor; // lands on surface
+        } else {
+          // gone into the future — stop
+          state.active=false;
+        }
+      }
+    }
+  }
+  draw(nowMs);
+  updateReadout();
+  requestAnimationFrame(step);
+}
+
+/* ============================================================
+   READOUT
+   ============================================================ */
+function updateReadout(){
+  const b=body();
+  const ro=document.getElementById('readout');
+  if(b.M===0){
+    ro.innerHTML = row('Local mass','0 (flat)')+
+      row('Temporal gradient','none')+
+      row('Clock rate','synced everywhere')+
+      bigRow('Local g','0.000 m/s²');
+    return;
+  }
+  const rs = rsOf(b.M);
+  const surfDil = dilation(b.M, Math.max(b.R, rs));
+  // per-metre fractional clock change at surface (stable, non-cancelling form)
+  // d(ln dT)/dr = GM / (r^2 c^2 (1 - 2GM/(r c^2)))
+  const rSurf = Math.max(b.R, rs*1.0001);
+  const u = 2*G*b.M/(rSurf*C2);
+  const perMetre = G*b.M/(rSurf*rSurf*C2*(1-u));
+  const gLive = perMetre*C2;
+
+  // faller's current radius readout
+  let fallerLine='';
+  if(state.active || state.ticks.length){
+    const r=Math.max(state.fallerR||rs, rs);
+    const d=dilation(b.M, r);
+    const z=redshiftZ(b.M, r);
+    fallerLine = row('Faller dT(r)', d.toFixed(d>0.99?6:4)) +
+                 row('Redshift z', fmtZ(z));
+  }
+
+  if(b.pub){ // Earth: show published canonical strings VERBATIM
+    ro.innerHTML =
+      row('Local mass','Earth') +
+      row('U = GM/Rc²', b.pub.U) +
+      row('Surface dT', b.pub.dil) +
+      row('Δrate / metre', b.pub.per) +
+      fallerLine +
+      bigRow('c² × Δrate = g', b.pub.g+' m/s²');
+  } else {
+    const rsKm = (rs/1000);
+    ro.innerHTML =
+      row('Local mass', b.name) +
+      row('r_s = 2GM/c²', rsKm>1? rsKm.toFixed(rsKm>100?0:2)+' km' : (rs).toFixed(3)+' m') +
+      row('Surface dT', surfDil>0.999? surfDil.toFixed(6) : surfDil.toFixed(4)) +
+      fallerLine +
+      bigRow('Local g', fmtG(gLive)+' m/s²');
+  }
+}
+function fmtG(g){
+  if(!isFinite(g)) return '∞';
+  if(g>=1e6) return g.toExponential(2);
+  if(g>=1000) return g.toFixed(0);
+  return g.toFixed(4);
+}
+function row(k,v){ return `<div class="kv"><span>${k}</span><span>${v}</span></div>`; }
+function bigRow(k,v){ return `<div class="kv big"><span>${k}</span><span>${v}</span></div>`; }
+
+/* ============================================================
+   UI WIRING
+   ============================================================ */
+function buildMassButtons(){
+  const host=document.getElementById('massList');
+  host.innerHTML='';
+  BODIES.forEach((b,i)=>{
+    const btn=document.createElement('button');
+    btn.textContent=b.name;
+    btn.className = (i===state.bodyIndex)?'on':'';
+    btn.onclick=()=>setBody(i);
+    host.appendChild(btn);
+  });
+}
+function setBody(i){
+  state.bodyIndex=i;
+  document.getElementById('massSlide').value=i;
+  document.getElementById('massVal').textContent=BODIES[i].name;
+  [...document.querySelectorAll('#massList button')].forEach((b,j)=>b.classList.toggle('on',j===i));
+  // reset faller start radius for new geometry
+  if(state.active){ state.t0=performance.now()/1000; state.fallerR=topRadius();
+    state.ticks=[]; state.lastTickProp=0; state.lastTickRecv=0; state.properClock=0; state.receivedClock=0; state.frozen=false; }
+  else state.fallerR=topRadius();
+}
+
+function setMode(anno){
+  state.anno=anno;
+  document.body.classList.toggle('anno',anno);
+  document.getElementById('mSimple').classList.toggle('on',!anno);
+  document.getElementById('mAnno').classList.toggle('on',anno);
+}
+function setView(v){
+  state.view=v;
+  document.getElementById('vOur').classList.toggle('on',v==='our');
+  document.getElementById('vFall').classList.toggle('on',v==='fall');
+  document.getElementById('viewExplain').textContent = v==='our'
+    ? 'Our view ≈ Schwarzschild coordinate time: t→∞ as r→r_s. We never see the crossing; the image freezes and z→∞.'
+    : "Faller's view = proper time τ, which stays finite. The clock crosses r_s smoothly in finite τ and keeps ticking.";
+  if(state.active){ state.t0=performance.now()/1000; state.fallerR=topRadius();
+    state.ticks=[]; state.lastTickProp=0; state.lastTickRecv=0; state.properClock=0; state.receivedClock=0; state.frozen=false; }
+}
+
+document.getElementById('mSimple').onclick=()=>setMode(false);
+document.getElementById('mAnno').onclick=()=>setMode(true);
+document.getElementById('vOur').onclick=()=>setView('our');
+document.getElementById('vFall').onclick=()=>setView('fall');
+document.getElementById('massSlide').oninput=(e)=>setBody(+e.target.value);
+document.getElementById('exSlide').oninput=(e)=>{ state.exaggeration=+e.target.value; document.getElementById('exVal').textContent='×'+e.target.value; };
+document.getElementById('dropBtn').onclick=(e)=>{
+  const on=!state.active;
+  if(on){ releaseClock(); e.target.classList.add('on'); e.target.textContent='● Falling…'; }
+  else { resetClock(); }
+};
+document.getElementById('resetBtn').onclick=resetClock;
+
+/* overlay + help */
+document.getElementById('overlayClose').onclick=()=>document.getElementById('overlay').classList.add('hidden');
+document.getElementById('helpChip').onclick=()=>document.getElementById('overlay').classList.remove('hidden');
+
+/* views switcher */
+const SLUGS = [
+  ['A. 1D Minkowski',[['tipping-cones','Tipping light-cones'],['clock-ladder','Clock ladder'],['proper-time-grid','Proper-time grid'],['embedding-flip','Embedding flip'],['geodesic-race','Geodesic race']]],
+  ['B. 2D fields',[['time-well','Time well'],['clockrate-heatmap','Clock-rate heatmap'],['lightcone-field-2d','Light-cone field 2D'],['clock-vector-field','Clock vector field'],['isochron-shells','Isochron shells']]],
+  ['C. Causal field',[['causal-ripples','Causal ripples'],['refraction-medium','Refraction medium'],['processing-lattice','Processing lattice'],['causal-graph','Causal graph']]],
+  ['D. Measurement',[['redshift-spectrum','Redshift spectrum'],['doppler-radar','Doppler radar'],['clock-dial-field','Clock-dial field']]],
+  ['E. Narrative',[['escalator-to-the-future','Escalator to the future'],['river-model','River model'],['two-photon-elevator','Two-beam elevator']]],
+];
+function buildViews(){
+  const m=document.getElementById('viewsMenu');
+  let html='<a href="index.html">▦ Gallery (all concepts)</a>';
+  for(const [fam,items] of SLUGS){
+    html+=`<div class="fam">${fam}</div>`;
+    for(const [slug,name] of items){
+      const here = slug==='escalator-to-the-future' ? ' class="here"' : '';
+      html+=`<a href="poc.${slug}.html"${here}>${name}</a>`;
+    }
+  }
+  m.innerHTML=html;
+}
+document.getElementById('viewsBtn').onclick=()=>document.getElementById('viewsMenu').classList.toggle('open');
+document.addEventListener('click',(e)=>{
+  if(!document.getElementById('views').contains(e.target)) document.getElementById('viewsMenu').classList.remove('open');
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init(){
+  resize();
+  buildMassButtons();
+  buildViews();
+  setBody(state.bodyIndex);
+  setMode(false);
+  setView('our');
+  document.getElementById('exVal').textContent='×'+state.exaggeration;
+  document.getElementById('massVal').textContent=body().name;
+  state.fallerR=topRadius();
+  requestAnimationFrame(step);
+}
+init();
+</script>
+</body>
+</html>

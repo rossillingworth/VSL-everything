@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newton's Arrows = Time's Slope — Timespace POC</title>
+<style>
+  :root{
+    --paper:#0f141c;          /* schematic dark */
+    --paper2:#0a0e15;
+    --grid:#18222f;
+    --ink:#d7e2ee;
+    --dim:#7b8aa0;
+    --steel:#5b9bd5;          /* Newton */
+    --steel-d:#2f5a83;
+    --amber:#ffb347;          /* Timespace */
+    --amber-d:#a06a17;
+    --line:#1d2836;
+    --panel:#0c1119ee;
+    --good:#5fd6a0;
+    --mass:#c0c8d4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--paper);color:var(--ink);
+    font:14px/1.45 ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial;overflow:hidden;
+  }
+  .stage{position:fixed;inset:0;display:flex;flex-direction:column}
+  header.bar{
+    display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);
+    background:#0a0e15cc;z-index:6;
+  }
+  header.bar h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.3px;display:flex;align-items:center;gap:9px;white-space:nowrap}
+  .glyphmark{font-family:ui-monospace,monospace;color:var(--amber)}
+  .glyphmark .a{color:var(--steel)}
+  .sub{color:var(--dim);font-size:12px;font-weight:400}
+  .spacer{flex:1}
+  .helpBtn,.modeToggle button,.views>button{font:600 12px/1 inherit;cursor:pointer}
+  .helpBtn{background:#111825;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:6px 11px}
+  .modeToggle{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .modeToggle button{background:transparent;color:var(--dim);border:0;padding:6px 13px;letter-spacing:.4px}
+  .modeToggle button.on{background:var(--ink);color:#0a0e15}
+  .views{position:relative}
+  .views>button{background:#111825;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 12px}
+  .views .menu{position:absolute;right:0;top:calc(100% + 6px);width:290px;max-height:70vh;overflow:auto;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 18px 50px #000a;display:none;z-index:30}
+  .views.open .menu{display:block}
+  .views .menu h4{margin:8px 8px 4px;font-size:10.5px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase}
+  .views .menu a{display:block;padding:6px 9px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:12.5px}
+  .views .menu a:hover{background:#16202c}
+  .views .menu a.cur{color:var(--amber);background:#241a07}
+  .views .menu a small{color:var(--dim);display:block;font-size:10.5px}
+
+  .body{flex:1;display:flex;min-height:0}
+  .canvasWrap{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+
+  /* the big interpretation toggle, centre-top */
+  .bigToggle{
+    position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:0;
+    border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#0a0e15cc;z-index:7;
+    box-shadow:0 8px 26px #0008;
+  }
+  .bigToggle button{
+    background:transparent;border:0;color:var(--dim);padding:11px 20px;cursor:pointer;
+    font:700 13px/1.1 inherit;letter-spacing:.5px;display:flex;flex-direction:column;align-items:center;gap:3px;
+    border-right:1px solid var(--line);
+  }
+  .bigToggle button:last-child{border-right:0}
+  .bigToggle button small{font-weight:400;font-size:10px;letter-spacing:.2px;opacity:.8}
+  .bigToggle button.on[data-v=newton]{background:var(--steel);color:#06151f}
+  .bigToggle button.on[data-v=time]{background:var(--amber);color:#1c1304}
+  .bigToggle button.on[data-v=both]{background:linear-gradient(90deg,var(--steel),var(--amber));color:#08121c}
+
+  .hud{position:absolute;left:14px;bottom:54px;display:flex;flex-direction:column;gap:8px;max-width:360px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+  .gread .lbl{color:var(--dim);font-size:10.5px;letter-spacing:.5px;text-transform:uppercase}
+  .compare{display:flex;gap:0;margin-top:4px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .compare>div{flex:1;padding:7px 10px}
+  .compare .nw{background:#0e1c2a;border-right:1px solid var(--line)}
+  .compare .tw{background:#231a08}
+  .compare .who{font-size:9.5px;letter-spacing:.4px;text-transform:uppercase}
+  .compare .nw .who{color:var(--steel)} .compare .tw .who{color:var(--amber)}
+  .compare .val{font-size:17px;font-weight:700;margin-top:2px}
+  .compare .nw .val{color:var(--steel)} .compare .tw .val{color:var(--amber)}
+  .compare .frm{font-size:10px;color:var(--dim);margin-top:3px;font-family:ui-monospace,monospace}
+  .verdict{font-size:11.5px;color:var(--good);margin-top:6px;text-align:center}
+  .anno{display:none;margin-top:7px;border-top:1px dashed var(--line);padding-top:7px;font-size:11px;color:var(--dim)}
+  body.annotated .anno{display:block}
+  .anno .disc{color:var(--good);font-style:italic;display:block;margin-top:5px;font-size:10.6px;line-height:1.35}
+
+  .panel{width:288px;border-left:1px solid var(--line);background:#0a0e15;overflow:auto;padding:14px;
+    display:flex;flex-direction:column;gap:16px;z-index:5}
+  .grp h3{margin:0 0 9px;font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:var(--dim)}
+  .masschips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .masschips button{background:#10161f;border:1px solid var(--line);color:var(--ink);border-radius:7px;
+    padding:8px 6px;cursor:pointer;font:600 11.5px/1 inherit;text-align:left}
+  .masschips button .nt{display:block;color:var(--dim);font-weight:400;font-size:9.5px;margin-top:3px}
+  .masschips button.on{border-color:var(--mass);background:#1a212c;color:#fff}
+  input[type=range]{width:100%;accent-color:var(--amber);margin:6px 0 2px}
+  .rowlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+  .rowlbl b{color:var(--ink);font-weight:600}
+  .toggle{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:13px}
+  .toggle input{width:16px;height:16px;accent-color:var(--amber)}
+  .btn{background:#111825;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:8px 10px;
+    cursor:pointer;font:600 12px/1 inherit;width:100%}
+  .btn:hover{border-color:var(--amber-d)}
+  .hint{font-size:11px;color:var(--dim);line-height:1.4}
+  .note{font-size:11px;color:var(--dim);border-left:2px solid var(--steel-d);padding-left:8px}
+  .annoOnly{display:none}
+  body.annotated .annoOnly{display:block}
+
+  .tip{position:absolute;pointer-events:none;background:#070b11f2;border:1px solid var(--steel-d);border-radius:8px;
+    padding:8px 10px;font-size:11.5px;min-width:160px;display:none;z-index:8;box-shadow:0 10px 30px #000a}
+  .tip .t{color:var(--ink);font-weight:600;margin-bottom:3px}
+  .tip .nw{color:var(--steel)} .tip .tw{color:var(--amber)} .tip span{color:var(--dim)} .tip b{color:var(--ink)}
+
+  .overlay{position:fixed;inset:0;background:#05080cdd;backdrop-filter:blur(4px);z-index:40;display:flex;
+    align-items:center;justify-content:center;padding:24px}
+  .overlay.hide{display:none}
+  .card{max-width:560px;background:linear-gradient(180deg,#121a24,#0b1018);border:1px solid var(--steel-d);
+    border-radius:16px;padding:26px 28px;box-shadow:0 30px 80px #000}
+  .card h2{margin:0 0 6px;font-size:20px}
+  .card h2 .s{color:var(--steel)} .card h2 .t{color:var(--amber)}
+  .card p{color:#c8d4e2;font-size:14px;line-height:1.55}
+  .card .ana{background:#10202d;border:1px solid var(--steel-d);border-radius:10px;padding:13px 15px;margin:14px 0;font-size:13.5px}
+  .card .ana b{color:var(--amber)}
+  .card button{background:var(--amber);color:#1c1304;border:0;border-radius:9px;padding:11px 18px;font:700 13px/1 inherit;cursor:pointer;margin-top:6px}
+  .footer{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;z-index:6;pointer-events:none}
+  .badge{background:#070b11cc;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;padding:4px 14px;font-size:11px;color:var(--dim)}
+  .badge b{color:var(--amber)}
+  @media(max-width:820px){.panel{width:220px}.hud{max-width:54vw}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="bar">
+    <h1><span class="glyphmark"><span class="a">→</span>≡</span> Newton's Arrows = Time's Slope
+      <span class="sub">force = temporal gradient</span></h1>
+    <div class="spacer"></div>
+    <button class="helpBtn" id="helpBtn">What am I looking at?</button>
+    <div class="modeToggle" id="modeToggle">
+      <button data-mode="simple" class="on">SIMPLE</button>
+      <button data-mode="annotated">ANNOTATED</button>
+    </div>
+    <div class="views" id="views"><button>views ▾</button><div class="menu" id="viewsMenu"></div></div>
+  </header>
+
+  <div class="body">
+    <div class="canvasWrap" id="canvasWrap">
+      <canvas id="cv"></canvas>
+
+      <div class="bigToggle" id="bigToggle">
+        <button data-v="newton" class="on">NEWTON<small>force arrows · GM/r²</small></button>
+        <button data-v="time">TIMESPACE<small>clock-rate slope · −c²∇dT</small></button>
+        <button data-v="both">OVERLAY BOTH<small>prove identical</small></button>
+      </div>
+
+      <div class="hud">
+        <div class="chip gread">
+          <div class="lbl">Same arrow, two names — at the surface</div>
+          <div class="compare">
+            <div class="nw"><div class="who">Newton</div><div class="val" id="vN">9.82</div>
+              <div class="frm">GM/r²</div></div>
+            <div class="tw"><div class="who">Timespace</div><div class="val" id="vT">9.82</div>
+              <div class="frm">c²·d(dT)/dr</div></div>
+          </div>
+          <div class="verdict" id="verdict">identical to 4 significant figures ✓</div>
+          <div class="anno" id="gAnno"></div>
+        </div>
+      </div>
+
+      <div class="tip" id="tip"></div>
+    </div>
+
+    <aside class="panel">
+      <div class="grp">
+        <h3>Central mass</h3>
+        <div class="masschips" id="massChips"></div>
+      </div>
+      <div class="grp">
+        <h3>Exaggeration</h3>
+        <div class="rowlbl"><span>true → cartoon arrows</span><b id="exagVal">×1</b></div>
+        <input type="range" id="exag" min="0" max="1000" value="430">
+        <div class="hint">Scales only how long the arrows are drawn. The numbers in the read-out stay true.</div>
+      </div>
+      <div class="grp">
+        <h3>Test objects</h3>
+        <label class="toggle"><input type="checkbox" id="dropOn" checked>
+          <span>Drop on click — particle flows down the field</span></label>
+        <div style="display:flex;gap:6px;margin-top:9px">
+          <button class="btn" id="dropOne">Release one</button>
+          <button class="btn" id="clearP">Clear</button>
+        </div>
+        <div class="hint" style="margin-top:8px">Released objects follow the arrows. They don't care which
+          name you picked — the motion is identical.</div>
+      </div>
+      <div class="grp">
+        <h3>The point</h3>
+        <div class="note" id="explain"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="footer"><span class="badge">POC · <b>Newton's Arrows = Time's Slope</b> · local demo, no server</span></div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h2>Two pictures, <span class="s">one</span> set of <span class="t">arrows</span></h2>
+    <p>Flip the big switch at the top. <b style="color:var(--steel)">NEWTON</b> draws his famous inward force
+       arrows — strength <span style="font-family:monospace">GM/r²</span>. <b style="color:var(--amber)">
+       TIMESPACE</b> draws arrows pointing down the <b>slope of the clock rate</b> — how fast time's tick
+       changes from spot to spot.</p>
+    <div class="ana">
+      <b>They are the exact same arrows.</b> Switch to <b>OVERLAY BOTH</b> and watch the steel-blue and
+      amber arrows land precisely on top of each other. One calls it a force. The other calls it the
+      gradient of time. Nothing is pushing — things just roll down time's hill.
+    </div>
+    <p>Release a particle: it flows along the arrows either way. Force was never needed to explain the fall —
+       it was the temporal slope all along.</p>
+    <button id="overlayClose">Show me the arrows</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ----------------------------------------------------------------------------
+   Timespace POC — Newton's Arrows = Time's Slope (clock-vector-field)
+   Both vector fields are computed live from real physics and overlaid to prove
+   they are the same field. Exaggeration scales the drawn length only.
+---------------------------------------------------------------------------- */
+
+/* canonical constants (§4) */
+const C=299792458, C2=8.98755e16, G=6.6743e-11, MSUN=1.989e30;
+
+const SCEN=[
+  {name:"Flat",        M:0,          R:1,        note:"no mass — no field"},
+  {name:"Earth",       M:5.97219e24, R:6371000,  note:"R 6 371 km · g ≈ 9.82"},
+  {name:"Sun",         M:MSUN,       R:6.9634e8, note:"R 696 340 km · g ≈ 274"},
+  {name:"White dwarf", M:1.0*MSUN,   R:6.0e6,    note:"~1 M☉ in 6 000 km"},
+  {name:"Neutron star",M:1.4*MSUN,   R:1.2e4,    note:"~1.4 M☉ in 12 km"},
+  {name:"Black hole",  M:5.0*MSUN,   R:null,     note:"horizon r_s = 2GM/c²"},
+];
+const scenR=s=> s.R!==null? s.R : 2*G*s.M/C2;
+
+const U   =(M,r)=> M===0?0:G*M/(r*C2);
+const dt2 =(M,r)=>{const x=1-2*U(M,r);return x>0?x:0;};
+const dil =(M,r)=>Math.sqrt(dt2(M,r));
+// Newtonian acceleration  a_N = GM/r²
+const aNewton =(M,r)=> M===0?0:G*M/(r*r);
+// Timespace acceleration  c²·d(dT)/dr = (GM/r²)/dT²   (the relativistic g)
+const aTime   =(M,r)=>{ if(M===0)return 0; const d2=dt2(M,r); return d2>0? G*M/(r*r*d2):Infinity; };
+
+function fmtDil(d){ if(d===0)return"0 (frozen)"; if(d>0.9999)return d.toFixed(13); if(d>0.99)return d.toFixed(7); return d.toFixed(5); }
+function fmtA(a){ if(!isFinite(a))return"→ ∞"; if(a>=1000)return a.toPrecision(5); return a.toFixed(4); }
+function sci(x,p){ return x===0?"0":x.toExponential(p||4); }
+function fmtR(r){ if(r>1e8)return(r/1e9).toFixed(3)+" Gm"; if(r>1e5)return(r/1e3).toFixed(0)+" km"; if(r>1e3)return(r/1e3).toFixed(2)+" km"; return r.toFixed(0)+" m"; }
+
+/* state */
+const state={ massIdx:1, exagT:430, mode:"simple", view:"newton", dropOn:true, particles:[] };
+const exag=()=> Math.pow(10,(state.exagT/1000)*8);
+
+/* canvas */
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d"), wrap=document.getElementById("canvasWrap");
+let W=0,H=0,DPR=1,cx=0,cy=0,Rpx=24;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=wrap.clientWidth;H=wrap.clientHeight;
+  cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+  cx=W*0.5;cy=H*0.5;Rpx=Math.max(18,Math.min(W,H)*0.05);
+}
+window.addEventListener("resize",resize);
+const rOfPx=d=> d*scenR(SCEN[state.massIdx])/Rpx;
+
+/* particle dynamics in screen units (real 1/r² shape + GR plunge term) */
+const VPX=150;
+function gravParams(){
+  const s=SCEN[state.massIdx]; if(s.M===0)return{mu:0,rsPx:0};
+  return {mu:VPX*VPX*Rpx, rsPx:Rpx*(2*G*s.M/C2)/scenR(s)};
+}
+
+/* ===== render ===== */
+function draw(){
+  const s=SCEN[state.massIdx];
+  ctx.clearRect(0,0,W,H);
+  // blueprint background + grid
+  ctx.fillStyle="#0f141c"; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="#18222f"; ctx.lineWidth=1;
+  const g=44;
+  ctx.beginPath();
+  for(let x=(cx%g);x<W;x+=g){ctx.moveTo(x,0);ctx.lineTo(x,H);}
+  for(let y=(cy%g);y<H;y+=g){ctx.moveTo(0,y);ctx.lineTo(W,y);}
+  ctx.stroke();
+
+  drawField();
+  drawMass();
+  stepDrawParticles();
+}
+
+function drawMass(){
+  const s=SCEN[state.massIdx];
+  if(s.M===0){
+    ctx.strokeStyle="#3a475a";ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.arc(cx,cy,6,0,7);ctx.stroke();
+    ctx.fillStyle="#5a6a82";ctx.font="11px ui-sans-serif";ctx.textAlign="center";
+    ctx.fillText("no mass",cx,cy+22);return;
+  }
+  const isBH=s.name==="Black hole";
+  const gr=ctx.createRadialGradient(cx-Rpx*0.3,cy-Rpx*0.3,1,cx,cy,Rpx*1.4);
+  if(isBH){gr.addColorStop(0,"#000");gr.addColorStop(1,"#10141c");}
+  else{gr.addColorStop(0,"#eef2f7");gr.addColorStop(.6,"#c0c8d4");gr.addColorStop(1,"#5a6672");}
+  ctx.save();ctx.shadowColor=isBH?"#3b4a66":"#c0c8d4";ctx.shadowBlur=16;
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(cx,cy,Rpx,0,7);ctx.fill();ctx.restore();
+  ctx.strokeStyle=isBH?"#5b9bd5":"#8995a8";ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,cy,Rpx*(isBH?1.05:1),0,7);ctx.stroke();
+}
+
+function drawField(){
+  const s=SCEN[state.massIdx];
+  if(s.M===0)return;
+  const step=Math.max(46,Math.min(W,H)/15);
+  const E=exag();
+  // normalise arrow length to the strongest on-screen sample
+  let maxA=0;
+  const pts=[];
+  for(let x=step*0.5;x<W;x+=step)for(let y=step*0.5;y<H;y+=step){
+    const dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy);
+    if(d<Rpx*1.3)continue;
+    const r=rOfPx(d);
+    pts.push({x,y,dx,dy,d,r,aN:aNewton(s.M,r),aT:aTime(s.M,r)});
+    if(isFinite(aTime(s.M,r))) maxA=Math.max(maxA,aTime(s.M,r));
+  }
+  if(maxA===0)maxA=1;
+  const cell=step*0.46;
+  // length: log-ish so far arrows still visible; scaled by exaggeration knob
+  const lenOf=a=>{
+    if(!isFinite(a))a=maxA*4;
+    const f=Math.min(1, Math.pow(a/maxA,0.5) * (E/1e4) );
+    return cell*(0.18+1.05*f);
+  };
+
+  for(const p of pts){
+    const ang=Math.atan2(-p.dy,-p.dx); // inward
+    if(state.view==="newton"||state.view==="both")
+      arrow(p.x,p.y,ang,lenOf(p.aN),"#5b9bd5", state.view==="both"?0.95:1, 0);
+    if(state.view==="time"||state.view==="both")
+      arrow(p.x,p.y,ang,lenOf(p.aT),"#ffb347", state.view==="both"?0.9:1, state.view==="both"?2.2:0);
+  }
+
+  if(state.view==="both"){
+    ctx.fillStyle="#5fd6a0";ctx.font="600 12px ui-sans-serif";ctx.textAlign="center";
+    ctx.fillText("overlay: amber sits exactly on steel-blue — same field", cx, H-34);
+  }
+}
+
+/* arrow glyph; perpOff nudges the overlay copy so both stay visible when identical */
+function arrow(x,y,ang,len,color,alpha,perpOff){
+  const px=Math.cos(ang+Math.PI/2)*(perpOff||0), py=Math.sin(ang+Math.PI/2)*(perpOff||0);
+  const x0=x+px,y0=y+py;
+  const ex=x0+Math.cos(ang)*len, ey=y0+Math.sin(ang)*len;
+  ctx.globalAlpha=alpha;
+  ctx.strokeStyle=color;ctx.lineWidth=1.7;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(ex,ey);ctx.stroke();
+  const ah=Math.min(7,len*0.34);
+  ctx.fillStyle=color;
+  ctx.beginPath();ctx.moveTo(ex,ey);
+  ctx.lineTo(ex-Math.cos(ang-0.42)*ah, ey-Math.sin(ang-0.42)*ah);
+  ctx.lineTo(ex-Math.cos(ang+0.42)*ah, ey-Math.sin(ang+0.42)*ah);
+  ctx.closePath();ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+/* ===== particles ===== */
+function release(px,py){
+  const dx=px-cx,dy=py-cy,d=Math.hypot(dx,dy)||1;
+  const {mu}=gravParams();
+  const vc=mu?Math.sqrt(mu/d):0, t=vc*0.5;
+  state.particles.push({x:px,y:py,vx:-dy/d*t,vy:dx/d*t,trail:[],dead:false});
+  if(state.particles.length>40)state.particles.shift();
+}
+let lastT=performance.now();
+function stepDrawParticles(){
+  const now=performance.now();let dt=(now-lastT)/1000;lastT=now;if(dt>0.05)dt=0.05;
+  const {mu,rsPx}=gravParams();
+  for(const p of state.particles){
+    if(p.dead)continue;
+    if(mu>0){const N=4,h=dt/N;
+      for(let i=0;i<N;i++){
+        const dx=cx-p.x,dy=cy-p.y,d=Math.hypot(dx,dy);
+        if(d<Rpx*0.9){p.dead=true;break;}
+        const a=mu/(d*d)*(1+3*rsPx/d);
+        p.vx+=dx/d*a*h;p.vy+=dy/d*a*h;p.x+=p.vx*h;p.y+=p.vy*h;
+      }
+    }
+    p.trail.push(p.x,p.y);if(p.trail.length>220)p.trail.splice(0,p.trail.length-220);
+  }
+  state.particles=state.particles.filter(p=>!(p.dead&&p.trail.length===0));
+  const col = state.view==="newton"?"#9cc4e6": state.view==="time"?"#ffd089":"#bfe0c6";
+  for(const p of state.particles){
+    if(p.trail.length>=4){
+      ctx.beginPath();ctx.moveTo(p.trail[0],p.trail[1]);
+      for(let i=2;i<p.trail.length;i+=2)ctx.lineTo(p.trail[i],p.trail[i+1]);
+      ctx.strokeStyle="rgba(255,179,71,0.4)";ctx.lineWidth=1.6;ctx.stroke();
+    }
+    if(!p.dead){ctx.save();ctx.shadowColor=col;ctx.shadowBlur=10;ctx.fillStyle=col;
+      ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();ctx.restore();}
+  }
+}
+
+/* ===== hover ===== */
+const tipEl=document.getElementById("tip");
+wrap.addEventListener("mousemove",e=>{
+  const rct=cv.getBoundingClientRect();const mx=e.clientX-rct.left,my=e.clientY-rct.top;
+  const s=SCEN[state.massIdx];const dx=mx-cx,dy=my-cy,d=Math.hypot(dx,dy);
+  if(s.M===0||d<Rpx*1.3){tipEl.style.display="none";return;}
+  const r=rOfPx(d),aN=aNewton(s.M,r),aT=aTime(s.M,r);
+  tipEl.style.display="block";
+  tipEl.style.left=Math.min(W-180,mx+16)+"px";tipEl.style.top=Math.min(H-130,my+14)+"px";
+  tipEl.innerHTML=`<div class="t">at this grid point</div>`+
+    `<div><span>radius r</span> <b>${fmtR(r)}</b></div>`+
+    `<div class="nw"><span style="color:#3f6e96">Newton GM/r²</span> <b style="color:#5b9bd5">${fmtA(aN)}</b></div>`+
+    `<div class="tw"><span style="color:#9a7330">Timespace c²∇dT</span> <b style="color:#ffb347">${fmtA(aT)}</b></div>`+
+    `<div><span>ratio</span> <b>${isFinite(aT)&&aN>0?(aT/aN).toFixed(9):"—"}</b></div>`;
+});
+wrap.addEventListener("mouseleave",()=>tipEl.style.display="none");
+wrap.addEventListener("click",e=>{if(!state.dropOn)return;const rct=cv.getBoundingClientRect();release(e.clientX-rct.left,e.clientY-rct.top);});
+
+/* ===== readouts / UI ===== */
+function updateReadout(){
+  const s=SCEN[state.massIdx],R=scenR(s);
+  const aN=aNewton(s.M,R), aT=aTime(s.M,R);
+  document.getElementById("vN").textContent = s.M===0?"0":fmtA(aN);
+  document.getElementById("vT").textContent = s.M===0?"0":fmtA(aT);
+  const verdict=document.getElementById("verdict");
+  if(s.M===0){ verdict.textContent="no mass → both fields are zero"; verdict.style.color="var(--dim)"; }
+  else{
+    const rel = isFinite(aT)? Math.abs(aT-aN)/aN : Infinity;
+    if(rel<5e-7){ verdict.textContent="identical to 4 significant figures ✓"; verdict.style.color="var(--good)"; }
+    else if(isFinite(rel)){ verdict.textContent=`differ by ${(rel*100).toPrecision(2)}% — the GR correction (÷dT²)`; verdict.style.color="var(--amber)"; }
+    else { verdict.textContent="Timespace → ∞ at the horizon (Newton can't see it)"; verdict.style.color="var(--amber)"; }
+  }
+
+  document.getElementById("exagVal").textContent="×"+(exag()>=1000?exag().toExponential(1).replace("e+","e"):Math.round(exag()));
+
+  const anno=document.getElementById("gAnno");
+  if(s.M===0){
+    anno.innerHTML=`<b>Flat control.</b> No mass, no slope, no arrows.<span class="disc">GR's measurable predictions are unchanged; this re-interprets what the same maths means.</span>`;
+  }else{
+    anno.innerHTML=
+      `Newton: a = GM/r² = ${sci(aN,5)} m/s²<br>`+
+      `Timespace: c²·d(dT)/dr = GM/(r²·dT²) = ${isFinite(aT)?sci(aT,5):"∞"} m/s²<br>`+
+      `dT = √(1−2GM/rc²) = ${fmtDil(dil(s.M,R))} &nbsp;(so dT²≈1 in weak field → equal)<br>`+
+      `<span style="color:var(--dim)">published Earth seed: c²×1.0926e-16 = 9.8198 m/s²</span>`+
+      `<span class="disc">GR's measurable predictions are unchanged; this re-interprets what the same maths means.</span>`;
+  }
+
+  const ex=document.getElementById("explain");
+  ex.innerHTML = state.mode==="simple"
+    ? `These are the same arrows twice. One label says "force," the other says "the slope of time." Drop
+       something — it falls the same either way.`
+    : `−∇(clock-rate)·c² equals GM/r² exactly when dT≈1 (weak field). The only divergence is the factor
+       1/dT², i.e. the genuine GR correction — which the temporal reading predicts for free. The vector
+       field is the geodesic acceleration; no separate "force" is invoked.`;
+}
+
+/* mass chips */
+const chipsEl=document.getElementById("massChips");
+SCEN.forEach((s,i)=>{const b=document.createElement("button");
+  b.innerHTML=`${s.name}<span class="nt">${s.note}</span>`;
+  b.onclick=()=>{state.massIdx=i;state.particles=[];syncChips();updateReadout();};chipsEl.appendChild(b);});
+function syncChips(){[...chipsEl.children].forEach((c,i)=>c.classList.toggle("on",i===state.massIdx));}
+
+document.getElementById("exag").addEventListener("input",e=>{state.exagT=+e.target.value;updateReadout();});
+document.getElementById("dropOn").addEventListener("change",e=>state.dropOn=e.target.checked);
+document.getElementById("dropOne").onclick=()=>release(cx+Rpx*3.6,cy);
+document.getElementById("clearP").onclick=()=>state.particles=[];
+
+/* big interpretation toggle */
+document.getElementById("bigToggle").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  state.view=b.dataset.v;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle("on",x===b));
+});
+
+/* mode toggle */
+document.getElementById("modeToggle").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  state.mode=b.dataset.mode;[...e.currentTarget.children].forEach(x=>x.classList.toggle("on",x===b));
+  document.body.classList.toggle("annotated",state.mode==="annotated");updateReadout();
+});
+
+/* overlay */
+const overlay=document.getElementById("overlay");
+document.getElementById("overlayClose").onclick=()=>overlay.classList.add("hide");
+document.getElementById("helpBtn").onclick=()=>overlay.classList.remove("hide");
+
+/* views switcher */
+const CATALOG=[
+  ["A · 1D Minkowski",[["tipping-cones","light cones tilt toward the mass"],["clock-ladder","stacked clocks drift out of sync"],["proper-time-grid","time gridlines bunch up"],["embedding-flip","curved space ↔ curved time"],["geodesic-race","falling = maximum proper time"]]],
+  ["B · 2D fields & landscapes",[["time-well","rubber sheet = clock rate, not space"],["clockrate-heatmap","colour = local clock rate"],["lightcone-field-2d","field of tipping cones (2D)"],["clock-vector-field","Newton arrows = time's slope"],["isochron-shells","nested equal-clock-rate shells"]]],
+  ["C · causal field / quanta",[["causal-ripples","causal wavefronts slow & bunch"],["refraction-medium","timespace as a lens, n(r)"],["processing-lattice","cells process causal updates"],["causal-graph","events & causal links as a network"]]],
+  ["D · what an instrument sees",[["redshift-spectrum","light reddens climbing out"],["doppler-radar","two-point radar echo timing"],["clock-dial-field","field of desyncing clock faces"]]],
+  ["E · narrative & equivalence",[["escalator-to-the-future","black hole as time escalator"],["river-model","a flowing river of time"],["two-photon-elevator","rocket vs gravity, two photons"]]],
+];
+const CURRENT="clock-vector-field";
+const menu=document.getElementById("viewsMenu");
+CATALOG.forEach(([fam,items])=>{
+  const h=document.createElement("h4");h.textContent=fam;menu.appendChild(h);
+  items.forEach(([slug,desc])=>{const a=document.createElement("a");a.href="poc."+slug+".html";
+    a.className=slug===CURRENT?"cur":"";a.innerHTML=(slug===CURRENT?"● ":"")+slug.replace(/-/g," ")+`<small>${desc}</small>`;menu.appendChild(a);});
+});
+const views=document.getElementById("views");
+views.querySelector("button").onclick=()=>views.classList.toggle("open");
+document.addEventListener("click",e=>{if(!views.contains(e.target))views.classList.remove("open");});
+
+/* boot */
+function loop(){draw();requestAnimationFrame(loop);}
+resize();syncChips();updateReadout();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

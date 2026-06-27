@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timespace · Field of Clock Faces</title>
+<style>
+  :root{
+    --parch:#efe2c6; --parch2:#e6d4ad; --parch3:#d8c39a;
+    --brass:#b8893b; --brass-lt:#e3c074; --brass-dk:#7c5a22;
+    --ink:#3a2c14; --ink-soft:#6e5a36; --rim:#9c7a3a; --mass:#241a0c;
+    --master:#2f6d52; --lag:#a23b2a; --line:#cdb78a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);
+    font-family:"Georgia","Times New Roman",serif;
+    background:radial-gradient(circle at 50% 38%, #f5ecd6, #e3d2ab 70%, #d8c79e)}
+  #stage{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%}
+
+  /* ---- control dock (antique brass card) ---- */
+  .dock{position:fixed;left:20px;top:20px;width:300px;max-height:calc(100vh - 40px);overflow:auto;
+    background:linear-gradient(180deg,#fbf4e2,#efe1c2);border:1px solid var(--rim);
+    border-radius:10px;padding:16px 16px 12px;z-index:30;
+    box-shadow:0 14px 40px rgba(80,55,15,.30), inset 0 1px 0 #fff8e8}
+  .dock h1{font-size:18px;margin:0 0 2px;color:var(--brass-dk);letter-spacing:.3px;
+    font-variant:small-caps;font-weight:700}
+  .sub{font-size:12px;color:var(--ink-soft);margin:0 0 13px;line-height:1.5;font-style:italic}
+  .grp{margin:0 0 13px;padding-bottom:12px;border-bottom:1px solid #e3d4b0}
+  .grp:last-child{border-bottom:none;padding-bottom:2px}
+  .lbl{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-dk);
+    margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;font-family:"Segoe UI",sans-serif}
+  .lbl b{color:var(--lag);font-weight:700;text-transform:none;letter-spacing:0;font-size:13px;font-family:Georgia,serif}
+
+  .seg{display:flex;border:1px solid var(--rim);border-radius:7px;overflow:hidden;background:#f7eed6}
+  .seg button{flex:1;background:transparent;border:none;color:var(--ink-soft);padding:8px 4px;
+    font-size:12.5px;cursor:pointer;font-weight:700;font-family:Georgia,serif}
+  .seg button.on{background:var(--brass);color:#fff7e4}
+  .seg button:not(.on):hover{background:#eaddbc}
+
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .presets button{background:#f3e8cd;border:1px solid var(--rim);color:var(--ink-soft);
+    border-radius:7px;padding:7px 3px;font-size:11px;cursor:pointer;font-weight:700;font-family:Georgia,serif}
+  .presets button.on{background:var(--brass);color:#fff7e4;border-color:var(--brass-dk);
+    box-shadow:0 1px 5px rgba(120,90,34,.4)}
+  .presets button:hover:not(.on){background:#eaddbc}
+
+  .transport{display:flex;gap:7px}
+  .transport button{flex:1;background:#f3e8cd;border:1px solid var(--rim);border-radius:7px;
+    padding:9px 0;font-size:15px;cursor:pointer;color:var(--brass-dk)}
+  .transport button:hover{background:#eaddbc}
+  .transport button.play.on{background:var(--master);color:#fff;border-color:#1f4d39}
+
+  input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:3px;
+    background:linear-gradient(90deg,#d8c08a,var(--brass));outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fbe9b8,var(--brass));border:2px solid var(--brass-dk);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--brass);border:2px solid var(--brass-dk);cursor:pointer}
+
+  .hint{font-size:11px;color:var(--ink-soft);line-height:1.5;margin-top:7px}
+  .annoteonly{display:none}
+  body.anno .annoteonly{display:block}
+  body.anno .gtab.annoteonly{display:grid}
+
+  /* ---- g-readout ---- */
+  .greadout{position:fixed;right:20px;bottom:48px;width:286px;z-index:30;
+    background:linear-gradient(180deg,#fbf4e2,#eaddba);border:1px solid var(--rim);
+    border-left:4px solid var(--lag);border-radius:10px;padding:13px 16px;
+    box-shadow:0 12px 34px rgba(80,55,15,.3)}
+  .greadout h2{margin:0 0 3px;font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;
+    color:var(--lag);font-family:"Segoe UI",sans-serif}
+  .greadout .big{font-size:31px;font-weight:700;color:var(--ink);line-height:1.04;font-variant-numeric:tabular-nums}
+  .greadout .big small{font-size:14px;color:var(--ink-soft)}
+  .greadout .eq{font-size:11px;color:var(--ink-soft);margin:6px 0 9px;line-height:1.5;font-style:italic}
+  .gtab{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:11.5px;
+    font-variant-numeric:tabular-nums;font-family:"Segoe UI",sans-serif}
+  .gtab span:nth-child(odd){color:var(--ink-soft)}
+  .gtab span:nth-child(even){color:var(--ink);text-align:right;font-weight:600}
+  .disc{display:none}
+  body.anno .disc{display:flex}
+
+  /* ---- views switcher ---- */
+  .views{position:fixed;right:20px;top:20px;z-index:40}
+  .views>button{background:#fbf4e2;border:1px solid var(--rim);color:var(--brass-dk);
+    padding:9px 15px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:700;font-family:Georgia,serif;
+    box-shadow:0 6px 18px rgba(80,55,15,.25)}
+  .views>button:hover{background:#f1e4c4}
+  .vmenu{position:absolute;right:0;top:44px;width:236px;background:#fbf4e2;border:1px solid var(--rim);
+    border-radius:9px;padding:7px;display:none;box-shadow:0 16px 40px rgba(80,55,15,.35);max-height:72vh;overflow:auto}
+  .vmenu.open{display:block}
+  .vmenu .vh{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--brass);
+    padding:9px 9px 4px;font-family:"Segoe UI",sans-serif}
+  .vmenu button{display:block;width:100%;text-align:left;background:transparent;border:none;color:var(--ink);
+    padding:7px 9px;border-radius:6px;font-size:12.5px;cursor:pointer;font-family:Georgia,serif}
+  .vmenu button:hover{background:#eaddbc}
+
+  /* ---- overlay ---- */
+  .scrim{position:fixed;inset:0;background:rgba(58,44,20,.55);z-index:60;display:flex;align-items:center;
+    justify-content:center;backdrop-filter:blur(2px)}
+  .scrim.hide{display:none}
+  .card{max-width:560px;margin:20px;background:linear-gradient(180deg,#fdf8ea,#f1e6c9);
+    border:1px solid var(--rim);border-radius:14px;padding:28px 32px;
+    box-shadow:0 26px 70px rgba(40,28,8,.5)}
+  .card h2{margin:0 0 4px;color:var(--brass-dk);font-size:23px;font-variant:small-caps}
+  .card .tag{color:var(--brass);font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin:0 0 16px;font-family:"Segoe UI",sans-serif}
+  .card p{font-size:14.5px;line-height:1.64;color:var(--ink)}
+  .card .ana{background:rgba(184,137,59,.12);border-left:3px solid var(--brass);padding:13px 16px;border-radius:7px;margin:16px 0;font-size:14px}
+  .card .ana b{color:var(--brass-dk)}
+  .card button{margin-top:8px;background:var(--brass);color:#fff7e4;border:none;padding:11px 24px;
+    border-radius:9px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:Georgia,serif}
+  .card .mini{font-size:11px;color:var(--ink-soft);margin-top:14px;font-style:italic}
+
+  .badge{position:fixed;left:50%;bottom:9px;transform:translateX(-50%);z-index:25;font-size:10.5px;
+    color:var(--ink-soft);letter-spacing:.04em;background:rgba(251,244,226,.82);padding:4px 13px;
+    border-radius:20px;border:1px solid var(--rim);font-family:"Segoe UI",sans-serif;white-space:nowrap}
+  .badge b{color:var(--brass-dk)}
+
+  /* hover tooltip */
+  .tip{position:fixed;z-index:50;pointer-events:none;background:#241a0c;color:#f3e6c8;
+    border:1px solid var(--brass);border-radius:7px;padding:8px 11px;font-size:11.5px;
+    font-family:"Segoe UI",sans-serif;line-height:1.55;box-shadow:0 8px 22px rgba(0,0,0,.4);display:none;max-width:200px}
+  .tip b{color:var(--brass-lt)}
+  @media (max-width:760px){.dock{width:240px}.greadout{display:none}}
+</style>
+</head>
+<body class="simple">
+<div id="stage"><canvas id="cv"></canvas></div>
+
+<!-- views switcher -->
+<div class="views">
+  <button id="vbtn">views &#9662;</button>
+  <div class="vmenu" id="vmenu">
+    <div class="vh">Mode</div>
+    <button data-v="simple">Simple (plain words)</button>
+    <button data-v="anno">Annotated (physicist)</button>
+    <div class="vh">Mass scenario</div>
+    <button data-v="m:flat">Flat — clocks stay in step</button>
+    <button data-v="m:earth">Earth — the apple number</button>
+    <button data-v="m:sun">Sun</button>
+    <button data-v="m:wd">White dwarf</button>
+    <button data-v="m:ns">Neutron star — clocks crawl</button>
+    <button data-v="m:bh">Black hole — clocks freeze</button>
+    <div class="vh">Time &amp; scale</div>
+    <button data-v="play">Play the clocks</button>
+    <button data-v="pause">Pause</button>
+    <button data-v="sync">Reset &amp; re-sync</button>
+    <button data-v="true">True scale (&times;1)</button>
+    <button data-v="cartoon">Cartoon scale</button>
+    <button data-v="help">What am I looking at?</button>
+  </div>
+</div>
+
+<!-- control dock -->
+<div class="dock">
+  <h1>&#9719; Field of Clock Faces</h1>
+  <p class="sub">A clock-shop floor. Every dial was set true at the same instant. Press play, and the ones
+     beside the heavy thing fall behind &mdash; that lag <i>is</i> gravity.</p>
+
+  <div class="grp">
+    <div class="lbl">Reading mode</div>
+    <div class="seg" id="seg-mode">
+      <button data-m="simple" class="on">Simple</button>
+      <button data-m="anno">Annotated</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">The heavy thing <b id="massName">Earth</b></div>
+    <div class="presets" id="presets"></div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">Clockwork</div>
+    <div class="transport">
+      <button class="play on" id="btnPlay" title="play / pause">&#9658;</button>
+      <button id="btnSync" title="reset &amp; re-sync all dials">&#8635;</button>
+    </div>
+    <div class="hint" id="clockHint">Running. Master clock (green, top-right) keeps true far-away time.</div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">Exaggeration <b id="exagVal">&times;1</b></div>
+    <input type="range" id="exag" min="0" max="100" value="76">
+    <div class="hint" id="exagHint"></div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">What the dials say</div>
+    <div class="hint" id="physReadout"></div>
+  </div>
+</div>
+
+<!-- g readout -->
+<div class="greadout">
+  <h2>The falling-apple number</h2>
+  <div class="big"><span id="gBig">9.8198</span> <small>m/s&sup2;</small></div>
+  <div class="eq">local <b>g</b> = c&sup2; &times; (how fast a clock&rsquo;s rate changes per&nbsp;metre of height)</div>
+  <div class="gtab">
+    <span>at surface r</span><span id="rOut">6 371 km</span>
+    <span>clock rate dT(r)</span><span id="dtOut">0.99999999930387</span>
+  </div>
+  <div class="gtab annoteonly" style="margin-top:4px">
+    <span>U = GM/rc&sup2;</span><span id="uOut">6.9613e-10</span>
+    <span>rate change /m</span><span id="gradOut">1.0926e-16</span>
+    <span>lag after 1 day</span><span id="lagDayOut">9.4 &micro;s</span>
+  </div>
+  <div class="disc annoteonly" style="margin-top:10px;font-size:10px;color:var(--ink-soft);gap:6px;align-items:flex-start;border-top:1px solid #e0cfa6;padding-top:8px">
+    <span style="color:var(--lag)">&#9888;</span>
+    <span>GR&rsquo;s measurable predictions are unchanged; this re-interprets what the same maths <i>means</i>.</span>
+  </div>
+</div>
+
+<!-- overlay -->
+<div class="scrim" id="scrim">
+  <div class="card">
+    <div class="tag">What am I looking at?</div>
+    <h2>A floor full of clocks, slowly disagreeing</h2>
+    <p>Every dial here is a perfect clock, and they were all started at the <b>exact same moment</b>. The dark
+       weight in the middle is a heavy object &mdash; a planet, a star, a black hole.</p>
+    <p>Press play. The clocks far from the weight keep good time. The clocks <b>close</b> to it tick a hair
+       slower&hellip; and a hair slower&hellip; until their hands have visibly drifted behind. Nothing pushed them.
+       <b>Time itself simply runs slower down there.</b></p>
+    <div class="ana"><b>The analogy:</b> it&rsquo;s like a row of runners on a track where the inside lane is made
+       of treacle. No one trips, no one is shoved &mdash; but anyone near the middle <b>falls behind</b> just by
+       running normally. What we call &ldquo;the pull of gravity&rdquo; is things drifting toward where time is thick.</div>
+    <p style="font-size:12.5px;color:var(--ink-soft)">Earth&rsquo;s real lag is about sixty millionths of a second a day,
+       so turn up <b style="color:var(--brass-dk)">exaggeration</b> to see it &mdash; then drag it back to &times;1
+       to feel how astonishingly faint, yet utterly real, the effect is. Hover any dial for its true rate.</p>
+    <button id="closeHelp">Wind them up</button>
+    <div class="mini">POC &middot; Field of Clock Faces &middot; nothing leaves your machine.</div>
+  </div>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="badge">POC &middot; Field of Clock Faces &middot; <b>local demo, no server</b></div>
+
+<script>
+"use strict";
+//=================================================================
+//  CONSTANTS (verbatim, requirements §4 / _proof/_calcs)
+//=================================================================
+const C  = 299792458;
+const C2 = 89875517873681764;   // c^2
+const G  = 6.6743e-11;
+
+const PRESETS = [
+  {key:'flat', name:'Flat',         M:0,          R:1,        note:'No mass. Every dial keeps the same time forever — the control case.'},
+  {key:'earth',name:'Earth',        M:5.97219e24, R:6371000,
+     canon:{dT:'0.99999999930387', U:'6.9613e-10', grad:'1.0926e-16', g:'9.8198', lagDay:'60.1 &micro;s'},
+     note:'A surface clock loses ~60 &micro;s a day against a far-away one. Tiny — but it is exactly Earth&rsquo;s gravity.'},
+  {key:'sun',  name:'Sun',          M:1.989e30,   R:696340000, note:'Surface dilation 0.999998 — a clock on the Sun loses ~1 minute a year.'},
+  {key:'wd',   name:'White dwarf',  M:1.989e30,   R:6000000,   note:'Dilation 0.9997. Now a surface clock loses minutes a day — the lag is real machinery.'},
+  {key:'ns',   name:'Neutron star', M:2.7846e30,  R:12000,     note:'Dilation ~0.77: a surface clock runs at three-quarters speed. The desync is blatant even at &times;1.'},
+  {key:'bh',   name:'Black hole',   M:1.989e31,   R:null,      note:'At the horizon dilation &rarr; 0. The hands stop. From outside, an infalling clock takes forever to tick once — the one-way escalator to the future.'}
+];
+
+const rs  = M => 2*G*M/C2;
+const Usf = (M,r) => M>0 ? G*M/(r*C2) : 0;
+const dT  = (M,r) => { const u=Usf(M,r); return u>=0.5?0:Math.sqrt(1-2*u); };
+const gAt = (M,r) => { const u=Usf(M,r); const d=1-2*u; return d<=0?Infinity:G*M/(r*r*d); };
+
+//=================================================================
+//  STATE
+//=================================================================
+const S = {
+  presetIdx:1, exag:76, playing:true, anno:false,
+  massX:0.52, massY:0.46,            // mass position (fraction of canvas)
+  masterT:0,                          // far-field reference time (s)
+  dials:[],                           // {sx,sy,r,localT}
+  hover:-1
+};
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const tipEl=document.getElementById('tip');
+let W=0,H=0,DPR=1,lastTs=0;
+
+function exagFactor(){ return Math.pow(10,(S.exag/100)*9); } // 1 .. 1e9
+function preset(){ return PRESETS[S.presetIdx]; }
+function surfR(p){ return p.M>0 ? (p.R!=null?p.R:rs(p.M)) : 1; }
+
+function metresPerPx(){
+  const p=preset();
+  if(p.M===0) return 1;
+  const Rc=Math.max(surfR(p),rs(p.M));
+  return (3.4*Rc)/(Math.min(W,H)*0.42);
+}
+function rAtScreen(sx,sy){
+  const mpxX=S.massX*W, mpxY=S.massY*H;
+  const d=Math.hypot(sx-mpxX,sy-mpxY)*metresPerPx();
+  const p=preset();
+  const rmin=p.M>0?Math.max(surfR(p),rs(p.M)*1.0001):1;
+  return Math.max(d,rmin);
+}
+// effective (exaggerated) local rate used to drive the hands
+function effRate(r){
+  const p=preset();
+  if(p.M===0) return 1;
+  const f=dT(p.M,r);
+  const deficit=Math.min(1,(1-f)*exagFactor());
+  return Math.max(0,1-deficit);
+}
+
+//=================================================================
+//  DIAL GRID
+//=================================================================
+function buildDials(){
+  S.dials=[];
+  const spacing=Math.max(78, Math.min(W,H)/8.2);
+  const r0=spacing*0.46;
+  for(let sy=r0+50; sy<H-70; sy+=spacing){
+    for(let sx=r0+8; sx<W-8; sx+=spacing){
+      S.dials.push({sx,sy,localT:S.masterT});
+    }
+  }
+}
+function resyncDials(){ S.masterT=0; for(const d of S.dials) d.localT=0; }
+
+//=================================================================
+//  RESIZE
+//=================================================================
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=cv.clientWidth; H=cv.clientHeight;
+  cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+  buildDials();
+}
+window.addEventListener('resize',resize);
+
+//=================================================================
+//  MAIN LOOP
+//=================================================================
+const PERIOD=10;  // seconds for the long hand to sweep once
+function tick(ts){
+  const dt=lastTs? Math.min(0.05,(ts-lastTs)/1000):0; lastTs=ts;
+  if(S.playing){
+    S.masterT+=dt;
+    for(const d of S.dials){
+      const r=rAtScreen(d.sx,d.sy);
+      d.localT+=dt*effRate(r);
+    }
+  }
+  render();
+  requestAnimationFrame(tick);
+}
+
+function render(){
+  ctx.clearRect(0,0,W,H);
+  paintFloor();
+  const p=preset();
+  const mpxX=S.massX*W, mpxY=S.massY*H;
+  const dialR=Math.max(26,Math.min(W,H)/26);
+
+  // dials
+  S.dials.forEach((d,i)=>{
+    if(Math.hypot(d.sx-mpxX,d.sy-mpxY) < dialR*1.15) return; // hidden under the mass
+    drawDial(d, dialR, i===S.hover);
+  });
+
+  // the mass
+  drawMass(mpxX,mpxY,p,dialR);
+
+  // master reference clock (top-right corner, on the floor)
+  drawMaster(W-86,86,dialR*1.18);
+}
+
+function paintFloor(){
+  // warm radial "thicker time" shadow toward the mass
+  const mpxX=S.massX*W, mpxY=S.massY*H;
+  const g=ctx.createRadialGradient(mpxX,mpxY,8,mpxX,mpxY,Math.max(W,H)*0.5);
+  g.addColorStop(0,'rgba(60,40,14,.30)');
+  g.addColorStop(.25,'rgba(110,80,30,.12)');
+  g.addColorStop(1,'rgba(110,80,30,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+
+function drawDial(d,R,hot){
+  const p=preset();
+  const r=rAtScreen(d.sx,d.sy);
+  const f=p.M>0?dT(p.M,r):1;
+  const lag=S.masterT-d.localT;
+  const lagFrac=Math.min(1, lag/PERIOD);   // how far behind, 0..1 of a rev
+
+  ctx.save();
+  ctx.translate(d.sx,d.sy);
+
+  // brass rim + face
+  const tint=Math.min(.5, lagFrac*0.9);    // dials that lag look darker / "dragged"
+  ctx.beginPath(); ctx.arc(0,0,R,0,7);
+  const face=ctx.createRadialGradient(-R*0.3,-R*0.3,R*0.2,0,0,R);
+  face.addColorStop(0, shade('#fbf3df',-tint*0.5));
+  face.addColorStop(1, shade('#e7d3a6',-tint));
+  ctx.fillStyle=face; ctx.fill();
+  ctx.lineWidth=Math.max(2,R*0.10);
+  ctx.strokeStyle= hot? '#7c5a22' : shade('#b8893b',-tint*0.4); ctx.stroke();
+  ctx.lineWidth=1; ctx.strokeStyle='rgba(124,90,34,.5)';
+  ctx.beginPath(); ctx.arc(0,0,R*0.86,0,7); ctx.stroke();
+
+  // hour ticks
+  ctx.strokeStyle='rgba(58,44,20,.7)';
+  for(let h=0;h<12;h++){
+    const a=h/12*Math.PI*2;
+    const big=(h%3===0);
+    ctx.lineWidth=big?2:1;
+    ctx.beginPath();
+    ctx.moveTo(Math.sin(a)*R*0.84, -Math.cos(a)*R*0.84);
+    ctx.lineTo(Math.sin(a)*R*(big?0.70:0.76), -Math.cos(a)*R*(big?0.70:0.76));
+    ctx.stroke();
+  }
+
+  // hands from this dial's own local time
+  const t=d.localT;
+  const aMin=(t/PERIOD)*Math.PI*2;
+  const aHr =(t/(PERIOD*12))*Math.PI*2;
+  drawHand(aHr, R*0.50, Math.max(2.5,R*0.085), '#3a2c14');
+  drawHand(aMin,R*0.78, Math.max(1.6,R*0.05),  '#5a3a14');
+  // a slim "ghost" of the master time so the lag is readable as a gap
+  if(p.M>0 && lag>0.02){
+    const aMaster=(S.masterT/PERIOD)*Math.PI*2;
+    ctx.globalAlpha=0.35;
+    drawHand(aMaster, R*0.78, 1.4, '#2f6d52');
+    ctx.globalAlpha=1;
+  }
+  // hub
+  ctx.fillStyle='#3a2c14'; ctx.beginPath(); ctx.arc(0,0,Math.max(2,R*0.07),0,7); ctx.fill();
+  ctx.fillStyle='#c9a24b'; ctx.beginPath(); ctx.arc(0,0,Math.max(1,R*0.035),0,7); ctx.fill();
+
+  // annotated label: local rate
+  if(S.anno && p.M>0){
+    ctx.fillStyle='#6e5a36'; ctx.font='9px "Segoe UI",sans-serif'; ctx.textAlign='center';
+    ctx.fillText(f>0.9999? f.toFixed(8) : f.toFixed(4), 0, R+11);
+  }
+  ctx.restore();
+}
+
+function drawHand(angle,len,w,color){
+  ctx.save(); ctx.rotate(angle);
+  ctx.strokeStyle=color; ctx.lineWidth=w; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(0,len*0.16); ctx.lineTo(0,-len); ctx.stroke();
+  ctx.restore();
+}
+
+function drawMass(x,y,p,R){
+  if(p.M===0){
+    ctx.fillStyle='rgba(110,80,30,.5)'; ctx.font='600 13px Georgia,serif'; ctx.textAlign='center';
+    ctx.fillText('— no mass —', x, y); return;
+  }
+  const isBH=p.key==='bh';
+  const rad=R*1.05;
+  const g=ctx.createRadialGradient(x-rad*0.3,y-rad*0.3,2,x,y,rad);
+  g.addColorStop(0, isBH?'#1a1226':'#4a3415');
+  g.addColorStop(1, isBH?'#05030c':'#241a0c');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,rad,0,7); ctx.fill();
+  ctx.strokeStyle=isBH?'#6b54b0':'#7c5a22'; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.fillStyle=isBH?'#b9a8ff':'#e3c074'; ctx.font='600 12px Georgia,serif'; ctx.textAlign='center';
+  ctx.fillText(p.name, x, y+rad+15);
+}
+
+function drawMaster(x,y,R){
+  ctx.save(); ctx.translate(x,y);
+  ctx.beginPath(); ctx.arc(0,0,R,0,7);
+  ctx.fillStyle='#1c3a2c'; ctx.fill();
+  ctx.lineWidth=3; ctx.strokeStyle='#2f6d52'; ctx.stroke();
+  for(let h=0;h<12;h++){ const a=h/12*Math.PI*2;
+    ctx.strokeStyle='rgba(160,210,180,.7)'; ctx.lineWidth=h%3===0?2:1;
+    ctx.beginPath(); ctx.moveTo(Math.sin(a)*R*0.84,-Math.cos(a)*R*0.84);
+    ctx.lineTo(Math.sin(a)*R*0.72,-Math.cos(a)*R*0.72); ctx.stroke(); }
+  const t=S.masterT;
+  drawHand((t/(PERIOD*12))*Math.PI*2, R*0.5, 3, '#cfeedd');
+  drawHand((t/PERIOD)*Math.PI*2,      R*0.78,2, '#8fd9b4');
+  ctx.fillStyle='#cfeedd'; ctx.beginPath(); ctx.arc(0,0,3,0,7); ctx.fill();
+  ctx.fillStyle='#8fd9b4'; ctx.font='600 10px "Segoe UI",sans-serif'; ctx.textAlign='center';
+  ctx.fillText('MASTER · far away', 0, R+13);
+  ctx.restore();
+}
+
+// lighten/darken a hex by amt (-1..1)
+function shade(hex,amt){
+  const n=parseInt(hex.slice(1),16);
+  let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  const f=amt<0? (1+amt):1, add=amt>0?amt*255:0;
+  r=Math.round(r*f+add); g=Math.round(g*f+add); b=Math.round(b*f+add);
+  r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));
+  return 'rgb('+r+','+g+','+b+')';
+}
+
+//=================================================================
+//  READOUTS
+//=================================================================
+function fmt(x,d){ if(!isFinite(x)) return '∞'; return x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}); }
+
+function updateReadout(){
+  const p=preset();
+  document.getElementById('massName').innerHTML=p.name;
+  document.getElementById('exagVal').innerHTML='&times;'+Math.round(exagFactor()).toLocaleString('en-US');
+
+  const big=document.getElementById('gBig');
+  const rOut=document.getElementById('rOut'),dtOut=document.getElementById('dtOut');
+  const uOut=document.getElementById('uOut'),gradOut=document.getElementById('gradOut'),lagDayOut=document.getElementById('lagDayOut');
+
+  if(p.M===0){
+    big.textContent='0.0000'; rOut.textContent='—'; dtOut.textContent='1.000000000000';
+    uOut.textContent='0'; gradOut.textContent='0'; lagDayOut.textContent='0 s';
+  } else {
+    const R=surfR(p),U=Usf(p.M,R),d=dT(p.M,R),g=gAt(p.M,R);
+    const grad=isFinite(g)?g/C2:Infinity;
+    const lagPerDay=(1-d)*86400; // seconds lost per day vs far-field
+    if(p.canon){
+      big.textContent=p.canon.g; dtOut.textContent=p.canon.dT; uOut.textContent=p.canon.U;
+      gradOut.textContent=p.canon.grad; lagDayOut.innerHTML=p.canon.lagDay;
+    } else {
+      big.textContent=isFinite(g)?(g>=1000?g.toExponential(3):g.toFixed(4)):'∞';
+      dtOut.textContent=d>0.9999?d.toFixed(12):d.toFixed(6);
+      uOut.textContent=U.toExponential(4);
+      gradOut.textContent=isFinite(grad)?grad.toExponential(4):'∞';
+      lagDayOut.textContent=fmtLag(lagPerDay);
+    }
+    rOut.textContent=R>=1000?fmt(R/1000,0)+' km':fmt(R,0)+' m';
+  }
+
+  const ph=document.getElementById('physReadout');
+  if(S.anno && p.M>0){
+    const R=surfR(p),d=dT(p.M,R);
+    ph.innerHTML='Each dial advances by dt&middot;dT(r), dT(r)=&radic;(1&minus;2GM/rc&sup2;). '+
+      'Surface dT=<b style="color:var(--brass-dk)">'+(d>0.9999?d.toFixed(10):d.toFixed(5))+'</b>. '+
+      'The lag you see is real proper-time, just sped up &times;'+Math.round(exagFactor()).toLocaleString('en-US')+' for the eye.';
+  } else {
+    ph.innerHTML=p.note;
+  }
+
+  const eh=document.getElementById('exagHint');
+  const fct=Math.round(exagFactor());
+  eh.innerHTML = fct<=2
+    ? 'True scale. The real lag is here &mdash; it is just far too gentle to watch in a lifetime. That faintness <i>is</i> everyday gravity.'
+    : 'Lag sped up &times;'+fct.toLocaleString('en-US')+' so the drift is watchable. <b>The annotated rate on each dial stays true.</b>';
+}
+function fmtLag(s){
+  const a=Math.abs(s);
+  if(a<1e-3) return (s*1e6).toFixed(1)+' µs';
+  if(a<1) return (s*1e3).toFixed(2)+' ms';
+  if(a<120) return s.toFixed(2)+' s';
+  if(a<7200) return (s/60).toFixed(1)+' min';
+  return (s/3600).toFixed(1)+' hr';
+}
+
+//=================================================================
+//  CONTROLS
+//=================================================================
+function buildPresets(){
+  const box=document.getElementById('presets'); box.innerHTML='';
+  PRESETS.forEach((p,i)=>{
+    const b=document.createElement('button'); b.textContent=p.name; b.dataset.i=i;
+    if(i===S.presetIdx) b.classList.add('on');
+    b.onclick=()=>{ S.presetIdx=i; refreshPresetUI(); updateReadout(); };
+    box.appendChild(b);
+  });
+}
+function refreshPresetUI(){
+  document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',+b.dataset.i===S.presetIdx));
+}
+document.getElementById('seg-mode').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; setMode(b.dataset.m==='anno');
+});
+function setMode(anno){
+  S.anno=anno;
+  document.body.classList.toggle('anno',anno);
+  document.body.classList.toggle('simple',!anno);
+  document.querySelectorAll('#seg-mode button').forEach(b=>b.classList.toggle('on',(b.dataset.m==='anno')===anno));
+  updateReadout();
+}
+document.getElementById('exag').addEventListener('input',e=>{ S.exag=+e.target.value; updateReadout(); });
+
+const btnPlay=document.getElementById('btnPlay'), btnSync=document.getElementById('btnSync');
+function setPlay(on){
+  S.playing=on; btnPlay.classList.toggle('on',on);
+  btnPlay.innerHTML = on? '&#10074;&#10074;' : '&#9658;';
+  document.getElementById('clockHint').textContent = on
+    ? 'Running. Master clock (green, top-right) keeps true far-away time.'
+    : 'Paused. Compare how far each dial has drifted from the master.';
+}
+btnPlay.onclick=()=> setPlay(!S.playing);
+btnSync.onclick=()=>{ resyncDials(); if(!S.playing) render(); };
+
+// hover a dial
+cv.addEventListener('pointermove',e=>{
+  const r=cv.getBoundingClientRect(); const mx=e.clientX-r.left, my=e.clientY-r.top;
+  if(dragging){ S.massX=Math.min(.96,Math.max(.04,mx/W)); S.massY=Math.min(.92,Math.max(.08,my/H)); return; }
+  const dialR=Math.max(26,Math.min(W,H)/26);
+  let hit=-1,best=dialR*dialR;
+  S.dials.forEach((d,i)=>{ const dd=(d.sx-mx)**2+(d.sy-my)**2; if(dd<best){best=dd;hit=i;} });
+  S.hover=hit;
+  if(hit>=0){ showTip(e.clientX,e.clientY,S.dials[hit]); } else tipEl.style.display='none';
+});
+function showTip(px,py,d){
+  const p=preset(); const r=rAtScreen(d.sx,d.sy);
+  const f=p.M>0?dT(p.M,r):1; const lag=S.masterT-d.localT;
+  const km=(r/1000);
+  tipEl.innerHTML = p.M===0
+    ? 'Flat space &mdash; this dial keeps perfect time, rate <b>1.000000</b>.'
+    : 'distance r &asymp; <b>'+(km>=1?km.toLocaleString('en-US',{maximumFractionDigits:0})+' km':r.toFixed(0)+' m')+'</b><br>'+
+      'true rate dT(r) = <b>'+(f>0.9999?f.toFixed(9):f.toFixed(5))+'</b><br>'+
+      'behind master by <b>'+fmtLag(lag)+'</b> (shown)';
+  tipEl.style.display='block';
+  tipEl.style.left=Math.min(window.innerWidth-210,px+14)+'px';
+  tipEl.style.top=Math.max(8,py-10)+'px';
+}
+cv.addEventListener('pointerleave',()=>{ S.hover=-1; tipEl.style.display='none'; });
+
+// drag the mass
+let dragging=false;
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect(); const mx=e.clientX-r.left,my=e.clientY-r.top;
+  const dialR=Math.max(26,Math.min(W,H)/26);
+  if(Math.hypot(mx-S.massX*W,my-S.massY*H) < dialR*1.4){ dragging=true; cv.setPointerCapture(e.pointerId); tipEl.style.display='none'; }
+});
+cv.addEventListener('pointerup',()=>{ dragging=false; });
+
+// views switcher
+const vbtn=document.getElementById('vbtn'),vmenu=document.getElementById('vmenu');
+vbtn.onclick=()=>vmenu.classList.toggle('open');
+document.addEventListener('click',e=>{ if(!e.target.closest('.views')) vmenu.classList.remove('open'); });
+vmenu.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; applyView(b.dataset.v); vmenu.classList.remove('open'); });
+function applyView(v){
+  if(v==='simple') setMode(false);
+  else if(v==='anno') setMode(true);
+  else if(v.startsWith('m:')){ const k=v.slice(2),i=PRESETS.findIndex(p=>p.key===k); if(i>=0){S.presetIdx=i;refreshPresetUI();updateReadout();} }
+  else if(v==='play') setPlay(true);
+  else if(v==='pause') setPlay(false);
+  else if(v==='sync'){ resyncDials(); }
+  else if(v==='true'){ S.exag=0; document.getElementById('exag').value=0; updateReadout(); }
+  else if(v==='cartoon'){ S.exag=100; document.getElementById('exag').value=100; updateReadout(); }
+  else if(v==='help') document.getElementById('scrim').classList.remove('hide');
+}
+
+// overlay
+document.getElementById('closeHelp').onclick=()=>document.getElementById('scrim').classList.add('hide');
+document.getElementById('scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') e.currentTarget.classList.add('hide'); });
+
+//=================================================================
+//  BOOT
+//=================================================================
+resize();
+buildPresets();
+setMode(false);
+setPlay(true);
+updateReadout();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

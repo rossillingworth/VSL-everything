@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-Beam Elevator — Equivalence Teaser — Timespace POC</title>
+<style>
+  /* ---------- Clean blueprint / thought-experiment palette ---------- */
+  :root{
+    --paper:#0b1220;
+    --paper2:#0e1730;
+    --grid:rgba(120,170,255,0.10);
+    --gridM:rgba(120,170,255,0.20);
+    --ink:#eaf0ff;
+    --dim:#8fa0cc;
+    --accent:#4fd0ff;          /* photon / blueprint cyan */
+    --accent2:#ffd166;         /* convergence callout amber */
+    --rocket:#7ad1a4;          /* rocket panel tint */
+    --gravity:#ff8d6b;         /* gravity panel tint */
+    --mass:#ffb347;
+    --panel:rgba(13,21,44,0.9);
+    --edge:rgba(110,150,255,0.25);
+    --mono:'DejaVu Sans Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      linear-gradient(180deg,var(--paper),var(--paper2));
+    color:var(--ink);font-family:var(--sans);overflow:hidden;
+  }
+  #stage{position:fixed;inset:0;display:flex}
+  #scene{flex:1 1 auto}
+  canvas{display:block;width:100%;height:100%}
+
+  #side{
+    flex:0 0 332px;max-width:42vw;height:100%;overflow-y:auto;
+    background:linear-gradient(180deg,rgba(10,16,34,0.97),rgba(8,12,26,0.99));
+    border-left:1px solid var(--edge);padding:18px 18px 90px;
+  }
+  #side h1{font-size:17.5px;margin:2px 0;letter-spacing:.2px;color:var(--ink)}
+  #side h1 b{color:var(--accent)}
+  #side .sub{font-size:11.5px;color:var(--dim);margin:6px 0 14px;line-height:1.55}
+  .group{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:12px 12px 14px;margin-bottom:12px}
+  .group h2{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:var(--accent);margin:0 0 9px}
+  label.row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);margin:8px 0 4px}
+  label.row b{color:var(--ink);font-family:var(--mono);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button,.toggle{flex:1 1 auto;min-width:0;cursor:pointer;background:rgba(26,38,74,0.6);color:var(--ink);
+    border:1px solid var(--edge);border-radius:8px;padding:8px 6px;font-size:11.5px;font-family:var(--sans);transition:.15s}
+  .seg button:hover,.toggle:hover{border-color:var(--accent);background:rgba(40,58,110,0.7)}
+  .seg button.on,.toggle.on{background:linear-gradient(90deg,#1c6fa8,#3aa9d6);border-color:var(--accent);color:#eaffff;box-shadow:0 0 12px rgba(79,208,255,.35)}
+  .masslist{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .masslist button{font-size:11px;padding:8px 3px}
+  .fireBtn{width:100%;margin-top:4px;cursor:pointer;border:none;border-radius:9px;padding:11px;font-size:13.5px;color:#031018;
+    background:linear-gradient(90deg,#4fd0ff,#7ad1a4);font-weight:600;box-shadow:0 0 18px rgba(79,208,255,.3)}
+  .fireBtn:hover{filter:brightness(1.08)}
+
+  #readout{font-family:var(--mono);font-size:11.5px;line-height:1.75}
+  #readout .kv{display:flex;justify-content:space-between;gap:8px}
+  #readout .kv span:first-child{color:var(--dim)}
+  #readout .kv span:last-child{color:var(--accent2);text-align:right}
+  #readout .big{margin-top:8px;padding-top:8px;border-top:1px dashed var(--edge);font-size:13px}
+  #readout .big span:last-child{color:#fff;font-weight:bold}
+
+  .annoNote{display:none;font-family:var(--sans);font-size:10.5px;color:var(--dim);line-height:1.5;margin-top:10px;border-left:2px solid var(--accent);padding-left:8px}
+  body.anno .annoNote{display:block}
+  .annoOnly{display:none}body.anno .annoOnly{display:inline}
+  .simpleOnly{display:inline}body.anno .simpleOnly{display:none}
+
+  /* punchline banner */
+  .punch{font-size:12px;line-height:1.5;color:var(--ink);background:rgba(79,208,255,.08);border:1px solid var(--edge);border-radius:10px;padding:10px 12px}
+  .punch b{color:var(--accent2)}
+
+  /* views switcher */
+  #views{position:fixed;top:14px;left:14px;z-index:40;font-size:12px}
+  #viewsBtn{background:var(--panel);border:1px solid var(--edge);color:var(--ink);border-radius:9px;padding:8px 12px;cursor:pointer}
+  #viewsBtn:hover{border-color:var(--accent)}
+  #viewsMenu{display:none;position:absolute;top:40px;left:0;width:264px;max-height:70vh;overflow:auto;background:rgba(8,12,26,0.98);border:1px solid var(--edge);border-radius:10px;padding:8px}
+  #viewsMenu.open{display:block}
+  #viewsMenu .fam{font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent);margin:9px 6px 3px}
+  #viewsMenu a{display:block;color:var(--ink);text-decoration:none;font-size:11.5px;padding:5px 8px;border-radius:6px}
+  #viewsMenu a:hover{background:rgba(50,80,160,.35)}
+  #viewsMenu a.here{background:rgba(79,208,255,.18);color:var(--accent)}
+
+  /* overlay */
+  #overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(6,10,22,.92)}
+  #overlay.hidden{display:none}
+  .card{max-width:580px;margin:20px;background:linear-gradient(180deg,#0d1736,#0a1126);border:1px solid var(--edge);border-radius:16px;padding:26px 28px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .card h2{margin:0 0 6px;font-size:21px;color:var(--accent)}
+  .card p{font-size:14px;line-height:1.65;color:#cfd9ff}
+  .card .analogy{background:rgba(79,208,255,.08);border:1px solid var(--edge);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:13.5px}
+  .card button{margin-top:6px;background:linear-gradient(90deg,#1c6fa8,#3aa9d6);border:none;color:#eaffff;padding:10px 18px;border-radius:9px;font-size:14px;cursor:pointer}
+  .helpchip{position:fixed;bottom:46px;left:14px;z-index:40;background:var(--panel);border:1px solid var(--edge);color:var(--accent);border-radius:20px;padding:7px 14px;font-size:12px;cursor:pointer}
+  .helpchip:hover{border-color:var(--accent)}
+
+  #footer{position:fixed;bottom:0;left:0;right:0;height:30px;z-index:35;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;color:var(--dim);background:linear-gradient(180deg,transparent,rgba(6,10,22,.92));pointer-events:none}
+  #footer b{color:var(--accent);font-weight:normal}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="scene"></canvas>
+  <aside id="side">
+    <h1>Two-Beam <b>Elevator</b></h1>
+    <p class="sub">The famous "you can't tell gravity from acceleration" is only true with <i>one</i> measuring point. Fire <b style="color:var(--accent)">two</b> beams and watch: in a rocket they stay parallel — in real gravity they lean together.</p>
+
+    <div class="group">
+      <h2>Mode</h2>
+      <div class="seg">
+        <button id="mSimple" class="on">Simple</button>
+        <button id="mAnno">Annotated</button>
+      </div>
+      <p class="annoNote">Annotated shows the geodesic-deviation (tidal) term, the true convergence angle, and units. <b>GR's measurable predictions are unchanged; this re-interprets what the same maths means.</b></p>
+    </div>
+
+    <div class="group">
+      <h2>Fire the beams</h2>
+      <button class="fireBtn" id="fireBtn">⚡ Fire two photons (both panels)</button>
+      <label class="row">Baseline separation <b id="baseVal">20 m</b></label>
+      <input id="baseSlide" type="range" min="2" max="100" step="1" value="20">
+      <p class="annoNote annoOnly">Two beams a baseline <i>b</i> apart. A single beam can't reveal the gradient — "relative" needs two points.</p>
+    </div>
+
+    <div class="group">
+      <h2>Gravity panel — local mass</h2>
+      <div class="masslist" id="massList"></div>
+      <label class="row">Mass <b id="massVal"></b></label>
+      <input id="massSlide" type="range" min="0" max="5" step="1" value="4">
+    </div>
+
+    <div class="group">
+      <h2>Exaggeration <span style="color:var(--dim);font-weight:normal">(visual only)</span></h2>
+      <label class="row">Convergence drama <b id="exVal">×8</b></label>
+      <input id="exSlide" type="range" min="1" max="40" step="1" value="8">
+      <p class="annoNote annoOnly">Amplifies only the <i>drawn</i> lean. The true angle (often microscopic) is always shown in the readout.</p>
+    </div>
+
+    <div class="group">
+      <h2>Test object</h2>
+      <button id="ffBtn" class="toggle">＋ Drop a free-faller reference</button>
+      <p class="annoNote annoOnly">A free dot released in each box. It floats (rocket) or falls toward the mass (gravity) — the frame an observer rides.</p>
+    </div>
+
+    <div class="group">
+      <h2>g-readout — gravity as a temporal gradient</h2>
+      <div id="readout"></div>
+      <p class="annoNote">Per-metre fractional clock-rate change × c² ≈ local g. The same gradient that bends the beams. <b>No force required — the beams just follow the slope of time.</b></p>
+    </div>
+
+    <div class="group" style="border-color:rgba(255,209,102,.35)">
+      <h2 style="color:var(--accent2)">The punchline</h2>
+      <p class="punch"><span class="simpleOnly">With <b>two beams</b> you can tell them apart: real gravity points at a centre, so the beams <b>lean together</b>. A rocket pushes everything the same way, so its beams stay <b>parallel</b>.</span><span class="annoOnly">The equivalence principle is <b>local</b>: exactly true at a point. Two separated beams sample <b>tidal curvature</b> (geodesic deviation, ∝ b/r³) — a real, measurable difference. Bridges to phase 2: paired measurement.</span></p>
+    </div>
+  </aside>
+</div>
+
+<div id="views"><button id="viewsBtn">views ▾</button><div id="viewsMenu"></div></div>
+<button class="helpchip" id="helpChip">？ What am I looking at?</button>
+
+<div id="overlay">
+  <div class="card">
+    <h2>What am I looking at?</h2>
+    <p>Two boxes. <b>Left</b>: a rocket accelerating through empty space. <b>Right</b>: an identical box sitting still in a planet's gravity. Einstein's famous claim is that, standing inside, you can't tell which box you're in.</p>
+    <p>So we fire <b>two</b> light beams across each box. In the rocket, both beams bend the same way and stay <b>perfectly parallel</b>. In real gravity, the pull aims at the planet's centre — so the two beams <b>lean toward each other</b>. That tiny lean is the giveaway.</p>
+    <div class="analogy">🛗 <b>The analogy:</b> two plumb-lines hung a metre apart aren't quite parallel — extend them down and they'd meet at the Earth's centre. A rocket can't fake that. The textbook "indistinguishable" just used too few measuring points.</div>
+    <button id="overlayClose">Got it — show me</button>
+  </div>
+</div>
+
+<div id="footer">POC&nbsp; ·&nbsp; <b>Two-Beam Elevator (equivalence teaser)</b>&nbsp; ·&nbsp; local demo, no server</div>
+
+<script>
+"use strict";
+/* ============================================================
+   CONSTANTS — canonical seed numbers (requirements §4, verbatim)
+   ============================================================ */
+const C   = 299792458;
+const C2  = 8.98755e16;
+const G   = 6.6743e-11;
+const MSUN= 1.989e30;
+const rsOf     = (M)=>2*G*M/C2;
+const gOf      = (M,r)=> M===0?0: G*M/(r*r);          // local g = GM/r^2
+const dilation = (M,r)=>{ const u=2*G*M/(r*C2); return u>=1?0:Math.sqrt(1-u); };
+
+/* Lab geometry: a box L metres tall; beams descend toward the mass. */
+const L_LAB = 100;   // metres of descent across the box
+
+const BODIES = [
+  { name:'Flat',         M:0,            R:6371000,    kind:'flat' },
+  { name:'Earth',        M:5.97219e24,   R:6371000,
+    pub:{ U:'6.9613e-10', dil:'0.99999999930387', per:'1.0926e-16', g:'9.8198' } },
+  { name:'Sun',          M:MSUN,         R:696340000 },
+  { name:'White dwarf',  M:1.0*MSUN,     R:6000000 },
+  { name:'Neutron star', M:1.4*MSUN,     R:12000 },
+  { name:'Black hole',   M:10*MSUN,      R:rsOf(10*MSUN), kind:'bh' },
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  bodyIndex:4,            // Neutron star — convergence naturally visible
+  anno:false,
+  baseline:20,           // metres
+  exaggeration:8,
+  fire:false, fireT:0,    // photon animation progress
+  freeFall:false,         // test object
+};
+
+/* ---- canvas ---- */
+const cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  const r=cv.getBoundingClientRect(); W=r.width; H=r.height;
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize',resize);
+
+const body=()=>BODIES[state.bodyIndex];
+const labRadius=()=>{ const b=body(); return b.M===0?b.R:Math.max(b.R, rsOf(b.M)); };
+
+/* ============================================================
+   PHYSICS
+   True convergence angle of the two beams (radians).
+   Each photon, offset b/2 from the central radial axis, feels a
+   horizontal acceleration toward that axis = g * (b/2)/r.
+   After descending L (time t=L/c) the two beams' directions differ by
+       theta = g * b * L / (r^2 * c^2) * ... -> using g=GM/r^2:
+       theta_true = G M b L / (r^3 c^2)        (geodesic deviation / tidal)
+   Rocket (uniform push) => theta = 0, beams stay parallel.
+   ============================================================ */
+function trueConvergence(){
+  const b=body(); if(b.M===0) return 0;
+  const r=labRadius();
+  return G*b.M*state.baseline*L_LAB/(r*r*r*C2);
+}
+/* perceptual draw fraction (visual only); annotated shows true angle */
+function drawCloseFrac(){
+  const b=body(); if(b.M===0) return 0;
+  const r=labRadius();
+  const relTidal = state.baseline/r;            // dimensionless geodesic-deviation scale
+  const Vnorm = Math.min(1, Math.max(0, Math.log10(1+relTidal*1e7)/7));
+  return Math.min(0.94, (state.exaggeration/8)*Vnorm);
+}
+
+/* ============================================================
+   DRAW
+   ============================================================ */
+function font(s){ return s+" ui-monospace,'DejaVu Sans Mono',monospace"; }
+function draw(now){
+  ctx.clearRect(0,0,W,H);
+  const pad=18, gap=18;
+  const top=58, bot=H-44;
+  const pw=(W-pad*2-gap)/2;
+  const ph=bot-top;
+  drawGrid();
+  const left ={x:pad,        y:top, w:pw, h:ph};
+  const right={x:pad+pw+gap, y:top, w:pw, h:ph};
+  drawPanel(left,'rocket',now);
+  drawPanel(right,'gravity',now);
+  drawHeader(left,right);
+}
+
+function drawGrid(){
+  ctx.lineWidth=1;
+  ctx.strokeStyle='rgba(120,170,255,0.06)';
+  for(let x=0;x<W;x+=28){ ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke(); }
+  for(let y=0;y<H;y+=28){ ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke(); }
+}
+
+function drawHeader(L,R){
+  ctx.textAlign='center';
+  ctx.font=font('600 14px');
+  ctx.fillStyle='#7ad1a4';
+  ctx.fillText('ROCKET — accelerating in empty space', L.x+L.w/2, 38);
+  ctx.fillStyle='#ff8d6b';
+  ctx.fillText('GRAVITY WELL — at rest on a mass', R.x+R.w/2, 38);
+  ctx.textAlign='left';
+}
+
+function drawPanel(p,kind,now){
+  const accent = kind==='rocket'? '#7ad1a4' : '#ff8d6b';
+  // frame
+  ctx.save();
+  roundRect(p.x,p.y,p.w,p.h,12);
+  ctx.fillStyle= kind==='rocket'? 'rgba(122,209,164,0.04)':'rgba(255,141,107,0.05)';
+  ctx.fill();
+  ctx.lineWidth=1.5; ctx.strokeStyle=accent+'66'; ctx.stroke();
+  ctx.clip();
+
+  const cx=p.x+p.w/2;
+  const half=Math.min(p.w*0.34, p.w*0.5*(state.baseline/100)+18); // baseline -> screen
+  const yTop=p.y+24, yBot=p.y+p.h-40;
+  const span=yBot-yTop;
+
+  // uniform "fall/shift" bend (same in BOTH panels = the equivalence part)
+  const b=body();
+  const bendMax = b.M? Math.min(p.w*0.10, 6 + Math.log10(1+gOf(b.M,labRadius()))*1.6) : 0;
+  const close = (kind==='gravity')? drawCloseFrac() : 0;
+
+  // ---- mass / thrust decoration at bottom ----
+  if(kind==='gravity'){
+    if(b.M>0){
+      const my=yBot+22, mr=14;
+      const g=ctx.createRadialGradient(cx,my,2,cx,my,mr*2.2);
+      g.addColorStop(0,'rgba(255,179,71,0.95)');g.addColorStop(1,'rgba(255,179,71,0)');
+      ctx.fillStyle=g; ctx.beginPath();ctx.arc(cx,my,mr*2.2,0,7);ctx.fill();
+      ctx.fillStyle='#ffb347'; ctx.beginPath();ctx.arc(cx,my,mr*0.6,0,7);ctx.fill();
+      // radial field hint lines
+      ctx.strokeStyle='rgba(255,179,71,0.18)';ctx.lineWidth=1;
+      for(let a=-1;a<=1;a+=0.5){ ctx.beginPath();ctx.moveTo(cx+a*half*1.4,yTop);ctx.lineTo(cx,my);ctx.stroke(); }
+    } else {
+      ctx.fillStyle='#8fa0cc'; ctx.font=font('11px'); ctx.textAlign='center';
+      ctx.fillText('(no mass — flat space)', cx, yBot+24); ctx.textAlign='left';
+    }
+  } else {
+    // rocket thrust arrow upward
+    ctx.strokeStyle='#7ad1a4'; ctx.lineWidth=2;
+    const ay=yBot+26;
+    ctx.beginPath();ctx.moveTo(cx,ay+14);ctx.lineTo(cx,ay-6);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(cx-6,ay+2);ctx.lineTo(cx,ay-8);ctx.lineTo(cx+6,ay+2);ctx.stroke();
+    ctx.fillStyle='#7ad1a4';ctx.font=font('10px');ctx.textAlign='center';
+    ctx.fillText('a = g', cx, ay+26);ctx.textAlign='left';
+  }
+
+  // ---- beam path helper: fx 0(top)->1(bottom) ----
+  function beamX(side, fx){ // side = -1 left, +1 right
+    const bend = bendMax*fx*fx;                    // uniform (equivalence)
+    const conv = close*fx*fx*half;                 // gravity-only convergence
+    return cx + side*half - side*conv + bend;
+  }
+  function beamY(fx){ return yTop + fx*span; }
+
+  // ---- draw the two beams (dashed photon paths) ----
+  for(const side of [-1,1]){
+    ctx.beginPath();
+    for(let i=0;i<=40;i++){ const fx=i/40; const x=beamX(side,fx),y=beamY(fx); if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y); }
+    ctx.setLineDash([5,5]); ctx.lineWidth=1.4;
+    ctx.strokeStyle = kind==='rocket'? 'rgba(122,209,164,0.55)' : 'rgba(255,141,107,0.55)';
+    ctx.stroke(); ctx.setLineDash([]);
+    // emitter
+    ctx.fillStyle=accent; ctx.beginPath();ctx.arc(beamX(side,0),beamY(0),3,0,7);ctx.fill();
+  }
+
+  // ---- animated photons ----
+  if(state.fire){
+    const fxp=Math.min(1,state.fireT);
+    for(const side of [-1,1]){
+      const x=beamX(side,fxp), y=beamY(fxp);
+      // glow
+      const g=ctx.createRadialGradient(x,y,0,x,y,9);
+      g.addColorStop(0,'#ffffff');g.addColorStop(0.4,accent);g.addColorStop(1,accent+'00');
+      ctx.fillStyle=g; ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();
+      ctx.fillStyle='#fff'; ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill();
+    }
+  }
+
+  // ---- separation markers (entry vs exit) ----
+  drawSepMark(beamX(-1,0),beamX(1,0),beamY(0),'enter '+state.baseline+' m',accent,false);
+  drawSepMark(beamX(-1,1),beamX(1,1),beamY(1),
+     kind==='rocket'?'still '+state.baseline+' m':'leaned in',
+     accent, kind==='gravity' && close>0.001);
+
+  // ---- convergence callout (gravity, when converging) ----
+  if(kind==='gravity' && close>0.001 && b.M>0){
+    drawConvergenceCallout(p, beamX, beamY, half);
+  }
+  // ---- parallel callout (rocket) ----
+  if(kind==='rocket'){
+    ctx.fillStyle='#7ad1a4'; ctx.font=font('11px'); ctx.textAlign='center';
+    ctx.fillText('✓ stay parallel — uniform push', cx, p.y+p.h-12);
+    ctx.textAlign='left';
+  }
+
+  // ---- free-faller test object (the frame an observer rides) ----
+  if(state.freeFall){
+    const t = state.fire? Math.min(1,state.fireT) : ((now/1000)%2)/2;
+    const moving = (kind==='gravity' && b.M>0);
+    const fy = moving ? yTop+span*(t*t) : yTop+span*0.5;
+    ctx.fillStyle='#ffd166';
+    ctx.beginPath();ctx.arc(cx,fy,5,0,7);ctx.fill();
+    ctx.font=font('9px');ctx.fillStyle='rgba(255,209,102,0.85)';ctx.textAlign='center';
+    ctx.fillText(moving?'falls':'floats', cx, fy-10);
+    ctx.textAlign='left';
+  }
+
+  ctx.restore();
+}
+
+function drawSepMark(x1,x2,y,txt,accent,emph){
+  ctx.strokeStyle=emph?'#ffd166':accent+'88'; ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x1,y+ (emph?10:8));ctx.moveTo(x2,y);ctx.lineTo(x2,y+(emph?10:8));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y+(emph?9:7));ctx.lineTo(x2,y+(emph?9:7));ctx.stroke();
+  ctx.fillStyle=emph?'#ffd166':accent; ctx.font=font(emph?'600 10px':'10px'); ctx.textAlign='center';
+  ctx.fillText(txt,(x1+x2)/2,y+ (emph?22:19));
+  ctx.textAlign='left';
+}
+
+function drawConvergenceCallout(p,beamX,beamY,half){
+  // extend both exit directions and draw the wedge between them
+  const f1=0.86,f2=1.0;
+  const lx1=beamX(-1,f1),ly1=beamY(f1),lx2=beamX(-1,f2),ly2=beamY(f2);
+  const rx1=beamX(1,f1),ry1=beamY(f1),rx2=beamX(1,f2),ry2=beamY(f2);
+  // direction vectors
+  const project=(x1,y1,x2,y2,len)=>{const dx=x2-x1,dy=y2-y1,m=Math.hypot(dx,dy)||1;return [x2+dx/m*len,y2+dy/m*len];};
+  const [elx,ely]=project(lx1,ly1,lx2,ly2,40);
+  const [erx,ery]=project(rx1,ry1,rx2,ry2,40);
+  ctx.setLineDash([2,4]);ctx.strokeStyle='rgba(255,209,102,0.7)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(lx2,ly2);ctx.lineTo(elx,ely);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(rx2,ry2);ctx.lineTo(erx,ery);ctx.stroke();
+  ctx.setLineDash([]);
+  // angle label
+  const th=trueConvergence();
+  const mx=(elx+erx)/2, my=(ely+ery)/2+10;
+  ctx.fillStyle='#ffd166';ctx.font=font('600 11px');ctx.textAlign='center';
+  ctx.fillText('lean together ↘↙', mx, my);
+  if(state.anno){
+    ctx.font=font('10px');
+    ctx.fillText('θ = '+fmtAngle(th)+' rad', mx, my+15);
+  }
+  ctx.textAlign='left';
+}
+
+function fmtAngle(a){
+  if(a===0) return '0';
+  if(a<1e-3) return a.toExponential(2);
+  return a.toFixed(5);
+}
+
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+
+/* ============================================================
+   ANIMATION
+   ============================================================ */
+let last=performance.now();
+function loop(nowMs){
+  const dt=Math.min(0.05,(nowMs-last)/1000); last=nowMs;
+  if(state.fire){
+    state.fireT += dt*0.55;
+    if(state.fireT>1.25){ state.fireT=1.25; } // hold at exit
+  }
+  draw(nowMs);
+  updateReadout();
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   READOUT
+   ============================================================ */
+function updateReadout(){
+  const b=body(); const ro=document.getElementById('readout');
+  const th=trueConvergence();
+  if(b.M===0){
+    ro.innerHTML=row('Mass','0 (flat)')+row('Local g','0.000 m/s²')+
+      row('Convergence θ','0 — beams parallel in BOTH')+
+      bigRow('Verdict','indistinguishable (truly flat)');
+    return;
+  }
+  const r=labRadius();
+  const u=2*G*b.M/(r*C2);
+  const perMetre=G*b.M/(r*r*C2*(1-u));   // stable Δrate/metre
+  const gLive=perMetre*C2;
+  if(b.pub){
+    ro.innerHTML=
+      row('Mass','Earth')+
+      row('U = GM/Rc²',b.pub.U)+
+      row('Δrate / metre',b.pub.per)+
+      row('c² × Δrate = g',b.pub.g+' m/s²')+
+      row('Baseline b',state.baseline+' m, L='+L_LAB+' m')+
+      bigRow('True convergence θ', fmtAngle(th)+' rad');
+  } else {
+    ro.innerHTML=
+      row('Mass',b.name)+
+      row('Local g',fmtG(gLive)+' m/s²')+
+      row('Lab radius r', fmtLen(r))+
+      row('Baseline b',state.baseline+' m, L='+L_LAB+' m')+
+      bigRow('True convergence θ', fmtAngle(th)+' rad');
+  }
+}
+function fmtG(g){ if(!isFinite(g))return '∞'; if(g>=1e6)return g.toExponential(2); if(g>=1000)return g.toFixed(0); return g.toFixed(4); }
+function fmtLen(r){ if(r>=1e6)return (r/1000).toFixed(0)+' km'; if(r>=1000)return (r/1000).toFixed(2)+' km'; return r.toFixed(0)+' m'; }
+function row(k,v){ return `<div class="kv"><span>${k}</span><span>${v}</span></div>`; }
+function bigRow(k,v){ return `<div class="kv big"><span>${k}</span><span>${v}</span></div>`; }
+
+/* ============================================================
+   UI
+   ============================================================ */
+function buildMass(){
+  const host=document.getElementById('massList'); host.innerHTML='';
+  BODIES.forEach((b,i)=>{ const btn=document.createElement('button'); btn.textContent=b.name;
+    btn.className=i===state.bodyIndex?'on':''; btn.onclick=()=>setBody(i); host.appendChild(btn); });
+}
+function setBody(i){
+  state.bodyIndex=i;
+  document.getElementById('massSlide').value=i;
+  document.getElementById('massVal').textContent=BODIES[i].name;
+  [...document.querySelectorAll('#massList button')].forEach((b,j)=>b.classList.toggle('on',j===i));
+}
+function setMode(a){
+  state.anno=a; document.body.classList.toggle('anno',a);
+  document.getElementById('mSimple').classList.toggle('on',!a);
+  document.getElementById('mAnno').classList.toggle('on',a);
+}
+document.getElementById('mSimple').onclick=()=>setMode(false);
+document.getElementById('mAnno').onclick=()=>setMode(true);
+document.getElementById('massSlide').oninput=e=>setBody(+e.target.value);
+document.getElementById('baseSlide').oninput=e=>{ state.baseline=+e.target.value; document.getElementById('baseVal').textContent=e.target.value+' m'; };
+document.getElementById('exSlide').oninput=e=>{ state.exaggeration=+e.target.value; document.getElementById('exVal').textContent='×'+e.target.value; };
+document.getElementById('fireBtn').onclick=()=>{ state.fire=true; state.fireT=0; };
+document.getElementById('ffBtn').onclick=e=>{ state.freeFall=!state.freeFall; e.target.classList.toggle('on',state.freeFall); };
+
+document.getElementById('overlayClose').onclick=()=>document.getElementById('overlay').classList.add('hidden');
+document.getElementById('helpChip').onclick=()=>document.getElementById('overlay').classList.remove('hidden');
+
+/* views switcher */
+const SLUGS=[
+  ['A. 1D Minkowski',[['tipping-cones','Tipping light-cones'],['clock-ladder','Clock ladder'],['proper-time-grid','Proper-time grid'],['embedding-flip','Embedding flip'],['geodesic-race','Geodesic race']]],
+  ['B. 2D fields',[['time-well','Time well'],['clockrate-heatmap','Clock-rate heatmap'],['lightcone-field-2d','Light-cone field 2D'],['clock-vector-field','Clock vector field'],['isochron-shells','Isochron shells']]],
+  ['C. Causal field',[['causal-ripples','Causal ripples'],['refraction-medium','Refraction medium'],['processing-lattice','Processing lattice'],['causal-graph','Causal graph']]],
+  ['D. Measurement',[['redshift-spectrum','Redshift spectrum'],['doppler-radar','Doppler radar'],['clock-dial-field','Clock-dial field']]],
+  ['E. Narrative',[['escalator-to-the-future','Escalator to the future'],['river-model','River model'],['two-photon-elevator','Two-beam elevator']]],
+];
+function buildViews(){
+  const m=document.getElementById('viewsMenu');
+  let html='<a href="index.html">▦ Gallery (all concepts)</a>';
+  for(const [fam,items] of SLUGS){ html+=`<div class="fam">${fam}</div>`;
+    for(const [slug,name] of items){ const here=slug==='two-photon-elevator'?' class="here"':''; html+=`<a href="poc.${slug}.html"${here}>${name}</a>`; } }
+  m.innerHTML=html;
+}
+document.getElementById('viewsBtn').onclick=()=>document.getElementById('viewsMenu').classList.toggle('open');
+document.addEventListener('click',e=>{ if(!document.getElementById('views').contains(e.target)) document.getElementById('viewsMenu').classList.remove('open'); });
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init(){
+  resize(); buildMass(); buildViews();
+  setBody(state.bodyIndex); setMode(false);
+  document.getElementById('exVal').textContent='×'+state.exaggeration;
+  document.getElementById('baseVal').textContent=state.baseline+' m';
+  document.getElementById('massVal').textContent=body().name;
+  requestAnimationFrame(loop);
+}
+init();
+</script>
+</body>
+</html>

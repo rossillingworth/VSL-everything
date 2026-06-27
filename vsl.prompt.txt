@@ -1,0 +1,56 @@
+I want to create a new series of concept-storm.
+I believe the correct interpretation of einsteins general relativity is that:
+Gravity is caused by a temporal gradient, rather than a spatial gradient.
+there is no such thing as gravity, it is the effect of a temporal gradient, caused by a change in the speed of causality, aka speed oflight, related to proximal energy/mass density.
+So, spacetime is badly named, it should be called timespace.
+The relative objective speed of light is variable, which affects causality.
+Obviously local causality is linked to the local speed of light, so subjectively this is invisible.
+
+I also have the mathematic proof to demonstrate this. (see _proof folder)
+Mathematically, relativity is unchanged by whether time or space is curved, but epistemiologically it makes a huge difference.
+eg: black holes are not gravitational compressors, they are the ultimate escalator to the future.
+the reason we stop seeing everything that falls into a black hole, is that is takes a one way jump to the future.
+this theory also suits occams razor, the most simple thing is the truth. 
+
+every erg of energy, or mass, emits a field, this is the effect on observers, it travels at the (speed of light)(propogation of causality).
+every piece of timespace that receives this information takes a little longer to process it.
+thus the speed of causality is determined by the local quanta of mass/energy.
+everything else works from this.
+My belief is that all the unknown in physics stem from the mistaken explanation of relativity.
+basic maths teaches us that D=ST, BUT IF T CHANGES.. SO DOES D,  or at least it looks like it.
+
+I want you to adapt the basic minkowski spacetime diagram to allow for variable time due to energy density / mass.
+as well as add sliders to change the presence and size of a local mass that will affect the diagram
+
+I'd like to try to show this in the simple minkowski style, time|1d-space,
+but also create a time and 2d spatial diagram.
+
+So, the concept-storm, is to try a bunch of different representations of diagrams for showing how spacetime modifies in the presence of mass/energy, 
+so they can be used to teach / inform others of this way of interpreting relativity.
+
+any questions?
+
+phase 2: 
+the realisation that relativity requires the same number of measurement points as dimensions being measured.
+this is the failing of the equivalency principal, or rather its measurement.
+for every X dimensions being measured, each point of measurement is made of X points.
+the important details here is that relative means between measurements, including localised, as it informs the local conditions.
+
+phase 3:
+equivalency... 
+if you measure with 2 or more points (as above)
+the 2 states of equivalency:
+if you are accelerating in space, all the points have a uniform direction, they will never intercept.
+if you are in a gravitationalo field, the points will eventually intercept at the centor of the plantet/star/black-hole.
+ie: the difference is a technical measurement criteria, rather than a physical impossibility.
+
+Given this thinking, how would you prove it, and how would you explain it to others, in a way that anyone could understand.
+eg: my IQ is 160, I can understand a lot, but it is very hard for me to explain these things to an IQ of 100.
+I want to be able to show the 100 IQ world that relativity has a variable speec of light.
+
+I do understand that a lot of physisists will be against this, but ... in science, a mathematical proof in involatile.
+and I can prove that all the force we call gravity is caused by temproal gradients.
+
+
+----------
+

@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timespace · Curved Space ⇄ Curved Time</title>
+<style>
+  /* ============================================================
+     Timespace POC — embedding-flip
+     "Curved Space ⇄ Curved Time" — the epistemological core.
+     Split screen: cool-blue (curved SPACE) vs warm-amber (curved TIME).
+     Same falling apple, two stories, identical predictions.
+     ============================================================ */
+  :root{
+    --bg:#0b0e17;
+    --panel:#121829;
+    --ink:#e8edf7;
+    --muted:#93a0bd;
+    --line:#243049;
+    /* cool blue = SPACE */
+    --space:#4ea8ff;
+    --space-deep:#0e213f;
+    --space-glow:#7cc4ff;
+    /* warm amber = TIME */
+    --time:#ffb24a;
+    --time-deep:#3a2408;
+    --time-glow:#ffd07a;
+    --neon:#36f5c9;
+    --shadow:0 8px 30px rgba(0,0,0,.45);
+    --mono:'SFMono-Regular',ui-monospace,Menlo,Consolas,monospace;
+    --sans:system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(1200px 700px at 22% -10%, rgba(78,168,255,.10), transparent 60%),
+      radial-gradient(1100px 700px at 78% -10%, rgba(255,178,74,.10), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    overflow-x:hidden;
+  }
+  header.top{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:14px 20px;border-bottom:1px solid var(--line);
+    background:linear-gradient(90deg,rgba(78,168,255,.08),rgba(255,178,74,.08));
+  }
+  .brand{font-weight:800;letter-spacing:.3px;font-size:18px}
+  .brand .sp{color:var(--space-glow)}
+  .brand .ti{color:var(--time-glow)}
+  .sub{color:var(--muted);font-size:13px;margin-left:2px}
+  .grow{flex:1}
+  .pill{
+    border:1px solid var(--line);background:#0e1320;color:var(--ink);
+    padding:7px 12px;border-radius:999px;cursor:pointer;font-size:13px;
+    display:inline-flex;align-items:center;gap:7px;user-select:none;
+  }
+  .pill:hover{border-color:#3a4a6b}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .seg button{
+    background:transparent;border:0;color:var(--muted);padding:7px 14px;
+    cursor:pointer;font-size:13px;font-weight:600;
+  }
+  .seg button.on{background:var(--ink);color:#0a0d16}
+
+  /* layout */
+  main{display:flex;gap:0;min-height:calc(100vh - 58px)}
+  .stage{position:relative;flex:1;min-width:0}
+  #cv{display:block;width:100%;height:100%}
+  .rail{
+    width:312px;flex:0 0 312px;border-left:1px solid var(--line);
+    background:var(--panel);padding:16px;overflow:auto;
+  }
+  @media(max-width:920px){
+    main{flex-direction:column}
+    .rail{width:auto;flex:auto;border-left:0;border-top:1px solid var(--line)}
+    .stage{height:54vh}
+  }
+
+  /* flip switch on the central divider */
+  .flipwrap{
+    position:absolute;left:50%;top:18px;transform:translateX(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:8px;z-index:5;
+    pointer-events:none;
+  }
+  .flipswitch{
+    pointer-events:auto;cursor:pointer;
+    width:138px;height:46px;border-radius:999px;position:relative;
+    border:2px solid var(--neon);
+    background:linear-gradient(90deg, rgba(78,168,255,.30), rgba(255,178,74,.30));
+    box-shadow:0 0 18px rgba(54,245,201,.35), inset 0 0 14px rgba(0,0,0,.35);
+  }
+  .flipknob{
+    position:absolute;top:3px;left:3px;width:40px;height:40px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff, var(--neon));
+    box-shadow:0 0 14px var(--neon);transition:left .45s cubic-bezier(.7,-0.2,.3,1.2);
+  }
+  .fliplabels{display:flex;justify-content:space-between;width:138px;font-size:10px;font-weight:800;letter-spacing:.4px}
+  .fliplabels .l{color:var(--space-glow)}
+  .fliplabels .r{color:var(--time-glow)}
+  .flipcap{
+    pointer-events:none;font-size:11px;color:var(--muted);background:rgba(8,11,18,.7);
+    padding:3px 9px;border-radius:999px;border:1px solid var(--line);
+  }
+
+  /* panel headers floating */
+  .ptag{position:absolute;top:16px;font-weight:800;font-size:13px;letter-spacing:.5px;
+    padding:6px 12px;border-radius:999px;z-index:4;backdrop-filter:blur(3px)}
+  .ptag.space{left:16px;color:#cfe6ff;background:rgba(78,168,255,.14);border:1px solid rgba(78,168,255,.4)}
+  .ptag.time{right:16px;color:#ffe6c2;background:rgba(255,178,74,.14);border:1px solid rgba(255,178,74,.4)}
+
+  /* rail controls */
+  .card{border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:14px;background:#0e1320}
+  .card h3{margin:0 0 9px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:700}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    border:1px solid var(--line);background:#0b1019;color:var(--ink);
+    padding:6px 9px;border-radius:9px;cursor:pointer;font-size:12px;
+  }
+  .chip.on{border-color:var(--neon);box-shadow:0 0 0 1px var(--neon) inset;color:#eafff9}
+  label.row{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  input[type=range]{width:100%;accent-color:var(--neon)}
+  .btn{
+    width:100%;border:1px solid var(--neon);color:#06120f;font-weight:800;
+    background:linear-gradient(90deg,var(--neon),#7bf);padding:10px;border-radius:11px;
+    cursor:pointer;font-size:14px;letter-spacing:.3px;
+  }
+  .btn.alt{background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
+  .togline{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin:8px 0}
+  .switch{width:42px;height:24px;border-radius:999px;background:#1b2236;border:1px solid var(--line);position:relative;cursor:pointer}
+  .switch .k{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:.2s}
+  .switch.on{background:rgba(54,245,201,.25);border-color:var(--neon)}
+  .switch.on .k{left:20px;background:var(--neon)}
+
+  /* g-readout */
+  .gpanel{font-family:var(--mono);font-size:12px}
+  .gbig{font-size:30px;font-weight:800;color:var(--neon);letter-spacing:.5px;font-family:var(--mono)}
+  .gbig small{font-size:13px;color:var(--muted);font-weight:500}
+  .grow2{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dotted var(--line)}
+  .grow2 b{color:var(--ink);font-weight:700}
+  .anno{color:var(--time-glow);font-size:11px;line-height:1.5;margin-top:8px;display:none}
+  body.annotated .anno{display:block}
+  .simple-only{display:inline}
+  body.annotated .simple-only{display:none}
+  .disclaim{font-size:10.5px;color:var(--muted);border-top:1px solid var(--line);margin-top:10px;padding-top:8px;line-height:1.5;display:none}
+  body.annotated .disclaim{display:block}
+
+  /* views menu */
+  .views{position:fixed;right:16px;bottom:16px;z-index:30}
+  .views .menu{
+    position:absolute;right:0;bottom:46px;width:250px;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px;display:none}
+  .views.open .menu{display:block}
+  .views a{display:block;color:var(--ink);text-decoration:none;font-size:12.5px;padding:8px 10px;border-radius:8px}
+  .views a:hover{background:#1a2238}
+  .views a.cur{color:var(--neon)}
+  .views a small{color:var(--muted);display:block;font-size:10.5px}
+  .views .vh{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:6px 10px 2px}
+
+  /* overlay */
+  .overlay{position:fixed;inset:0;background:rgba(5,7,12,.78);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+  .overlay.hide{display:none}
+  .sheet{max-width:560px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow)}
+  .sheet h2{margin:0 0 6px;font-size:20px}
+  .sheet p{color:var(--ink);line-height:1.6;font-size:14.5px}
+  .sheet .analogy{background:linear-gradient(90deg,rgba(78,168,255,.12),rgba(255,178,74,.12));border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin:14px 0;font-size:14px;line-height:1.55}
+  .sheet button{margin-top:8px}
+
+  footer.badge{
+    position:fixed;left:16px;bottom:16px;z-index:20;font-family:var(--mono);font-size:11px;
+    color:var(--muted);background:rgba(8,11,18,.7);border:1px solid var(--line);
+    padding:6px 11px;border-radius:999px;
+  }
+  .kbd{font-family:var(--mono);background:#0b1019;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="brand">Curved <span class="sp">Space</span> ⇄ Curved <span class="ti">Time</span></div>
+    <div class="sub">timespace · the same falling apple, told two ways</div>
+  </div>
+  <div class="grow"></div>
+  <div class="seg" id="modeSeg" title="Audience mode">
+    <button data-mode="simple" class="on">Simple</button>
+    <button data-mode="annotated">Annotated</button>
+  </div>
+  <button class="pill" id="helpBtn">❓ What am I looking at?</button>
+</header>
+
+<main>
+  <div class="stage">
+    <div class="ptag space">CURVED SPACE — a dip in the floor</div>
+    <div class="ptag time">CURVED TIME — a slope in the clock-rate</div>
+    <canvas id="cv"></canvas>
+    <div class="flipwrap">
+      <div class="flipswitch" id="flip" title="Flip the reading (or watch it morph)">
+        <div class="flipknob" id="knob"></div>
+      </div>
+      <div class="fliplabels"><span class="l">SPACE</span><span class="r">TIME</span></div>
+      <div class="flipcap" id="flipcap">reading: split (space ⇄ time)</div>
+    </div>
+  </div>
+
+  <aside class="rail">
+    <div class="card">
+      <h3>Mass at the centre</h3>
+      <div class="chips" id="massChips"></div>
+      <label class="row">drag through the family</label>
+      <input type="range" id="massRange" min="0" max="5" step="1" value="1">
+      <div style="font-size:11px;color:var(--muted);margin-top:4px" id="massNote"></div>
+    </div>
+
+    <div class="card">
+      <h3>Make the invisible visible</h3>
+      <label class="row">Exaggeration <span id="exagVal" class="kbd">×1</span></label>
+      <input type="range" id="exag" min="1" max="160" step="1" value="40">
+      <div class="anno" id="exagAnno"></div>
+    </div>
+
+    <div class="card">
+      <h3>The flip</h3>
+      <label class="row">Morph: space ◀ — ▶ time <span id="morphVal" class="kbd"></span></label>
+      <input type="range" id="morph" min="0" max="100" step="1" value="0">
+      <div class="togline">
+        <span>Drop a test apple</span>
+        <div class="switch on" id="dropTog"><div class="k"></div></div>
+      </div>
+      <button class="btn" id="runBoth">▶ Run both</button>
+    </div>
+
+    <div class="card gpanel">
+      <h3>g-readout — gravity from a time-slope</h3>
+      <div class="gbig" id="gBig">— <small>m/s²</small></div>
+      <div style="margin-top:8px">
+        <div class="grow2"><span>scenario</span><b id="rScenario">Earth</b></div>
+        <div class="grow2"><span>clock rate at surface</span><b id="rDil">—</b></div>
+        <div class="grow2"><span>rate change / metre</span><b id="rGrad">—</b></div>
+        <div class="grow2"><span>× c² ⇒ local g</span><b id="rG">—</b></div>
+      </div>
+      <div class="anno" id="gAnno"></div>
+      <div class="disclaim" id="disclaim"></div>
+    </div>
+  </aside>
+</main>
+
+<div class="views" id="views">
+  <button class="pill" id="viewsBtn">views ▾</button>
+  <div class="menu">
+    <div class="vh">A · 1D Minkowski core</div>
+    <a href="poc.tipping-cones.html">Tipping light-cones</a>
+    <a href="poc.clock-ladder.html">Clock ladder</a>
+    <a href="poc.proper-time-grid.html">Proper-time grid</a>
+    <a class="cur" href="poc.embedding-flip.html">Curved Space ⇄ Curved Time <small>you are here</small></a>
+    <a href="poc.geodesic-race.html">The aging race</a>
+    <div class="vh">More families</div>
+    <a href="poc.time-well.html">Time-well (rubber sheet re-labelled)</a>
+    <a href="index.html">▦ Full gallery →</a>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <h2>Same apple. Two stories.</h2>
+    <p>An apple falls. On the <b style="color:var(--space-glow)">left</b> we tell the usual story:
+       <i>space is dented</i> near the planet, so the apple rolls into the dip. On the
+       <b style="color:var(--time-glow)">right</b> we tell the timespace story: space is perfectly flat,
+       but <i>time runs slower lower down</i>, and the apple drifts toward where its own clock ticks slowest.</p>
+    <div class="analogy">
+      🍎 <b>The analogy:</b> it's like a marble on a tilted tray. One person says the tray is
+      <i>bent</i>; another says the tray is flat but <i>painted with a slope of slow-motion</i>.
+      The marble rolls exactly the same either way — <b>you cannot tell which is true just by watching it fall.</b>
+    </div>
+    <p>Hit <b>Run both</b> and watch: identical path, identical landing, identical numbers — only the
+       <i>explanation</i> changes. That's the whole point. Flip the neon switch to morph one reading into the other.</p>
+    <button class="btn alt" id="overlayClose" style="width:auto;padding:9px 18px">Got it — let me play</button>
+  </div>
+</div>
+
+<footer class="badge">POC · Curved Space ⇄ Curved Time · local demo, no server</footer>
+
+<script>
+"use strict";
+/* ============================================================
+   Physics core (shared across the timespace family).
+   All numbers computed live from the canonical constants.
+   ============================================================ */
+const PHYS = {
+  c: 299792458,
+  c2: 8.98755e16,
+  G: 6.6743e-11,
+  Msun: 1.989e30
+};
+// scenario presets — canonical (§4). Black hole R derived from r_s.
+const PRESETS = [
+  { key:"flat",  name:"Flat (no mass)",  M:0,              R:6371000,    blurb:"control case — clocks synced, no slope" },
+  { key:"earth", name:"Earth",           M:5.97219e24,     R:6371000,    blurb:"g≈9.82 — the falling-apple number" },
+  { key:"sun",   name:"Sun",             M:1.989e30,       R:696340000,  blurb:"g≈274 — slope still tiny" },
+  { key:"wd",    name:"White dwarf",     M:1.989e30,       R:6000000,    blurb:"1 M☉ squeezed to ~6000 km" },
+  { key:"ns",    name:"Neutron star",    M:1.4*1.989e30,   R:12000,      blurb:"slope now blatantly visible" },
+  { key:"bh",    name:"Black hole",      M:10*1.989e30,    R:null,       blurb:"clock-rate → 0 at the horizon" }
+];
+function schwarz(M){ return 2*PHYS.G*M/PHYS.c2; }                 // r_s
+function radiusOf(p){ return p.R!==null ? p.R : schwarz(p.M)*1.06; }
+function dilation(M, r){                                          // dT(r)=√(1−2GM/rc²)
+  if (M<=0) return 1;
+  const U = PHYS.G*M/(r*PHYS.c2);
+  const x = 1 - 2*U;
+  return x<=0 ? 0 : Math.sqrt(x);
+}
+function gLocal(M, r){                                            // proper local g = GM/(r²√(1−2U))
+  if (M<=0) return 0;
+  const U = PHYS.G*M/(r*PHYS.c2);
+  const f = Math.sqrt(Math.max(1e-12, 1-2*U));
+  return PHYS.G*M/(r*r*f);
+}
+const fmtExp = (x,d=4)=> x.toExponential(d);
+const fmtSig = (x,d=4)=> { if(x===0) return "0"; const a=Math.abs(x); return (a>=1e5||a<1e-3)? x.toExponential(d-1): x.toPrecision(d); };
+
+/* ============================================================
+   State
+   ============================================================ */
+const state = {
+  presetIdx: 1,
+  exag: 40,
+  morph: 0,          // 0 = space-left/time-right ; 100 = swapped (the tween)
+  drop: true,
+  annotated: false,
+  // animation
+  running: false,
+  t0: 0,
+  apple: 0           // 0..1 progress of the fall (shared by both panels)
+};
+
+/* ============================================================
+   Canvas
+   ============================================================ */
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+let W=0, H=0, DPR=1;
+function resize(){
+  const r = cv.parentElement.getBoundingClientRect();
+  DPR = Math.min(2, window.devicePixelRatio||1);
+  W = Math.max(360, r.width); H = Math.max(320, r.height);
+  cv.width = W*DPR; cv.height = H*DPR;
+  cv.style.width=W+"px"; cv.style.height=H+"px";
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize", ()=>{ resize(); });
+
+/* ----- drawing helpers ----- */
+// dip profile (rubber-sheet cross section), normalized 0..1 by horizontal distance
+function dipShape(nx){            // nx in [-1,1] relative to centre
+  const d = Math.abs(nx);
+  return 1/(0.10 + d*1.7);        // sharp near centre, softens out
+}
+// remap a horizontal grid-line height so lines bunch toward the ground (time bunching)
+function timeRemap(v, amt){       // v in [0,1] top→bottom ; amt 0..1
+  // push toward 1 (ground) as amt grows — proper-time compression
+  return v*(1-amt) + (1-Math.pow(1-v, 1.9))*amt;
+}
+
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+/* draw one half-panel.
+   side: -1 left (space-themed colours), +1 right (time-themed colours)
+   spaceAmp/timeAmp: how strongly each deformation is applied here */
+function drawPanel(x0, x1, side, spaceAmp, timeAmp){
+  const p = PRESETS[state.presetIdx];
+  const colMain  = side<0 ? "#4ea8ff" : "#ffb24a";
+  const colGlow  = side<0 ? "#7cc4ff" : "#ffd07a";
+  const colGridA = side<0 ? "rgba(78,168,255,0.16)" : "rgba(255,178,74,0.16)";
+  const colGridB = side<0 ? "rgba(78,168,255,0.40)" : "rgba(255,178,74,0.40)";
+
+  const pw = x1-x0;
+  const cx = x0 + pw*0.5;          // centre of mass column
+  const topPad = 70, botPad = 64;
+  const top = topPad, bot = H - botPad;
+  const ph = bot - top;
+
+  // clip to the half
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, 0, pw, H); ctx.clip();
+
+  // half background tint
+  const bgGrad = ctx.createLinearGradient(0, top, 0, bot);
+  if (side<0){ bgGrad.addColorStop(0,"rgba(78,168,255,0.03)"); bgGrad.addColorStop(1,"rgba(78,168,255,0.10)"); }
+  else       { bgGrad.addColorStop(0,"rgba(255,178,74,0.03)"); bgGrad.addColorStop(1,"rgba(255,178,74,0.12)"); }
+  ctx.fillStyle = bgGrad; ctx.fillRect(x0,0,pw,H);
+
+  // exaggeration → visible dip depth & time bunching strength
+  const ex = state.exag;
+  const dipPx = Math.min(ph*0.62, (p.M>0 ? Math.log10(1+ex)*46 : 0)) * spaceAmp;
+  const timeStrength = Math.min(0.96, (p.M>0 ? Math.log10(1+ex)*0.40 : 0)) * timeAmp;
+
+  // --- clock-rate colour wash on the TIME deformation (hotter = slower clock, lower) ---
+  if (timeStrength>0.02){
+    for (let i=0;i<22;i++){
+      const v = i/21;                       // top→bottom
+      const yy = top + timeRemap(v, timeStrength)*ph;
+      const slow = Math.pow(v,1.3);         // lower = slower clock
+      ctx.fillStyle = side<0
+        ? `rgba(124,196,255,${0.05*slow})`
+        : `rgba(255,150,40,${0.10*slow})`;
+      ctx.fillRect(x0, yy, pw, ph/20);
+    }
+  }
+
+  // --- warped grid ---
+  const cols = 11, rows = 9;
+  // vertical lines
+  ctx.lineWidth = 1;
+  for (let c=0;c<=cols;c++){
+    const fx = c/cols;
+    const gx = x0 + fx*pw;
+    const nx = (gx - cx)/(pw*0.5);          // -1..1
+    ctx.beginPath();
+    for (let rr=0; rr<=rows; rr++){
+      const fy = rr/rows;
+      // vertical dip displacement (space curvature) strongest near centre & ground
+      const dip = (dipShape(nx)/dipShape(0)) * dipPx * Math.pow(fy,0.6);
+      // time remap squeezes the y of each node
+      const vy = timeRemap(fy, timeStrength);
+      const yy = top + vy*ph + dip;
+      // horizontal pinch toward centre for space dip (funnel look)
+      const pinch = (dip/ (ph)) * (gx-cx) * 0.35;
+      const xx = gx - pinch;
+      if (rr===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy);
+    }
+    ctx.strokeStyle = (c===Math.round(cols/2))? colGridB : colGridA;
+    ctx.stroke();
+  }
+  // horizontal lines (these are the isochrones / floor levels)
+  for (let rr=0; rr<=rows; rr++){
+    const fy = rr/rows;
+    ctx.beginPath();
+    for (let c=0;c<=cols;c++){
+      const fx=c/cols, gx=x0+fx*pw, nx=(gx-cx)/(pw*0.5);
+      const dip=(dipShape(nx)/dipShape(0))*dipPx*Math.pow(fy,0.6);
+      const vy=timeRemap(fy,timeStrength);
+      const yy=top+vy*ph+dip;
+      const pinch=(dip/ph)*(gx-cx)*0.35;
+      const xx=gx-pinch;
+      if (c===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy);
+    }
+    // emphasise the lowest few lines on the TIME side (bunching)
+    const emph = timeStrength>0.1 && rr>rows-3;
+    ctx.strokeStyle = emph ? colGridB : colGridA;
+    ctx.lineWidth = emph ? 1.6 : 1;
+    ctx.stroke();
+  }
+  ctx.lineWidth = 1;
+
+  // --- the mass ---
+  const massY = bot;
+  const mr = p.M>0 ? Math.min(34, 10+Math.log10(p.M/1e22+1)*3.0) : 0;
+  if (p.M>0){
+    const mg = ctx.createRadialGradient(cx, massY, 2, cx, massY, mr*2.4);
+    mg.addColorStop(0, p.key==="bh"?"#000":"#fff");
+    mg.addColorStop(0.4, colGlow);
+    mg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = mg;
+    ctx.beginPath(); ctx.arc(cx, massY, mr*2.0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = p.key==="bh" ? "#05070c" : colMain;
+    ctx.beginPath(); ctx.arc(cx, massY, mr, 0, Math.PI*2); ctx.fill();
+    if (p.key==="bh"){
+      ctx.strokeStyle = colGlow; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(cx, massY, mr, 0, Math.PI*2); ctx.stroke();
+    }
+  }
+
+  // --- side label of which reading dominates here ---
+  const dominTime = timeAmp>spaceAmp;
+  ctx.font = "600 11px system-ui";
+  ctx.fillStyle = dominTime ? colGlow : colGlow;
+  ctx.globalAlpha = 0.8;
+  ctx.textAlign = side<0 ? "left":"right";
+  const lab = dominTime ? "↳ explanation: clocks slow downward" : "↳ explanation: the floor is dented";
+  ctx.fillText(lab, side<0? x0+14 : x1-14, bot+26);
+  ctx.globalAlpha = 1; ctx.textAlign="start";
+
+  // --- the falling apple (shared progress) ---
+  if (state.drop){
+    const prog = state.apple;                  // 0 top → 1 ground
+    const fy = lerp(0.08, 0.97, prog);
+    const nx = 0;                              // falls straight down the centre column
+    const gx = cx;
+    const dip = dipPx*Math.pow(fy,0.6);
+    const vy = timeRemap(fy, timeStrength);
+    const ay = top + vy*ph + dip;
+    const ax = gx;
+    // apple
+    ctx.beginPath(); ctx.arc(ax, ay, 8, 0, Math.PI*2);
+    ctx.fillStyle = "#ff5566"; ctx.fill();
+    ctx.strokeStyle="#fff"; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.fillStyle="#7bd66a"; ctx.fillRect(ax-1.5, ay-13, 3, 6); // stalk
+    // trail
+    ctx.strokeStyle = "rgba(255,85,102,0.35)"; ctx.lineWidth=2;
+    ctx.beginPath();
+    for (let s=0;s<=20;s++){
+      const sp = (prog*s/20);
+      const sfy = lerp(0.08,0.97,sp);
+      const sdip = dipPx*Math.pow(sfy,0.6);
+      const svy = timeRemap(sfy,timeStrength);
+      const sy = top+svy*ph+sdip;
+      if (s===0) ctx.moveTo(cx,sy); else ctx.lineTo(cx,sy);
+    }
+    ctx.stroke(); ctx.lineWidth=1;
+
+    // a tiny clock on the TIME side that visibly slows as it descends
+    if (dominTime && p.M>0){
+      const rate = dilationVisual(p, fy);
+      drawMiniClock(ax+18, ay, 9, rate, colGlow);
+    }
+  }
+
+  ctx.restore();
+}
+
+// visual clock rate along the fall — uses real dilation between top & surface, exaggerated for the slow end
+function dilationVisual(p, fy){
+  if (p.M<=0) return 1;
+  const R = radiusOf(p);
+  const rTop = R + (1-0)*  (p.key==="ns"||p.key==="bh"? R*4 : R*0.0002 + 8e6);
+  // map fy(0..1) to radius between a high point and the surface
+  const rHere = lerp(rTop, R, fy);
+  const d = dilation(p.M, rHere);
+  // exaggerate the visual swing so the slow-down is watchable
+  const ex = Math.min(1, Math.log10(1+state.exag)/2.2);
+  return 1 - (1-d)*(1 + ex*900);  // clamp later
+}
+function drawMiniClock(x,y,r,rate, col){
+  const a = clamp((rate),0,1);
+  ctx.save();
+  ctx.strokeStyle=col; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke();
+  // hand angle proportional to a global phase × local rate
+  const ph2 = (performance.now()/600) * a;
+  ctx.strokeStyle="#fff"; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(x,y);
+  ctx.lineTo(x+Math.sin(ph2)*r*0.8, y-Math.cos(ph2)*r*0.8); ctx.stroke();
+  ctx.restore();
+}
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+
+/* ============================================================
+   Render loop
+   ============================================================ */
+function draw(){
+  ctx.clearRect(0,0,W,H);
+
+  // morph 0..1 ; left amp / right amp for each deformation
+  const m = state.morph/100;
+  // left panel: space dominant at m=0, gains time at m=1
+  const Lspace = 1-m, Ltime = m;
+  // right panel: time dominant at m=0, gains space at m=1
+  const Rspace = m, Rtime = 1-m;
+
+  drawPanel(0,      W/2, -1, Lspace, Ltime);
+  drawPanel(W/2,    W,   +1, Rspace, Rtime);
+
+  // central divider neon line
+  const dg = ctx.createLinearGradient(W/2-2,0,W/2+2,0);
+  dg.addColorStop(0,"rgba(78,168,255,0.0)");
+  dg.addColorStop(0.5,"rgba(54,245,201,0.9)");
+  dg.addColorStop(1,"rgba(255,178,74,0.0)");
+  ctx.fillStyle=dg; ctx.fillRect(W/2-2,0,4,H);
+
+  // "identical prediction" banner when running
+  if (state.drop){
+    ctx.font="700 12px system-ui"; ctx.textAlign="center";
+    ctx.fillStyle="rgba(54,245,201,0.85)";
+    ctx.fillText("same height · same instant · same landing — identical prediction", W/2, H-22);
+    ctx.textAlign="start";
+  }
+
+  // advance the fall
+  if (state.running){
+    state.apple += 0.011 + state.apple*0.02;     // accelerating fall (eases in)
+    if (state.apple>=1){ state.apple=1; state.running=false; }
+  }
+  requestAnimationFrame(draw);
+}
+
+/* ============================================================
+   Readouts
+   ============================================================ */
+function updateReadout(){
+  const p = PRESETS[state.presetIdx];
+  const R = radiusOf(p);
+  const dil = dilation(p.M, R);
+  const g = gLocal(p.M, R);
+  const grad = g/PHYS.c2;
+
+  document.getElementById("rScenario").textContent = p.name;
+  document.getElementById("rDil").textContent = p.M<=0 ? "1 (flat)" :
+      (dil>0.9999 ? dil.toFixed(11) : dil.toFixed(6));
+  document.getElementById("rGrad").textContent = p.M<=0 ? "0 /m" : fmtExp(grad,4)+" /m";
+  document.getElementById("rG").textContent = p.M<=0 ? "0 m/s²" : fmtSig(g,5)+" m/s²";
+  document.getElementById("gBig").innerHTML = (p.M<=0? "0":fmtSig(g,4)) + ' <small>m/s²  (gravity = c² × time-slope)</small>';
+
+  // annotations
+  document.getElementById("gAnno").innerHTML = p.M<=0
+    ? "Flat control: no temporal gradient, so g = 0. Both readings are trivially identical."
+    : `dilation dT = √(1−2GM/rc²) = <b>${dil>0.999999?dil.toFixed(12):dil.toFixed(7)}</b>. `
+      + `Slope of clock-rate with height = <b>${fmtExp(grad,4)}</b> per metre; multiply by c² (8.98755e16) `
+      + `and you recover the local acceleration <b>${fmtSig(g,5)} m/s²</b> — no force invoked.`
+      + (p.key==="earth" ? ` <br>Canonical Earth chain: U=6.9613e-10, dT=0.99999999930387, 1.0926e-16 ×c² = <b>9.8198 m/s²</b>.` : "");
+
+  document.getElementById("exagAnno").innerHTML =
+    `True scale: this slope is ≈${p.M<=0?"0":fmtExp(grad,3)} per metre — utterly invisible. `
+    + `The slider amplifies only the <i>picture</i>, never the physics. Current visual boost ×${state.exag}.`;
+
+  document.getElementById("disclaim").innerHTML =
+    "Honesty note — GR's measurable predictions are <b>unchanged</b>; flipping the switch only re-interprets "
+    + "what the same line element ds² means. A coordinate change leaves ds² invariant: this is epistemology, not new physics.";
+
+  document.getElementById("massNote").textContent = p.blurb;
+}
+
+/* ============================================================
+   Controls wiring
+   ============================================================ */
+// mass chips
+const chipsEl = document.getElementById("massChips");
+PRESETS.forEach((p,i)=>{
+  const b=document.createElement("button");
+  b.className="chip"+(i===state.presetIdx?" on":"");
+  b.textContent=p.name; b.dataset.i=i;
+  b.onclick=()=>{ setPreset(i); };
+  chipsEl.appendChild(b);
+});
+const massRange = document.getElementById("massRange");
+function setPreset(i){
+  state.presetIdx=i; massRange.value=i;
+  [...chipsEl.children].forEach((c,ci)=>c.classList.toggle("on",ci===i));
+  // reset the fall so the new field is felt
+  state.apple=0; state.running=false;
+  updateReadout();
+}
+massRange.oninput=()=> setPreset(+massRange.value);
+
+const exag=document.getElementById("exag");
+exag.oninput=()=>{ state.exag=+exag.value; document.getElementById("exagVal").textContent="×"+state.exag; updateReadout(); };
+
+const morph=document.getElementById("morph");
+function syncMorphUI(){
+  const m=state.morph;
+  document.getElementById("morphVal").textContent=m+"%";
+  document.getElementById("knob").style.left = (3 + (138-46)*(m/100)) + "px";
+  let cap;
+  if (m<8) cap="reading: SPACE-left · TIME-right";
+  else if (m>92) cap="reading: swapped — and nothing changed";
+  else cap="morphing… same geometry, two readings";
+  document.getElementById("flipcap").textContent=cap;
+}
+morph.oninput=()=>{ state.morph=+morph.value; syncMorphUI(); };
+
+// the neon flip toggles morph 0<->100 smoothly
+let flipAnim=null;
+document.getElementById("flip").onclick=()=>{
+  const target = state.morph<50 ? 100 : 0;
+  if (flipAnim) cancelAnimationFrame(flipAnim);
+  const start=state.morph, t0=performance.now(), dur=600;
+  const step=(t)=>{
+    const k=clamp((t-t0)/dur,0,1);
+    const e = k<0.5? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
+    state.morph = Math.round(start+(target-start)*e);
+    morph.value=state.morph; syncMorphUI();
+    if (k<1) flipAnim=requestAnimationFrame(step);
+  };
+  flipAnim=requestAnimationFrame(step);
+};
+
+document.getElementById("dropTog").onclick=function(){
+  state.drop=!state.drop; this.classList.toggle("on",state.drop);
+};
+document.getElementById("runBoth").onclick=()=>{
+  state.apple=0; state.running=true; state.drop=true;
+  document.getElementById("dropTog").classList.add("on");
+};
+
+// mode toggle
+document.getElementById("modeSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  state.annotated = b.dataset.mode==="annotated";
+  document.body.classList.toggle("annotated", state.annotated);
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle("on",x===b));
+});
+
+// help overlay
+const overlay=document.getElementById("overlay");
+document.getElementById("helpBtn").onclick=()=>overlay.classList.remove("hide");
+document.getElementById("overlayClose").onclick=()=>overlay.classList.add("hide");
+overlay.onclick=e=>{ if(e.target===overlay) overlay.classList.add("hide"); };
+
+// views menu
+const views=document.getElementById("views");
+document.getElementById("viewsBtn").onclick=()=>views.classList.toggle("open");
+document.addEventListener("click",e=>{ if(!views.contains(e.target)) views.classList.remove("open"); });
+
+// keyboard niceties
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") overlay.classList.add("hide");
+  if(e.key===" "){ e.preventDefault(); document.getElementById("runBoth").click(); }
+  if(e.key.toLowerCase()==="f") document.getElementById("flip").click();
+});
+
+/* ============================================================
+   Boot
+   ============================================================ */
+resize();
+setPreset(1);
+syncMorphUI();
+updateReadout();
+requestAnimationFrame(draw);
+// show overlay first-run
+overlay.classList.remove("hide");
+</script>
+</body>
+</html>

@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Shells (the onion) · Timespace POC</title>
+<style>
+  /* ---- Palette: medical / MRI cutaway — translucent teal shells on black, a hot core ---- */
+  :root{
+    --bg:#04080a;
+    --bg2:#06121544;
+    --ink:#cfeef0;
+    --ink-dim:#6f9698;
+    --teal:#26d6cf;
+    --teal-soft:#1d8f8c;
+    --hot:#ff7a3c;
+    --hot2:#ffd27a;
+    --line:#123c3e;
+    --panel:#07171ad9;
+    --panel-edge:#15494c;
+    --accent:#39e6df;
+    --warn:#ffb454;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+  canvas{display:block;position:absolute;inset:0}
+  .titlebar{
+    position:fixed;top:14px;left:18px;z-index:6;pointer-events:none;
+    text-shadow:0 1px 14px #000a;
+  }
+  .titlebar h1{margin:0;font-size:16px;letter-spacing:.5px;font-weight:650;color:#dffafa}
+  .titlebar p{margin:2px 0 0;font-size:11.5px;color:var(--ink-dim);letter-spacing:.3px}
+
+  /* ---------- shared control panel ---------- */
+  .panel{
+    position:fixed;left:18px;bottom:18px;z-index:6;width:312px;max-width:calc(100vw - 36px);
+    background:linear-gradient(180deg,#08191cdb,#05121468);
+    border:1px solid var(--panel-edge);border-radius:13px;
+    padding:13px 14px 12px;backdrop-filter:blur(7px);
+    box-shadow:0 12px 40px #000a, inset 0 0 0 1px #ffffff06;
+  }
+  .panel h2{margin:0 0 9px;font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--teal)}
+  .row{display:flex;align-items:center;gap:9px;margin:9px 0}
+  .row label{font-size:11.5px;color:var(--ink-dim);min-width:80px;letter-spacing:.3px}
+  input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:3px;
+    background:linear-gradient(90deg,var(--teal-soft),var(--teal));outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+    background:#eafffe;border:2px solid var(--teal);cursor:pointer;box-shadow:0 0 9px var(--accent)}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:#eafffe;
+    border:2px solid var(--teal);cursor:pointer}
+  .val{font-family:var(--mono);font-size:11px;color:var(--accent);min-width:54px;text-align:right}
+
+  .seg{display:flex;border:1px solid var(--panel-edge);border-radius:8px;overflow:hidden}
+  .seg button{flex:1;background:transparent;color:var(--ink-dim);border:0;padding:7px 4px;font-size:11.5px;
+    cursor:pointer;letter-spacing:.4px;font-family:var(--sans)}
+  .seg button.on{background:var(--teal);color:#022;font-weight:650}
+
+  .massbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .massbtns button{background:#0a2226;color:var(--ink-dim);border:1px solid var(--panel-edge);border-radius:7px;
+    padding:6px 2px;font-size:10.5px;cursor:pointer;font-family:var(--sans);transition:.12s}
+  .massbtns button.on{background:linear-gradient(180deg,#0f3a3d,#0a2629);color:#eafffe;border-color:var(--teal);
+    box-shadow:0 0 0 1px var(--teal) inset}
+
+  .toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11.5px;color:var(--ink-dim)}
+  .toggle .box{width:34px;height:18px;border-radius:10px;background:#0c2a2d;border:1px solid var(--panel-edge);
+    position:relative;transition:.15s}
+  .toggle .box::after{content:"";position:absolute;top:1px;left:1px;width:14px;height:14px;border-radius:50%;
+    background:var(--ink-dim);transition:.15s}
+  .toggle.on .box{background:var(--teal)}
+  .toggle.on .box::after{left:17px;background:#022}
+
+  /* ---------- g-readout ---------- */
+  .greadout{
+    position:fixed;right:18px;bottom:18px;z-index:6;width:286px;max-width:calc(100vw - 36px);
+    background:linear-gradient(180deg,#0a1c20e6,#06121466);border:1px solid var(--panel-edge);
+    border-radius:13px;padding:12px 14px;backdrop-filter:blur(7px);box-shadow:0 12px 40px #000a;
+  }
+  .greadout h2{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--hot2)}
+  .greadout .big{font-family:var(--mono);font-size:25px;color:#fff;line-height:1.05}
+  .greadout .big b{color:var(--hot)}
+  .greadout .sub{font-size:11px;color:var(--ink-dim);margin-top:3px;line-height:1.45}
+  .kv{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;margin-top:5px;
+    color:var(--ink);border-top:1px dashed #1c4d4f;padding-top:5px}
+  .kv span:first-child{color:var(--ink-dim)}
+  .kv span:last-child{color:var(--accent)}
+  .disclaimer{font-size:10px;color:#7fae9a;margin-top:9px;line-height:1.4;border-top:1px solid #143f33;padding-top:7px;display:none}
+  body.annot .disclaimer{display:block}
+
+  /* ---------- views switcher ---------- */
+  .views{position:fixed;top:14px;right:18px;z-index:9}
+  .views>button{background:var(--panel);color:var(--ink);border:1px solid var(--panel-edge);border-radius:9px;
+    padding:8px 13px;font-size:12px;cursor:pointer;letter-spacing:.5px;backdrop-filter:blur(6px)}
+  .views>button:hover{border-color:var(--teal)}
+  .vmenu{position:absolute;top:42px;right:0;width:268px;max-height:74vh;overflow:auto;display:none;
+    background:#06161acc;border:1px solid var(--panel-edge);border-radius:11px;padding:7px;backdrop-filter:blur(10px);
+    box-shadow:0 18px 50px #000c}
+  .vmenu.open{display:block}
+  .vmenu .grp{font-size:9.5px;text-transform:uppercase;letter-spacing:1.6px;color:var(--teal-soft);
+    margin:9px 8px 3px}
+  .vmenu a{display:block;padding:6px 9px;border-radius:7px;color:var(--ink-dim);text-decoration:none;font-size:12px}
+  .vmenu a:hover{background:#0e2d30;color:var(--ink)}
+  .vmenu a.cur{background:var(--teal);color:#022;font-weight:650}
+
+  /* ---------- overlay ---------- */
+  .overlay{position:fixed;inset:0;z-index:20;background:#020608ee;backdrop-filter:blur(3px);
+    display:flex;align-items:center;justify-content:center;padding:24px}
+  .overlay.hidden{display:none}
+  .card{max-width:560px;background:linear-gradient(180deg,#0a1f23,#06141699);border:1px solid var(--panel-edge);
+    border-radius:16px;padding:26px 28px;box-shadow:0 20px 70px #000}
+  .card h3{margin:0 0 6px;color:var(--teal);font-size:20px;letter-spacing:.3px}
+  .card .lead{font-size:14.5px;line-height:1.6;color:#dff}
+  .card .analogy{margin:15px 0;padding:13px 15px;background:#08272a;border-left:3px solid var(--hot);
+    border-radius:8px;font-size:13.5px;line-height:1.55;color:#ffe9d8}
+  .card ul{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink-dim);line-height:1.7}
+  .card button{margin-top:18px;background:var(--teal);color:#022;border:0;border-radius:9px;padding:10px 20px;
+    font-size:13px;font-weight:650;cursor:pointer}
+  .help-fab{position:fixed;left:18px;top:60px;z-index:6;background:var(--panel);border:1px solid var(--panel-edge);
+    color:var(--ink);border-radius:20px;padding:7px 14px;font-size:12px;cursor:pointer;backdrop-filter:blur(6px)}
+  .help-fab:hover{border-color:var(--hot)}
+
+  .footer{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:5;font-family:var(--mono);
+    font-size:10.5px;color:#3f6264;letter-spacing:.5px;pointer-events:none;white-space:nowrap}
+
+  .hint{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:5;font-size:11px;color:var(--ink-dim);
+    background:#05121466;border:1px solid #103133;border-radius:20px;padding:5px 13px;backdrop-filter:blur(5px)}
+  @media (max-width:760px){ .greadout{display:none} .hint{display:none} }
+</style>
+</head>
+<body class="simple">
+
+<canvas id="scene"></canvas>
+
+<div class="titlebar">
+  <h1>Time Shells &nbsp;·&nbsp; the onion</h1>
+  <p id="subtitle">Nested surfaces of equal clock-rate · drag to rotate the cutaway</p>
+</div>
+
+<div class="hint" id="hint">drag = rotate &nbsp;·&nbsp; scroll = zoom</div>
+
+<button class="help-fab" id="helpFab">? &nbsp;What am I looking at?</button>
+
+<!-- views switcher -->
+<div class="views">
+  <button id="viewsBtn">views ▾</button>
+  <div class="vmenu" id="vmenu"></div>
+</div>
+
+<!-- control panel -->
+<div class="panel">
+  <h2>Controls</h2>
+
+  <div class="row" style="margin-top:2px">
+    <div class="seg" style="flex:1" id="modeSeg">
+      <button data-mode="simple" class="on">Simple</button>
+      <button data-mode="annot">Annotated</button>
+    </div>
+  </div>
+
+  <div class="row"><label style="min-width:auto">Mass</label></div>
+  <div class="massbtns" id="massBtns"></div>
+  <div class="row" style="margin-top:11px">
+    <label>fine</label>
+    <input type="range" id="massSlider" min="0" max="5" step="0.001" value="1">
+    <span class="val" id="massVal">Earth</span>
+  </div>
+
+  <div class="row">
+    <label>Exaggerate</label>
+    <input type="range" id="exag" min="1" max="60" step="0.1" value="1">
+    <span class="val" id="exagVal">×1</span>
+  </div>
+
+  <div class="row">
+    <label>Peel layers</label>
+    <input type="range" id="peel" min="0" max="8" step="1" value="0">
+    <span class="val" id="peelVal">0</span>
+  </div>
+
+  <div class="row" style="justify-content:space-between">
+    <div class="toggle" id="dropToggle"><div class="box"></div><span>Drop a clock</span></div>
+    <div class="toggle" id="labelToggle"><div class="box"></div><span>Shell labels</span></div>
+  </div>
+</div>
+
+<!-- g-readout -->
+<div class="greadout">
+  <h2>g-readout · the punchline</h2>
+  <div class="big">g ≈ <b id="gBig">9.82</b> <span style="font-size:13px;color:#9fd">m/s²</span></div>
+  <div class="sub" id="gSub">the temporal gradient across 1&nbsp;m, times c².</div>
+  <div class="kv"><span>surface clock-rate dT</span><span id="kDt">0.99999999930</span></div>
+  <div class="kv"><span>gradient / metre</span><span id="kFrac">1.0926e-16</span></div>
+  <div class="kv"><span>× c² =</span><span id="kG">9.8198 m/s²</span></div>
+  <div class="kv"><span>innermost shell r</span><span id="kR">6 371 km</span></div>
+  <div class="kv" style="color:#ffd9b0"><span style="color:#caa">Earth money-result</span><span style="color:#ffd9b0">1.0926e-16 × c² = 9.8198 m/s²</span></div>
+  <div class="disclaimer" id="disc">GR's measurable predictions are unchanged; this re-interprets what the same maths
+    means — "gravity" is read as the slope of the clock-rate field, not a force.</div>
+</div>
+
+<!-- overlay -->
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h3>You're looking at time, sliced open.</h3>
+    <p class="lead">Around any heavy thing, time runs at different speeds at different distances. Draw a
+      surface through all the points where clocks tick at the <em>same</em> rate and you get a <b>shell</b>.
+      Stack the shells and you get an onion of time.</p>
+    <div class="analogy">Gravity is a stack of time-layers. <b>Falling</b> isn't being pulled — it's just
+      dropping inward through the onion, into ever-slower layers. The layers crowd together as you near the
+      mass: that crowding <em>is</em> the gradient we feel as weight.</div>
+    <ul>
+      <li>Drag to rotate the cutaway · scroll to zoom.</li>
+      <li>Change the <b>Mass</b> — heavier bodies grow more, slower shells.</li>
+      <li>Turn up <b>Exaggerate</b>: the real effect is microscopic, so we inflate it to see it.</li>
+      <li>Flip to <b>Annotated</b> for real radii, real clock-rates, and the formula.</li>
+    </ul>
+    <button id="overlayClose">Got it — show me the onion</button>
+  </div>
+</div>
+
+<div class="footer">POC · Time Shells (the onion) · local demo, no server</div>
+
+<script>
+"use strict";
+/* ============================================================================
+   TIME SHELLS — isochron-shells
+   Nested surfaces of equal clock-rate around a mass, drawn as a cut-open onion.
+   Physics is real: dT(r) = sqrt(1 - 2GM/(r c^2)).  Exaggeration scales VISUAL only.
+   ========================================================================== */
+
+// ---- canonical constants (requirements §4) --------------------------------
+const C  = 299792458;            // m/s
+const C2 = C * C;                // 8.98755e16 m^2/s^2 (shown rounded in UI)
+const G  = 6.6743e-11;           // gravitational constant
+
+// ---- mass scenarios (requirements §4, VERBATIM) ---------------------------
+const SCEN = [
+  { name:"Flat",         M:0,                 R:1,         note:"no gradient — clocks synced" },
+  { name:"Earth",        M:5.97219e24,        R:6371000 },
+  { name:"Sun",          M:1.989e30,          R:696340000 },
+  { name:"White dwarf",  M:1.989e30,          R:6000000 },
+  { name:"Neutron star", M:1.4*1.989e30,      R:12000 },
+  { name:"Black hole",   M:10*1.989e30,       R:null }   // R := Schwarzschild radius
+];
+SCEN.forEach(s=>{ if(s.R===null) s.R = 2*G*s.M/C2; });   // horizon radius
+
+// ---- physics --------------------------------------------------------------
+const clockRate = (M,r)=>{ const s = 1 - 2*G*M/(r*C2); return s>0 ? Math.sqrt(s) : 0; };
+
+// radius at which the clock-rate equals a target dT:  r = 2GM / (c^2 (1-dT^2))
+const radiusForDt = (M,dT)=> 2*G*M / (C2*(1 - dT*dT));
+
+// g-readout: c^2 * (fractional change of clock-rate over 1 m), numerically stable.
+// = c^2 * (1 - dT(R)/dT(R+1)) computed via  delta/(1+sqrt(1-delta))  to dodge
+// double-precision cancellation. Reproduces the canonical 9.8198 for Earth.
+function gReadout(M,R){
+  if(M<=0) return { g:0, frac:0 };
+  const rs   = 2*G*M/C2;
+  const Uup  = G*M/((R+1)*C2);
+  const denom= 1 - 2*Uup;
+  if(denom<=0) return { g:Infinity, frac:Infinity };
+  const delta = (rs/(R*(R+1)))/denom;
+  if(delta>=1) return { g:Infinity, frac:Infinity };
+  const frac = delta/(1+Math.sqrt(1-delta));   // fractional clock-rate change per metre
+  return { g: C2*frac, frac };
+}
+
+// ---- formatting helpers ---------------------------------------------------
+const fmtR = m=>{
+  if(!isFinite(m)) return "∞";
+  if(m>=1.4959787e11) return (m/1.4959787e11).toFixed(2)+" AU";
+  if(m>=1e6) return (m/1000).toLocaleString(undefined,{maximumFractionDigits:0})+" km";
+  if(m>=1000) return (m/1000).toFixed(2)+" km";
+  return m.toFixed(0)+" m";
+};
+const fmtDt = dT=>{
+  if(dT===0) return "0 (frozen)";
+  if(dT>0.9999) return dT.toFixed(14);
+  return dT.toFixed(6);
+};
+const fmtG = g=>{
+  if(!isFinite(g)) return "→ ∞";
+  if(g>=1e6) return g.toExponential(3);
+  if(g>=100) return g.toFixed(1);
+  return g.toFixed(2);
+};
+const fmtExp = x=> x===0 ? "0" : x.toExponential(4).replace("e","e");
+
+// ===========================================================================
+//  STATE
+// ===========================================================================
+const state = {
+  scenIndex: 1,          // continuous via slider; integer for presets
+  mass: 1.0,             // slider value 0..5 (interp across scenarios)
+  exag: 1,
+  peel: 0,
+  mode: "simple",
+  drop: false,
+  labels: true,
+  // camera
+  tilt: 0.62,            // 0 = edge-on, larger = more top-down  (radians-ish)
+  spin: 0,
+  zoom: 1,
+  // animation
+  fallT: 0,              // 0 (outer) .. 1 (core) for dropped clock
+  ticks: 0
+};
+
+// ===========================================================================
+//  CANVAS
+// ===========================================================================
+const cv = document.getElementById("scene");
+const ctx = cv.getContext("2d");
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio||1);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  cv.style.width = W+'px'; cv.style.height = H+'px';
+  cv.width = W*DPR; cv.height = H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize", resize); resize();
+
+// ===========================================================================
+//  SCENARIO INTERPOLATION (the fine slider blends between presets)
+// ===========================================================================
+function currentScenario(){
+  const t = state.mass;                 // 0..5
+  const i = Math.max(0, Math.min(SCEN.length-2, Math.floor(t)));
+  const f = t - i;
+  const a = SCEN[i], b = SCEN[i+1];
+  // log-interpolate mass & radius for a smooth feel; snap to presets at integers
+  const lerp = (x,y)=> x*(1-f)+y*f;
+  const logl = (x,y)=> Math.exp( Math.log(Math.max(x,1e-30))*(1-f) + Math.log(Math.max(y,1e-30))*f );
+  const M = (a.M===0||b.M===0) ? lerp(a.M,b.M) : logl(a.M,b.M);
+  const R = logl(a.R,b.R);
+  const nm = f<0.04 ? a.name : (f>0.96 ? b.name : a.name+" → "+b.name);
+  const note = (a.note&&f<0.5)?a.note:(b.note&&f>=0.5?b.note:"");
+  return { name:nm, M, R, note };
+}
+
+// ===========================================================================
+//  SHELL MODEL — fixed dT steps; radii bunch toward the mass (the gradient)
+// ===========================================================================
+function buildShells(sc){
+  if(sc.M<=0) return { shells:[], dTsurf:1 };
+  const dTsurf = clockRate(sc.M, sc.R);          // slowest visible clock-rate
+  const span = 1 - dTsurf;                        // total deficit at surface
+  if(span<=0) return { shells:[], dTsurf:1 };
+
+  const N = 12;                                   // fixed dT steps
+  // outer reference: a shell whose clock-rate sits most of the way back to 1
+  const dTouterRef = dTsurf + span*0.86;
+  const rRef = radiusForDt(sc.M, dTouterRef);
+  const rMin = sc.R;
+  const denom = Math.max(rRef - rMin, 1e-30);
+
+  const shells = [];
+  for(let i=0;i<N;i++){
+    const dT = dTsurf + span*(i/(N-1));           // EQUAL clock-rate steps
+    const rReal = radiusForDt(sc.M, Math.min(dT, 0.999999999999999));
+    // normalized real radius (0 at surface .. 1 at outer ref) — bunches near mass
+    let norm = (rReal - rMin)/denom;
+    norm = Math.max(0, Math.min(1.25, norm));
+    shells.push({ dT, deficit:1-dT, rReal, norm, i });
+  }
+  return { shells, dTsurf };
+}
+
+// map a normalized radius -> screen radius, exaggeration warps the bunching
+function screenRadius(norm, coreR, maxR){
+  const p = 1/(1 + (state.exag-1)*0.012);          // higher exag → push inward → more bunch
+  const f = Math.pow(Math.max(0,Math.min(1,norm/1.25)), p);
+  return coreR + (maxR-coreR)*f;
+}
+
+// ===========================================================================
+//  RENDER
+// ===========================================================================
+function draw(){
+  const sc = currentScenario();
+  const { shells, dTsurf } = buildShells(sc);
+  const cx = W*0.5, cy = H*0.52;
+  const baseMax = Math.min(W,H)*0.40*state.zoom;
+  const coreR = Math.max(10, baseMax*0.07);
+  const sy = 0.30 + 0.62*Math.sin(state.tilt);     // vertical squash from tilt
+  const isAnnot = state.mode==="annot";
+
+  // background
+  ctx.clearRect(0,0,W,H);
+  paintBackdrop(cx,cy,baseMax);
+
+  const visN = Math.max(0, shells.length - state.peel);
+  const drawn = shells.slice(0, visN);             // peel removes OUTER shells
+
+  // --- far hemisphere interior (back wall) gives the cut-open 3D read ---
+  for(let k=drawn.length-1;k>=0;k--){
+    const s = drawn[k];
+    const r = screenRadius(s.norm, coreR, baseMax);
+    const ry = r*sy;
+    // back inner surface: upper arc, faint translucent teal
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,r,ry, 0, Math.PI*1.0, Math.PI*2.0);
+    const shade = 1 - s.i/(drawn.length);
+    ctx.strokeStyle = `rgba(38,214,207,${0.05+0.06*shade})`;
+    ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  // --- the flat cross-section disc: concentric isochron rings (the reveal) ---
+  // draw outer→inner so inner rings sit on top
+  for(let k=drawn.length-1;k>=0;k--){
+    const s = drawn[k];
+    const r  = screenRadius(s.norm, coreR, baseMax);
+    const ry = r*sy;
+    const rIn = k>0 ? screenRadius(drawn[k-1].norm, coreR, baseMax) : coreR;
+    const rIny= rIn*sy;
+
+    // annular band fill (teal, slower shells = warmer toward core)
+    const heat = 1 - s.dT;                          // deficit drives warmth
+    const warm = Math.min(1, heat/Math.max(0.0001, (1-dTsurf))); // 0..1 surface=1
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,r,ry,0,0,Math.PI*2);
+    ctx.ellipse(cx,cy,rIn,rIny,0,0,Math.PI*2);
+    ctx.closePath();
+    ctx.fillStyle = bandFill(cx,cy,r,warm,k,drawn.length);
+    ctx.fill("evenodd");
+
+    // bright rim of the shell
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,r,ry,0,0,Math.PI*2);
+    ctx.strokeStyle = `rgba(120,255,247,${0.55-0.28*(k/drawn.length)})`;
+    ctx.lineWidth = 1.4; ctx.stroke();
+  }
+
+  // --- hot core ---
+  paintCore(cx,cy,coreR,sc);
+
+  // --- shell labels (Annotated shows real values) ---
+  if(state.labels && drawn.length){
+    drawn.forEach((s,k)=>{
+      if(k%1!==0) return;
+      const r = screenRadius(s.norm, coreR, baseMax);
+      const ang = -Math.PI*0.5 - 0.0;
+      const lx = cx + Math.cos(ang)*r*1.0;
+      const ly = cy + Math.sin(ang)*r*sy;
+      labelShell(lx,ly,s,k,drawn.length,isAnnot,sc);
+    });
+  }
+
+  // --- dropped clock descending shell by shell ---
+  if(state.drop) drawFaller(cx,cy,coreR,baseMax,drawn,dTsurf,sc,isAnnot);
+
+  // --- on-canvas mini caption ---
+  caption(sc, dTsurf, drawn.length, isAnnot);
+}
+
+function paintBackdrop(cx,cy,maxR){
+  // vignette + faint reticle (MRI scanner read-out vibe)
+  const g = ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*0.7);
+  g.addColorStop(0,"#06181b"); g.addColorStop(1,"#03070900");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(30,90,92,0.10)"; ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(cx-maxR*1.3,cy); ctx.lineTo(cx+maxR*1.3,cy);
+  ctx.moveTo(cx,cy-maxR*1.3); ctx.lineTo(cx,cy+maxR*1.3);
+  ctx.stroke();
+}
+
+function bandFill(cx,cy,r,warm,k,n){
+  const a = 0.10 + 0.10*(1-k/n);                   // inner bands slightly more opaque
+  // blend teal → hot as shells get slower (warm→1)
+  const R = Math.round( 38 + warm*200 );
+  const Gc= Math.round( 214 - warm*120 );
+  const B = Math.round( 207 - warm*150 );
+  return `rgba(${R},${Gc},${B},${a})`;
+}
+
+function paintCore(cx,cy,coreR,sc){
+  const g = ctx.createRadialGradient(cx,cy,0,cx,cy,coreR*1.5);
+  if(sc.M<=0){
+    g.addColorStop(0,"rgba(90,150,150,0.5)"); g.addColorStop(1,"rgba(10,40,42,0)");
+  } else {
+    g.addColorStop(0,"rgba(255,240,210,0.98)");
+    g.addColorStop(0.4,"rgba(255,140,70,0.9)");
+    g.addColorStop(1,"rgba(120,30,10,0)");
+  }
+  ctx.fillStyle=g;
+  ctx.beginPath(); ctx.ellipse(cx,cy,coreR*1.5,coreR*1.5*(0.30+0.62*Math.sin(state.tilt)),0,0,Math.PI*2); ctx.fill();
+  // event-horizon ring for black hole
+  if(sc.M>0 && clockRate(sc.M,sc.R)<0.001){
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,coreR,coreR*(0.30+0.62*Math.sin(state.tilt)),0,0,Math.PI*2);
+    ctx.strokeStyle="rgba(255,120,60,0.9)"; ctx.lineWidth=2; ctx.stroke();
+  }
+}
+
+function labelShell(x,y,s,k,n,isAnnot,sc){
+  ctx.font="10px "+getMono();
+  const txt = isAnnot
+      ? `dT ${fmtDt(s.dT)}  ·  r ${fmtR(s.rReal)}`
+      : `layer ${k+1}`;
+  const w = ctx.measureText(txt).width;
+  ctx.fillStyle="rgba(4,14,16,0.7)";
+  ctx.fillRect(x-w/2-5, y-15, w+10, 14);
+  ctx.fillStyle = k===0 ? "#ffd9b0" : "rgba(160,240,236,0.85)";
+  ctx.textAlign="center"; ctx.fillText(txt, x, y-5);
+  ctx.textAlign="start";
+}
+
+function drawFaller(cx,cy,coreR,maxR,drawn,dTsurf,sc,isAnnot){
+  if(!drawn.length) return;
+  const sy = 0.30+0.62*Math.sin(state.tilt);
+  // map fallT (0 outer .. 1 core) to a screen radius
+  const outerR = screenRadius(drawn[drawn.length-1].norm, coreR, maxR);
+  const r = outerR*(1-state.fallT) + coreR*state.fallT;
+  // local clock rate at this radius: find bracketing shells
+  let dTlocal = 1, rRealLocal = sc.R;
+  // interpolate dT from shells by screen radius
+  let bestAbove = drawn[drawn.length-1], bestBelow = drawn[0];
+  for(const s of drawn){
+    const sr = screenRadius(s.norm, coreR, maxR);
+    if(sr<=r) bestBelow = s;
+  }
+  for(let i=drawn.length-1;i>=0;i--){
+    const sr = screenRadius(drawn[i].norm, coreR, maxR);
+    if(sr>=r) bestAbove = drawn[i];
+  }
+  dTlocal = (bestBelow.dT + bestAbove.dT)/2;
+  rRealLocal = (bestBelow.rReal + bestAbove.rReal)/2;
+
+  const px = cx, py = cy - r*sy;                    // descends straight down the top axis
+  // trail
+  ctx.beginPath();
+  ctx.moveTo(px, cy - outerR*sy);
+  ctx.lineTo(px, py);
+  ctx.strokeStyle="rgba(255,210,150,0.35)"; ctx.lineWidth=1.5; ctx.stroke();
+
+  // the clock
+  const rad=9;
+  ctx.beginPath(); ctx.arc(px,py,rad,0,Math.PI*2);
+  ctx.fillStyle="#fff6e8"; ctx.fill();
+  ctx.strokeStyle="#ff8a42"; ctx.lineWidth=2; ctx.stroke();
+  // hand — rotates at the LOCAL rate (slower deeper in)
+  const a = state.ticks*dTlocal*0.18;
+  ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px+Math.cos(a-Math.PI/2)*rad*0.8, py+Math.sin(a-Math.PI/2)*rad*0.8);
+  ctx.strokeStyle="#c2410c"; ctx.lineWidth=2; ctx.stroke();
+
+  // readout next to faller
+  ctx.font="11px "+getMono();
+  ctx.fillStyle="#ffd9b0"; ctx.textAlign="left";
+  const t1 = isAnnot ? `clock-rate dT = ${fmtDt(dTlocal)}` : `ticking ${(dTlocal*100).toFixed(dTlocal>0.999?9:2)}% speed`;
+  ctx.fillText(t1, px+16, py-2);
+  if(isAnnot) ctx.fillText(`depth r ≈ ${fmtR(rRealLocal)}`, px+16, py+12);
+  ctx.textAlign="start";
+}
+
+function caption(sc,dTsurf,nShells,isAnnot){
+  ctx.font="12px "+getSans();
+  ctx.textAlign="center";
+  ctx.fillStyle="rgba(180,235,232,0.85)";
+  const line = sc.M<=0
+    ? "Flat space — no mass, no gradient. All clocks tick together; the onion is a single layer."
+    : (isAnnot
+        ? `${nShells} isochron shells · surface clock-rate ${fmtDt(dTsurf)} · equal dT steps, radii bunch inward`
+        : "Each layer = a speed of time. Inner layers run slower; falling = dropping inward through them.");
+  ctx.fillText(line, W*0.5, H-58);
+  ctx.textAlign="start";
+}
+
+// cache font strings
+let _mono, _sans;
+const getMono = ()=> _mono || (_mono = getComputedStyle(document.body).getPropertyValue("--mono")||"monospace");
+const getSans = ()=> _sans || (_sans = getComputedStyle(document.body).getPropertyValue("--sans")||"sans-serif");
+
+// ===========================================================================
+//  HUD / readout update
+// ===========================================================================
+function updateReadout(){
+  const sc = currentScenario();
+  const { g, frac } = gReadout(sc.M, sc.R);
+  const dTsurf = clockRate(sc.M, sc.R);
+
+  document.getElementById("gBig").textContent = sc.M<=0 ? "0" : fmtG(g);
+  document.getElementById("kDt").textContent  = sc.M<=0 ? "1 (flat)" : fmtDt(dTsurf);
+  document.getElementById("kFrac").textContent= sc.M<=0 ? "0" : fmtExp(frac)+" /m";
+  document.getElementById("kG").textContent   = sc.M<=0 ? "0 m/s²" : (isFinite(g)?fmtG(g)+" m/s²":"→ ∞ at horizon");
+  document.getElementById("kR").textContent   = fmtR(sc.R);
+
+  document.getElementById("gSub").textContent = state.mode==="annot"
+    ? "g = c² × (fractional clock-rate change per metre). dT(r)=√(1−2GM/rc²)."
+    : "the temporal gradient across 1 m, times c².";
+
+  document.getElementById("subtitle").textContent = state.mode==="annot"
+    ? `${sc.name} · M=${sc.M.toExponential(3)} kg · R=${fmtR(sc.R)} · drag to rotate`
+    : "Nested surfaces of equal clock-rate · drag to rotate the cutaway";
+  document.getElementById("massVal").textContent = sc.name.length>16? sc.name.slice(0,15)+"…": sc.name;
+}
+
+// ===========================================================================
+//  ANIMATION LOOP
+// ===========================================================================
+let last=performance.now();
+function loop(now){
+  const dt = Math.min(0.05,(now-last)/1000); last=now;
+  if(state.drop){
+    state.ticks += dt*6;
+    state.fallT += dt*0.16;
+    if(state.fallT>=1){ state.fallT = 0; }         // loop the drop
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ===========================================================================
+//  INTERACTION
+// ===========================================================================
+// drag to rotate (tilt + spin)
+let dragging=false,lx=0,ly=0;
+cv.addEventListener("pointerdown",e=>{dragging=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",e=>{
+  if(!dragging) return;
+  const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY;
+  state.spin += dx*0.005;
+  state.tilt = Math.max(0.12, Math.min(1.45, state.tilt - dy*0.005));
+});
+cv.addEventListener("pointerup",()=>dragging=false);
+cv.addEventListener("pointercancel",()=>dragging=false);
+cv.addEventListener("wheel",e=>{e.preventDefault();state.zoom=Math.max(0.5,Math.min(2.4,state.zoom*(e.deltaY<0?1.08:0.93)));},{passive:false});
+
+// mode toggle
+document.getElementById("modeSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  state.mode=b.dataset.mode;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle("on",x===b));
+  document.body.classList.toggle("annot",state.mode==="annot");
+  document.body.classList.toggle("simple",state.mode==="simple");
+  updateReadout();
+});
+
+// mass preset buttons
+const massBtns=document.getElementById("massBtns");
+SCEN.forEach((s,i)=>{
+  const b=document.createElement("button");
+  b.textContent=s.name; b.dataset.i=i;
+  if(i===1) b.classList.add("on");
+  b.addEventListener("click",()=>{
+    state.mass=i;
+    document.getElementById("massSlider").value=i;
+    [...massBtns.children].forEach(x=>x.classList.remove("on")); b.classList.add("on");
+    updateReadout();
+  });
+  massBtns.appendChild(b);
+});
+
+const massSlider=document.getElementById("massSlider");
+massSlider.addEventListener("input",e=>{
+  state.mass=parseFloat(e.target.value);
+  const near=Math.round(state.mass);
+  [...massBtns.children].forEach((x,i)=>x.classList.toggle("on", i===near && Math.abs(state.mass-near)<0.04));
+  updateReadout();
+});
+
+const exag=document.getElementById("exag"), exagVal=document.getElementById("exagVal");
+exag.addEventListener("input",e=>{state.exag=parseFloat(e.target.value);
+  exagVal.textContent="×"+state.exag.toFixed(state.exag<10?1:0);});
+
+const peel=document.getElementById("peel"), peelVal=document.getElementById("peelVal");
+peel.addEventListener("input",e=>{state.peel=parseInt(e.target.value);peelVal.textContent=state.peel;});
+
+function bindToggle(id,key,after){
+  const el=document.getElementById(id);
+  el.addEventListener("click",()=>{state[key]=!state[key];el.classList.toggle("on",state[key]);if(after)after();});
+  el.classList.toggle("on",state[key]);
+}
+bindToggle("dropToggle","drop",()=>{state.fallT=0;state.ticks=0;});
+bindToggle("labelToggle","labels");
+
+// overlay
+const overlay=document.getElementById("overlay");
+document.getElementById("overlayClose").addEventListener("click",()=>overlay.classList.add("hidden"));
+document.getElementById("helpFab").addEventListener("click",()=>overlay.classList.remove("hidden"));
+overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.classList.add("hidden");});
+
+// ===========================================================================
+//  VIEWS SWITCHER (the full Timespace catalog)
+// ===========================================================================
+const CATALOG=[
+ ["A · 1D Minkowski",[["tipping-cones","Tipping light-cones"],["clock-ladder","Clock ladder"],["proper-time-grid","Proper-time grid"],["embedding-flip","Embedding flip"],["geodesic-race","Geodesic race"]]],
+ ["B · fields & landscapes",[["time-well","Time well"],["clockrate-heatmap","Clock-rate heatmap"],["lightcone-field-2d","Light-cone field 2D"],["clock-vector-field","Clock vector field"],["isochron-shells","Time shells (onion)"]]],
+ ["C · causal propagation",[["causal-ripples","Causal wavefronts"],["refraction-medium","Refraction medium"],["processing-lattice","Processing lattice"],["causal-graph","Causal graph"]]],
+ ["D · what an instrument sees",[["redshift-spectrum","Redshift spectrum"],["doppler-radar","Doppler radar"],["clock-dial-field","Clock-dial field"]]],
+ ["E · narrative & equivalence",[["escalator-to-the-future","Escalator to the future"],["river-model","River model"],["two-photon-elevator","Two-photon elevator"]]]
+];
+const vmenu=document.getElementById("vmenu");
+const CUR="isochron-shells";
+CATALOG.forEach(([grp,items])=>{
+  const g=document.createElement("div");g.className="grp";g.textContent=grp;vmenu.appendChild(g);
+  items.forEach(([slug,label])=>{
+    const a=document.createElement("a");a.href="poc."+slug+".html";a.textContent=label;
+    if(slug===CUR)a.className="cur";vmenu.appendChild(a);
+  });
+});
+const viewsBtn=document.getElementById("viewsBtn");
+viewsBtn.addEventListener("click",e=>{e.stopPropagation();vmenu.classList.toggle("open");});
+document.addEventListener("click",()=>vmenu.classList.remove("open"));
+vmenu.addEventListener("click",e=>e.stopPropagation());
+
+// fade the drag hint
+setTimeout(()=>{const h=document.getElementById("hint");if(h)h.style.transition="opacity 1s";if(h)h.style.opacity="0";},5200);
+
+updateReadout();
+</script>
+</body>
+</html>

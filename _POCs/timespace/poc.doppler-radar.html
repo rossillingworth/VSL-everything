@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-Station Radar Ping — Timespace POC</title>
+<style>
+  /* ============================================================
+     PALETTE: radar scope / mission-comms · green sweep · amber telemetry
+     ============================================================ */
+  :root{
+    --bg:#04130c;
+    --bg2:#020a06;
+    --scope:#0a2417;
+    --green:#39ff9e;          /* phosphor green */
+    --green-dim:#1f7a4e;
+    --grid:#0f3b25;
+    --amber:#ffc24b;          /* telemetry numbers */
+    --red:#ff5b6e;            /* low station / alerts */
+    --blue:#5ad6ff;           /* high station */
+    --ink:#bfe6d3;
+    --ink-dim:#5f8c74;
+    --panel:rgba(4,18,12,.86);
+    --edge:#12492e;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--ink);font-family:var(--mono);overflow:hidden;
+    background:radial-gradient(900px 600px at 50% 120%, #0a2417 0%, var(--bg) 55%, var(--bg2) 100%);
+  }
+  #stage{position:fixed;inset:0;display:flex;flex-direction:column}
+  header.bar{
+    display:flex;align-items:center;gap:12px;padding:10px 16px;
+    border-bottom:1px solid var(--edge);background:var(--panel);z-index:5;
+  }
+  header .title{font-family:var(--sans);font-weight:700;letter-spacing:.4px;font-size:15px}
+  header .title small{color:var(--ink-dim);font-weight:400;font-family:var(--mono)}
+  header .spacer{flex:1}
+  .pill{
+    font:600 12px/1 var(--sans);color:var(--ink);background:#08291a;
+    border:1px solid var(--edge);padding:7px 11px;border-radius:6px;cursor:pointer;user-select:none;transition:.15s;
+  }
+  .pill:hover{border-color:var(--green);color:#fff}
+  .pill.on{background:var(--green);color:#04150d;border-color:var(--green)}
+
+  #main{flex:1;position:relative;min-height:0;display:flex}
+  /* left: the baseline / tower scene */
+  #scene{position:relative;flex:1.1;min-width:0}
+  #sceneCv{position:absolute;inset:0;width:100%;height:100%}
+  /* right: telemetry + scope */
+  #sidebar{
+    width:340px;max-width:42vw;border-left:1px solid var(--edge);background:var(--panel);
+    display:flex;flex-direction:column;z-index:3;
+  }
+  @media(max-width:760px){#sidebar{width:240px}}
+
+  /* scope */
+  #scopeWrap{padding:12px 14px 6px}
+  #scopeWrap h2,#tele h2,#ctlbox h2{
+    margin:0 0 8px;font:700 10px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--green-dim);
+  }
+  #scope{width:100%;aspect-ratio:1/1;display:block;border-radius:50%;
+    border:1px solid var(--edge);background:radial-gradient(circle,#07301d 0%,#041a10 70%)}
+
+  /* telemetry */
+  #tele{padding:8px 14px 10px;flex:1;overflow:auto}
+  .trow{display:flex;justify-content:space-between;align-items:baseline;
+    padding:5px 0;border-bottom:1px dotted #0e3a24;font-size:12px}
+  .trow .k{color:var(--ink-dim)}
+  .trow .v{color:var(--amber);font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .trow .v.green{color:var(--green)}
+  .trow .v.blue{color:var(--blue)}
+  .trow .v.red{color:var(--red)}
+  #annotBox{display:none;margin-top:10px;padding:10px;border:1px dashed var(--edge);border-radius:8px;
+    font-size:11px;line-height:1.55;color:var(--green);white-space:pre-wrap;background:#06200f}
+  body.annot #annotBox{display:block}
+  #annotBox .disc{color:var(--ink-dim);font-style:italic;margin-top:8px;display:block}
+
+  /* controls */
+  #ctlbox{padding:10px 14px 12px;border-top:1px solid var(--edge)}
+  .ctl{margin:9px 0}
+  .ctl label{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-dim);margin-bottom:5px}
+  .ctl label b{color:var(--ink)}
+  input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:3px;
+    background:linear-gradient(90deg,var(--grid),var(--green));outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--amber);border:2px solid #04150d;cursor:pointer;box-shadow:0 0 8px var(--amber)}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--amber);
+    border:2px solid #04150d;cursor:pointer}
+  .massrow{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+  .mbtn{font:600 10.5px/1 var(--sans);color:var(--ink);background:#07291a;border:1px solid var(--edge);
+    padding:6px 7px;border-radius:6px;cursor:pointer;transition:.12s}
+  .mbtn:hover{border-color:var(--green)}
+  .mbtn.on{background:var(--green);color:#04150d;border-color:var(--green)}
+
+  #pingBtn{width:100%;margin-top:6px;font:800 15px/1 var(--sans);letter-spacing:.1em;
+    color:#04150d;background:var(--green);border:none;padding:13px;border-radius:8px;cursor:pointer;
+    box-shadow:0 0 0 0 rgba(57,255,158,.6)}
+  #pingBtn:disabled{opacity:.5;cursor:default}
+  #pingBtn.live{animation:pulse 1s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(57,255,158,.55)}100%{box-shadow:0 0 0 16px rgba(57,255,158,0)}}
+
+  /* views switcher */
+  #views{position:fixed;right:14px;bottom:44px;z-index:9}
+  #viewsBtn{font:600 12px/1 var(--sans);color:#04150d;background:var(--green);border:none;
+    padding:9px 13px;border-radius:999px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+  #viewsMenu{position:absolute;right:0;bottom:42px;width:260px;max-height:60vh;overflow:auto;display:none;
+    background:var(--panel);border:1px solid var(--edge);border-radius:11px;padding:7px;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+  #viewsMenu.open{display:block}
+  #viewsMenu .grp{font:700 10px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--amber);padding:9px 9px 4px}
+  #viewsMenu a{display:block;color:var(--ink);text-decoration:none;font-size:12.5px;padding:6px 9px;border-radius:7px;font-family:var(--sans)}
+  #viewsMenu a:hover{background:#0c3220}
+  #viewsMenu a.cur{color:var(--amber);font-weight:700}
+
+  footer.badge{position:fixed;left:0;right:0;bottom:0;height:30px;display:flex;align-items:center;
+    justify-content:center;font:600 11px/1 var(--mono);letter-spacing:.05em;color:var(--ink-dim);
+    background:var(--panel);border-top:1px solid var(--edge);z-index:6}
+
+  /* overlay */
+  #overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+    background:rgba(2,8,5,.78)}
+  #overlay.hide{display:none}
+  #card{width:min(560px,92vw);background:linear-gradient(180deg,#0a2417,#04130c);
+    border:1px solid var(--green);border-radius:16px;padding:24px 26px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+  #card .sub{color:var(--green);font:600 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+  #card h1{margin:0 0 6px;font-size:21px;color:#fff;font-family:var(--sans)}
+  #card p{font-size:14.5px;line-height:1.6;color:var(--ink);margin:10px 0;font-family:var(--sans)}
+  #card .analogy{background:#06200f;border-left:3px solid var(--amber);padding:11px 14px;border-radius:0 8px 8px 0;color:var(--amber);font-family:var(--sans)}
+  #card button{margin-top:16px;font:700 14px/1 var(--sans);color:#04150d;background:var(--green);
+    border:none;padding:12px 18px;border-radius:10px;cursor:pointer;width:100%}
+  .hint{color:var(--ink-dim);font-size:11px;margin-top:8px;text-align:center}
+</style>
+</head>
+<body>
+<div id="stage">
+  <header class="bar">
+    <div class="title">Two-Station Radar&nbsp;Ping <small>· relative needs two points</small></div>
+    <div class="spacer"></div>
+    <div class="pill" id="modeBtn">Mode: Simple</div>
+    <div class="pill" id="whatBtn">?&nbsp;What is this</div>
+  </header>
+
+  <div id="main">
+    <!-- left scene: vertical baseline + two stations -->
+    <div id="scene"><canvas id="sceneCv"></canvas></div>
+
+    <!-- right: scope + telemetry + controls -->
+    <div id="sidebar">
+      <div id="scopeWrap">
+        <h2>Comms scope</h2>
+        <canvas id="scope" width="300" height="300"></canvas>
+      </div>
+
+      <div id="tele">
+        <h2>Telemetry</h2>
+        <div class="trow"><span class="k">MASS</span><span class="v" id="tMass">EARTH</span></div>
+        <div class="trow"><span class="k">HIGH station r</span><span class="v blue" id="tHi">+50.0 km</span></div>
+        <div class="trow"><span class="k">LOW station r</span><span class="v red" id="tLo">+0.0 km</span></div>
+        <div class="trow"><span class="k">baseline Δh</span><span class="v" id="tDh">50.000 km</span></div>
+        <div class="trow"><span class="k">round-trip (light)</span><span class="v" id="tRt">0.000 µs</span></div>
+        <div class="trow"><span class="k">live timer</span><span class="v green" id="tTimer">— µs</span></div>
+        <div class="trow"><span class="k">Δf / f  (redshift)</span><span class="v amber" id="tDf">0.0 ppb</span></div>
+        <div class="trow"><span class="k">local g (×c²)</span><span class="v green" id="tG">9.820 m/s²</span></div>
+        <div id="annotBox"></div>
+      </div>
+
+      <div id="ctlbox">
+        <h2>Local mass</h2>
+        <div class="massrow" id="massRow"></div>
+        <div class="ctl">
+          <label>HIGH station <b id="hiVal">+50 km</b></label>
+          <input type="range" id="hi" min="1" max="100" value="50">
+        </div>
+        <div class="ctl">
+          <label>LOW station <b id="loVal">+0 km</b></label>
+          <input type="range" id="lo" min="0" max="99" value="0">
+        </div>
+        <div class="ctl">
+          <label>Exaggeration <b id="exagVal">×1</b></label>
+          <input type="range" id="exag" min="0" max="100" value="0">
+        </div>
+        <div class="massrow" style="margin-top:4px">
+          <div class="pill" id="dropBtn">Drop a free clock</div>
+        </div>
+        <button id="pingBtn">▲ PING ▼</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="views">
+  <button id="viewsBtn">views ▾</button>
+  <div id="viewsMenu"></div>
+</div>
+
+<footer class="badge">POC · Two-Station Radar Ping · local demo, no server</footer>
+
+<div id="overlay">
+  <div id="card">
+    <div class="sub">What am I looking at?</div>
+    <h1>Put a clock high and one low. Ping between them.</h1>
+    <p>Two radio stations sit on a tall mast — one high, one low. They bounce a signal up and back,
+       like a tennis rally, and time it precisely.</p>
+    <p>The signal that comes back is slightly <b>off-pitch</b>, and the round trip is a hair longer than
+       the distance says it should be. That tiny lag isn't an error — <b>that lag IS gravity.</b> Time
+       runs at different speeds at the two heights, and the only way to see it is to compare <b>two</b> points.</p>
+    <div class="analogy">It's like two swimmers in a current. Neither feels the water moving — but shout
+       timings back and forth and you can prove the river is flowing. Mass makes a "river of time," and the
+       radar ping is how you clock it.</div>
+    <button id="overlayClose">Got it — let me ping</button>
+    <div class="hint">Drag either station up/down · press PING · change the mass</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================================
+   CONSTANTS — canonical seed numbers (verbatim)
+   ============================================================================ */
+const C  = 299792458;     // m/s
+const C2 = 8.98755e16;    // c²
+const G  = 6.6743e-11;
+
+const PRESETS = [
+  {key:'flat', name:'FLAT',         M:0,          R:6.371e6 },
+  {key:'earth',name:'EARTH',        M:5.97219e24, R:6.371e6 },
+  {key:'sun',  name:'SUN',          M:1.989e30,   R:6.9634e8},
+  {key:'wd',   name:'WHITE DWARF',  M:1.989e30,   R:6.0e6   },
+  {key:'ns',   name:'NEUTRON STAR', M:2.7846e30,  R:1.2e4   },
+  {key:'bh',   name:'BLACK HOLE',   M:1.989e31,   R:null    },
+];
+PRESETS.forEach(p=>{ if(p.R===null) p.R = 2*G*p.M/C2; });
+
+const VIEWS = [
+  ['A · 1D Minkowski',[['tipping-cones','Tipping light cones'],['clock-ladder','Clock ladder'],
+    ['proper-time-grid','Proper-time graph paper'],['embedding-flip','Embedding flip'],['geodesic-race','Geodesic race']]],
+  ['B · 2D fields',[['time-well','Time well'],['clockrate-heatmap','Clock-rate heatmap'],
+    ['lightcone-field-2d','Light-cone field'],['clock-vector-field','Clock vector field'],['isochron-shells','Isochron shells']]],
+  ['C · Causal propagation',[['causal-ripples','Causal ripples'],['refraction-medium','Refraction medium'],
+    ['processing-lattice','Processing lattice'],['causal-graph','Causal graph']]],
+  ['D · Measurement',[['redshift-spectrum','Redshift spectrum'],['doppler-radar','Two-station radar'],
+    ['clock-dial-field','Clock-dial field']]],
+  ['E · Narrative',[['escalator-to-the-future','Escalator to the future'],['river-model','River of time'],
+    ['two-photon-elevator','Two-photon elevator']]],
+];
+const SELF='doppler-radar';
+
+/* ============================================================================
+   PHYSICS — real, live
+   ============================================================================ */
+function dilation(M,r){
+  if(M<=0) return 1;
+  const arg = 1 - 2*G*M/(r*C2);
+  return arg>0 ? Math.sqrt(arg) : 0;
+}
+// potential Φ(r) = −GM/r  (so ΔΦ/c² = clock-rate difference, weak field)
+function potential(M,r){ return M<=0?0:-G*M/r; }
+function gLocal(M,R){
+  if(M<=0) return 0;
+  const dR=dilation(M,R), dO=dilation(M,R+1);
+  if(dR<=0||dO<=0) return Infinity;
+  return 2*G*M/(R*(R+1))/(dO*(dO+dR));
+}
+// fractional frequency shift between LOW and HIGH stations.
+// exact: Δf/f = dT_high/dT_low − 1  (a photon sent UP is redshifted)
+function fracShift(M,rLo,rHi){
+  if(M<=0) return 0;
+  const dHi=dilation(M,rHi), dLo=dilation(M,rLo);
+  if(dLo<=0) return NaN;
+  return dHi/dLo - 1;                   // >0 : up = redshift (lower freq)
+}
+// weak-field equivalent used in the annotated note: ΔΦ/c²
+function fracShiftWeak(M,rLo,rHi){
+  if(M<=0) return 0;
+  return (potential(M,rHi)-potential(M,rLo))/C2;
+}
+function fmtG(g){ if(!isFinite(g))return '∞'; return g<1e5?g.toPrecision(4):g.toExponential(3).replace('e+','e'); }
+function fmtSci(x){ return x===0?'0':x.toExponential(3).replace('e+','e'); }
+function fmtTime(s){ // seconds → friendly units
+  const a=Math.abs(s);
+  if(a>=1) return s.toFixed(3)+' s';
+  if(a>=1e-3) return (s*1e3).toFixed(3)+' ms';
+  if(a>=1e-6) return (s*1e6).toFixed(3)+' µs';
+  if(a>=1e-9) return (s*1e9).toFixed(3)+' ns';
+  return (s*1e12).toFixed(2)+' ps';
+}
+
+/* ============================================================================
+   STATE
+   ============================================================================ */
+const state={
+  preset:1, exag:0, annot:false, drop:false,
+  hiKm:50, loKm:0,        // station heights above surface, in km (slider units mapped)
+  ping:null,             // {t0, dir, dur, phase} animation
+  timer:0,
+  fall:null,             // free-clock fall animation {y, v, tau}
+  t:0,
+};
+// Convert slider 0..100 to a height above surface that scales with the body.
+// We use a "baseline span" so neutron-star / BH cases stay legible.
+function spanMeters(){
+  const p=PRESETS[state.preset];
+  if(p.key==='ns') return 4e4;          // 40 km tower over a 12 km star
+  if(p.key==='bh') return 8e4;          // 80 km over a ~30 km horizon
+  if(p.key==='sun')return 2e8;
+  if(p.key==='wd') return 2e7;
+  return 1e5;                            // 100 km tower (Earth / flat)
+}
+function hiR(){ const p=PRESETS[state.preset]; return p.R + state.hiKm/100*spanMeters(); }
+function loR(){ const p=PRESETS[state.preset]; return p.R + state.loKm/100*spanMeters(); }
+function exagFactor(){ return Math.pow(10, state.exag/100*9); }   // ×1 .. ×1e9
+
+/* ============================================================================
+   CANVAS — left scene
+   ============================================================================ */
+const scv=document.getElementById('sceneCv'), sx=scv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  const r=scv.getBoundingClientRect(); W=r.width; H=r.height;
+  scv.width=Math.round(W*DPR); scv.height=Math.round(H*DPR);
+  sx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize',resize);
+
+// vertical layout: surface near bottom, sky at top. map station height-fraction → y.
+const PAD_TOP=40, PAD_BOT=70;
+function yOf(frac){ return H-PAD_BOT - frac*(H-PAD_TOP-PAD_BOT); }   // frac 0..1 (0=surface,1=top)
+function fracOf(km){ return (km/100); }                              // slider already 0..100
+const BASELINE_X=()=>W*0.40;
+
+function drawScene(){
+  const p=PRESETS[state.preset];
+  sx.clearRect(0,0,W,H);
+  const bx=BASELINE_X();
+  const yHi=yOf(fracOf(state.hiKm)), yLo=yOf(fracOf(state.loKm));
+
+  // sky gradient column = "depth of time" — darker/redder near surface
+  const grad=sx.createLinearGradient(0,yOf(0),0,yOf(1));
+  grad.addColorStop(0,'rgba(255,91,110,.10)');
+  grad.addColorStop(1,'rgba(90,214,255,.05)');
+  sx.fillStyle=grad; sx.fillRect(bx-70,PAD_TOP,140,H-PAD_TOP-PAD_BOT);
+
+  // ground / mass body
+  sx.fillStyle = p.key==='bh' ? '#02060a' : '#07140d';
+  sx.fillRect(0,yOf(0),W,H-yOf(0));
+  sx.strokeStyle = p.key==='bh'?'#ff3fae':'#1f7a4e';
+  sx.lineWidth=2; sx.beginPath(); sx.moveTo(0,yOf(0)); sx.lineTo(W,yOf(0)); sx.stroke();
+  sx.font='600 11px system-ui'; sx.fillStyle='#5f8c74'; sx.textAlign='left';
+  sx.fillText((p.key==='bh'?'EVENT HORIZON · '+(p.R/1000).toFixed(0)+' km':p.name+' surface'), 12, yOf(0)+20);
+
+  // the baseline mast
+  sx.strokeStyle='#12492e'; sx.lineWidth=3;
+  sx.beginPath(); sx.moveTo(bx,yOf(0)); sx.lineTo(bx,yOf(1)); sx.stroke();
+  // tick marks of equal-time? subtle clock-rate gradient ticks
+  for(let i=0;i<=10;i++){
+    const f=i/10, y=yOf(f);
+    sx.strokeStyle='rgba(31,122,78,.4)'; sx.lineWidth=1;
+    sx.beginPath(); sx.moveTo(bx-6,y); sx.lineTo(bx+6,y); sx.stroke();
+  }
+
+  // clock-rate annotation band on the left of mast (visual gradient, exaggerated)
+  drawRateBand(bx);
+
+  // stations
+  station(bx,yHi,'#5ad6ff','HIGH', hiR());
+  station(bx,yLo,'#ff5b6e','LOW',  loR());
+
+  // ping signal
+  if(state.ping) drawPing(bx,yLo,yHi);
+
+  // free-falling clock
+  if(state.fall) drawFall(bx,yHi,yLo);
+}
+
+// a thin column showing local clock-rate (relative to the high station), exaggerated for visibility
+function drawRateBand(bx){
+  const p=PRESETS[state.preset];
+  if(p.M<=0) return;
+  const refR = hiR();
+  const dRef = dilation(p.M,refR)||1;
+  const x0=bx-46, w=22;
+  for(let i=0;i<60;i++){
+    const f=i/59, y0=yOf(f), y1=yOf((i+1)/59);
+    const r = p.R + f*spanMeters();
+    const d = dilation(p.M,r);
+    // fractional slowdown vs reference, exaggerated
+    let slow = (dRef - d)/dRef * exagFactor();
+    slow = Math.max(0,Math.min(1,slow));
+    // green (fast) → red (slow)
+    const cr = Math.round(57+ (255-57)*slow), cg=Math.round(255-(255-91)*slow), cb=Math.round(158-(158-110)*slow);
+    sx.fillStyle=`rgb(${cr},${cg},${cb})`;
+    sx.globalAlpha=.55;
+    sx.fillRect(x0, Math.min(y0,y1), w, Math.abs(y1-y0)+1);
+  }
+  sx.globalAlpha=1;
+  sx.save();
+  sx.translate(x0-6, yOf(.5)); sx.rotate(-Math.PI/2);
+  sx.fillStyle='#5f8c74'; sx.font='600 9px system-ui'; sx.textAlign='center';
+  sx.fillText('LOCAL CLOCK RATE  (fast → slow)',0,0); sx.restore();
+}
+
+function station(bx,y,col,label,r){
+  sx.save();
+  sx.shadowColor=col; sx.shadowBlur=12;
+  sx.fillStyle=col;
+  sx.beginPath(); sx.arc(bx,y,8,0,Math.PI*2); sx.fill();
+  sx.restore();
+  // little dish
+  sx.strokeStyle=col; sx.lineWidth=2;
+  sx.beginPath(); sx.arc(bx,y,14,-0.9,0.9); sx.stroke();
+  // label + height
+  sx.fillStyle=col; sx.font='700 12px system-ui'; sx.textAlign='left';
+  sx.fillText(label, bx+22, y-2);
+  sx.fillStyle='#bfe6d3'; sx.font='11px '+'monospace';
+  const p=PRESETS[state.preset];
+  const hkm=((r-p.R)/1000);
+  sx.fillText('+'+hkm.toFixed(hkm<10?2:1)+' km', bx+22, y+13);
+}
+
+function drawPing(bx,yLo,yHi){
+  const pg=state.ping;
+  const prog=pg.phase;             // 0..2 (0..1 up, 1..2 back)
+  let y;
+  if(prog<=1) y = yLo + (yHi-yLo)*prog;
+  else        y = yHi + (yLo-yHi)*(prog-1);
+  // beam trail
+  sx.strokeStyle='rgba(57,255,158,.25)'; sx.lineWidth=2;
+  sx.beginPath(); sx.moveTo(bx,yLo); sx.lineTo(bx,yHi); sx.stroke();
+  // moving pulse
+  sx.save(); sx.shadowColor='#39ff9e'; sx.shadowBlur=16;
+  sx.fillStyle='#eaffe9';
+  sx.beginPath(); sx.arc(bx,y,6,0,Math.PI*2); sx.fill();
+  sx.restore();
+  // expanding ring at the pulse
+  sx.strokeStyle='rgba(57,255,158,.5)'; sx.lineWidth=1.5;
+  const rr=6+ (state.t*60)%18;
+  sx.beginPath(); sx.arc(bx,y,rr,0,Math.PI*2); sx.stroke();
+  // direction chevron
+  sx.fillStyle='#39ff9e'; sx.font='700 12px system-ui'; sx.textAlign='center';
+  sx.fillText(prog<=1?'▲':'▼', bx, y-12);
+}
+
+function drawFall(bx,yHi,yLo){
+  const f=state.fall;
+  const y=f.y;
+  sx.save(); sx.shadowColor='#ffc24b'; sx.shadowBlur=10;
+  sx.fillStyle='#ffc24b';
+  sx.beginPath(); sx.arc(bx+44,y,7,0,Math.PI*2); sx.fill(); sx.restore();
+  // clock face
+  sx.strokeStyle='#04130c'; sx.lineWidth=1.5;
+  const ang=f.tau*6.283;
+  sx.beginPath(); sx.moveTo(bx+44,y); sx.lineTo(bx+44+Math.sin(ang)*5,y-Math.cos(ang)*5); sx.stroke();
+  sx.fillStyle='#ffc24b'; sx.font='10px monospace'; sx.textAlign='left';
+  sx.fillText('free clock', bx+56, y+3);
+  sx.fillText('τ lag '+fmtSci(f.lag), bx+56, y+15);
+}
+
+/* ============================================================================
+   SCOPE — circular comms display
+   ============================================================================ */
+const sco=document.getElementById('scope'), sc=sco.getContext('2d');
+function drawScope(){
+  const w=sco.width,h=sco.height, cx=w/2,cy=h/2, R=w/2-6;
+  sc.clearRect(0,0,w,h);
+  // rings
+  sc.strokeStyle='#0f3b25'; sc.lineWidth=1;
+  for(let i=1;i<=4;i++){ sc.beginPath(); sc.arc(cx,cy,R*i/4,0,Math.PI*2); sc.stroke(); }
+  sc.beginPath(); sc.moveTo(cx-R,cy); sc.lineTo(cx+R,cy); sc.moveTo(cx,cy-R); sc.lineTo(cx,cy+R); sc.stroke();
+  // sweep
+  const ang=(state.t*1.4)%(Math.PI*2);
+  sc.save(); sc.translate(cx,cy); sc.rotate(ang);
+  const grad=sc.createLinearGradient(0,0,R,0);
+  grad.addColorStop(0,'rgba(57,255,158,.55)'); grad.addColorStop(1,'rgba(57,255,158,0)');
+  sc.strokeStyle=grad; sc.lineWidth=3;
+  sc.beginPath(); sc.moveTo(0,0); sc.lineTo(R,0); sc.stroke();
+  // faint trailing wedge
+  sc.fillStyle='rgba(57,255,158,.06)';
+  sc.beginPath(); sc.moveTo(0,0); sc.arc(0,0,R,-0.5,0); sc.closePath(); sc.fill();
+  sc.restore();
+
+  // two blips = the two stations, at radii ∝ their height
+  const p=PRESETS[state.preset];
+  blip(cx,cy,R*0.78, -Math.PI/3, '#5ad6ff');   // high
+  blip(cx,cy,R*0.40,  Math.PI*0.7,'#ff5b6e');   // low
+
+  // a returning echo blip when ping active
+  if(state.ping){
+    const pr = state.ping.phase>1 ? 0.4+0.38*(2-state.ping.phase) : 0.4+0.38*state.ping.phase;
+    blip(cx,cy,R*pr, ang, '#eaffe9');
+  }
+  // center label
+  sc.fillStyle='#1f7a4e'; sc.font='10px monospace'; sc.textAlign='center';
+  sc.fillText('LINK '+(state.ping?'ACTIVE':'IDLE'), cx, cy+R-8);
+}
+function blip(cx,cy,r,a,col){
+  const x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r;
+  sc.save(); sc.shadowColor=col; sc.shadowBlur=10; sc.fillStyle=col;
+  sc.beginPath(); sc.arc(x,y,4,0,Math.PI*2); sc.fill(); sc.restore();
+}
+
+/* ============================================================================
+   READOUTS
+   ============================================================================ */
+function updateReadout(){
+  const p=PRESETS[state.preset];
+  const rHi=hiR(), rLo=loR();
+  const dh=rHi-rLo;
+  const rt = 2*dh/C;                                   // light round-trip (s)
+  const df = fracShift(p.M,rLo,rHi);                   // exact fractional shift
+  const g  = gLocal(p.M,p.R);
+
+  document.getElementById('tMass').textContent=p.name;
+  document.getElementById('tHi').textContent='+'+((rHi-p.R)/1000).toFixed(2)+' km';
+  document.getElementById('tLo').textContent='+'+((rLo-p.R)/1000).toFixed(2)+' km';
+  document.getElementById('tDh').textContent=(dh/1000).toFixed(3)+' km';
+  document.getElementById('tRt').textContent=fmtTime(rt);
+  document.getElementById('tDf').textContent=(p.M<=0?'0.0':(df*1e9).toPrecision(4))+' ppb';
+  document.getElementById('tG').innerHTML=fmtG(g)+' m/s²';
+
+  // annotated note
+  let box;
+  const dfWeak=fracShiftWeak(p.M,rLo,rHi);
+  if(p.key==='earth'){
+    box=
+`Δf/f = ΔΦ/c²   (the dT difference)
+ exact  = ${fmtSci(df)}
+ weak ΔΦ/c² = ${fmtSci(dfWeak)}
+ = ${(df*1e9).toPrecision(4)} ppb over ${(dh/1000).toFixed(1)} km
+
+CANONICAL (1-metre step):
+ U = GM/Rc² = 6.9613e-10
+ raise 1 m → Δrate 1.0926e-16
+ × c² = 9.8198 m/s²  ≈ g
+Round-trip carries a Shapiro-style
+ excess delay ∝ ΔΦ/c²: the ping lags
+ by the same fraction the clocks differ.`;
+  } else if(p.M<=0){
+    box=
+`FLAT — M = 0.
+ Both clocks tick identically.
+ Δf/f = 0, no extra lag.
+ One point can never reveal a
+ gradient — you need TWO.`;
+  } else {
+    box=
+`Δf/f = ΔΦ/c²  (dT difference)
+ exact  = ${fmtSci(df)}
+ weak   = ${fmtSci(dfWeak)}
+ = ${(df*1e9).toPrecision(4)} ppb over ${(dh/1000).toFixed(2)} km
+ local g = ${fmtG(g)} m/s²
+ round-trip excess ∝ ΔΦ/c² (Shapiro).`;
+    if(p.key==='bh') box+=`\n LOW near rₛ: dT→0, redshift→∞,\n the echo never returns.`;
+  }
+  box+=`\n`;
+  document.getElementById('annotBox').innerHTML =
+     box.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+     + `<span class="disc">GR's measurable predictions are unchanged; this re-interprets what the same maths means.</span>`;
+}
+
+/* ============================================================================
+   PING — animate signal up & back, run the live timer in REAL units (scaled playback)
+   ============================================================================ */
+function startPing(){
+  if(state.ping) return;
+  const p=PRESETS[state.preset];
+  if(dilation(p.M,loR())<=0) return;     // can't ping from inside a horizon
+  const rt = 2*(hiR()-loR())/C;          // true round-trip seconds
+  state.ping={ phase:0, dur:1.6, realRT:rt };   // 1.6 s of wall-clock playback for the full trip
+  document.getElementById('pingBtn').classList.add('live');
+  document.getElementById('pingBtn').disabled=true;
+}
+function stepPing(dt){
+  const pg=state.ping; if(!pg) return;
+  pg.phase += (2/pg.dur)*dt;             // 0→2 over dur seconds
+  // live timer shows the REAL elapsed round-trip time, scaled to playback progress
+  state.timer = Math.min(pg.phase,2)/2 * pg.realRT;
+  document.getElementById('tTimer').textContent=fmtTime(state.timer);
+  if(pg.phase>=2){
+    state.ping=null;
+    document.getElementById('pingBtn').classList.remove('live');
+    document.getElementById('pingBtn').disabled=false;
+  }
+}
+
+/* ============================================================================
+   FREE FALLING CLOCK (the dropped test object)
+   ============================================================================ */
+function startFall(){
+  const yHi=yOf(fracOf(state.hiKm));
+  state.fall={ y:yHi, v:0, tau:0, lag:0 };
+}
+function stepFall(dt){
+  const f=state.fall; if(!f) return;
+  const p=PRESETS[state.preset];
+  const yFloor=yOf(0)-8, yTop=yOf(fracOf(state.hiKm));
+  // map current y back to height to get real local g & dilation
+  const frac=(yOf(0)-f.y)/(yOf(0)-yOf(1));
+  const r=p.R+Math.max(0,frac)*spanMeters();
+  const gloc=Math.min(gLocal(p.M,r), 5e3);            // cap for stable on-screen motion
+  // visual acceleration (px) — scaled by exaggeration so even Earth visibly falls
+  const accel = gloc/9.8 * 60 * Math.max(1,Math.log10(exagFactor()+1)+1);
+  f.v += accel*dt; f.y += f.v*dt;
+  // accumulate proper-time lag vs the high station
+  f.tau += dt*(dilation(p.M,r));
+  f.lag = p.M>0 ? (1-dilation(p.M,r)/ (dilation(p.M,hiR())||1)) : 0;
+  if(f.y>=yFloor){ f.y=yTop; f.v=0; }                 // loop the drop
+}
+
+/* ============================================================================
+   UI WIRING
+   ============================================================================ */
+const massRow=document.getElementById('massRow');
+PRESETS.forEach((p,i)=>{
+  const b=document.createElement('button');
+  b.className='mbtn'+(i===state.preset?' on':''); b.textContent=p.name; b.dataset.i=i;
+  b.onclick=()=>{ state.preset=i; state.ping=null; state.fall=null;
+    document.getElementById('pingBtn').classList.remove('live'); document.getElementById('pingBtn').disabled=false;
+    [...massRow.children].forEach(c=>c.classList.remove('on')); b.classList.add('on');
+    updateReadout(); };
+  massRow.appendChild(b);
+});
+
+const hi=document.getElementById('hi'), lo=document.getElementById('lo');
+function clampStations(){
+  if(state.loKm>=state.hiKm){ // keep low strictly below high
+    if(document.activeElement===lo) state.loKm=Math.max(0,state.hiKm-1);
+    else state.hiKm=Math.min(100,state.loKm+1);
+    hi.value=state.hiKm; lo.value=state.loKm;
+  }
+}
+function stationLabels(){
+  const p=PRESETS[state.preset];
+  document.getElementById('hiVal').textContent='+'+((hiR()-p.R)/1000).toFixed(1)+' km';
+  document.getElementById('loVal').textContent='+'+((loR()-p.R)/1000).toFixed(1)+' km';
+}
+hi.oninput=()=>{ state.hiKm=+hi.value; clampStations(); stationLabels(); updateReadout(); };
+lo.oninput=()=>{ state.loKm=+lo.value; clampStations(); stationLabels(); updateReadout(); };
+
+const exag=document.getElementById('exag');
+exag.oninput=()=>{ state.exag=+exag.value;
+  const f=exagFactor();
+  document.getElementById('exagVal').textContent='×'+(f>=1000?f.toExponential(0).replace('e+','e'):Math.round(f));
+  updateReadout();
+};
+exag.oninput();
+
+document.getElementById('modeBtn').onclick=function(){
+  state.annot=!state.annot; document.body.classList.toggle('annot',state.annot);
+  this.textContent='Mode: '+(state.annot?'Annotated':'Simple'); this.classList.toggle('on',state.annot);
+};
+document.getElementById('dropBtn').onclick=function(){
+  state.drop=!state.drop; this.classList.toggle('on',state.drop);
+  if(state.drop) startFall(); else state.fall=null;
+};
+document.getElementById('pingBtn').onclick=startPing;
+
+// overlay
+const overlay=document.getElementById('overlay');
+document.getElementById('overlayClose').onclick=()=>overlay.classList.add('hide');
+document.getElementById('whatBtn').onclick=()=>overlay.classList.remove('hide');
+
+// drag stations on the scene
+let drag=null;
+scv.addEventListener('pointerdown',e=>{
+  const r=scv.getBoundingClientRect();
+  const my=(e.clientY-r.top);
+  const yHi=yOf(fracOf(state.hiKm)), yLo=yOf(fracOf(state.loKm));
+  drag = Math.abs(my-yHi)<Math.abs(my-yLo) ? 'hi':'lo';
+  scv.setPointerCapture(e.pointerId);
+});
+scv.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  const r=scv.getBoundingClientRect();
+  const my=(e.clientY-r.top);
+  let frac=(yOf(0)-my)/(yOf(0)-yOf(1));
+  frac=Math.max(0,Math.min(1,frac));
+  const km=frac*100;
+  if(drag==='hi') state.hiKm=km; else state.loKm=km;
+  clampStations(); hi.value=state.hiKm; lo.value=state.loKm; stationLabels(); updateReadout();
+});
+window.addEventListener('pointerup',()=>drag=null);
+
+// views switcher
+const viewsMenu=document.getElementById('viewsMenu');
+VIEWS.forEach(([grp,items])=>{
+  const g=document.createElement('div'); g.className='grp'; g.textContent=grp; viewsMenu.appendChild(g);
+  items.forEach(([slug,label])=>{
+    const a=document.createElement('a'); a.href='poc.'+slug+'.html'; a.textContent=label;
+    if(slug===SELF)a.className='cur'; viewsMenu.appendChild(a);
+  });
+});
+document.getElementById('viewsBtn').onclick=()=>viewsMenu.classList.toggle('open');
+document.addEventListener('click',e=>{ if(!document.getElementById('views').contains(e.target)) viewsMenu.classList.remove('open'); });
+
+/* ============================================================================
+   LOOP
+   ============================================================================ */
+let last=performance.now();
+function frame(ts){
+  const dt=Math.min(0.05,(ts-last)/1000); last=ts; state.t=ts/1000;
+  stepPing(dt); stepFall(dt);
+  drawScene(); drawScope();
+  requestAnimationFrame(frame);
+}
+resize(); stationLabels(); updateReadout(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

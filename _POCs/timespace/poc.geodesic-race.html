@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timespace · The Aging Race</title>
+<style>
+  /* ============================================================
+     Timespace POC — geodesic-race · "The Aging Race"
+     Extremal proper time as a stopwatch / sports-timing event.
+     Clock A is thrown up (a geodesic, free-fall) — it banks MORE
+     proper time than Clock B, which is held resting on the ground.
+     Lesson: "falling" = choosing the route that racks up the most future.
+     Palette: track-red, lane-white, big digital readouts.
+     ============================================================ */
+  :root{
+    --bg:#0a0c10;
+    --track:#16181f;
+    --ink:#f1f3f8;
+    --muted:#8a93a6;
+    --line:#262a35;
+    --red:#ff3b46;        /* track red — Clock A (thrown / winner) */
+    --redglow:#ff7a82;
+    --white:#eef2f8;       /* lane white — Clock B (resting) */
+    --whiteglow:#cfd6e2;
+    --gold:#ffd54a;        /* timing gold */
+    --grn:#34e07a;
+    --mono:'SFMono-Regular',ui-monospace,Menlo,Consolas,monospace;
+    --sans:system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --shadow:0 8px 30px rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(900px 500px at 50% -10%, rgba(255,59,70,.10), transparent 60%),
+      var(--bg);
+    color:var(--ink);font-family:var(--sans);overflow-x:hidden;
+  }
+  header.top{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:12px 20px;border-bottom:1px solid var(--line);
+    background:linear-gradient(90deg,rgba(255,59,70,.08),transparent);
+  }
+  .brand{font-weight:900;letter-spacing:.4px;font-size:19px}
+  .brand .a{color:var(--red)}
+  .brand .b{color:var(--white)}
+  .sub{color:var(--muted);font-size:13px}
+  .grow{flex:1}
+  .pill{border:1px solid var(--line);background:#11141b;color:var(--ink);padding:7px 12px;border-radius:999px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:7px}
+  .pill:hover{border-color:#3a4150}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .seg button{background:transparent;border:0;color:var(--muted);padding:7px 14px;cursor:pointer;font-size:13px;font-weight:700}
+  .seg button.on{background:var(--ink);color:#0a0d16}
+
+  main{display:flex;min-height:calc(100vh - 56px)}
+  .stage{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+  #cv{display:block;width:100%;flex:1}
+  .rail{width:322px;flex:0 0 322px;border-left:1px solid var(--line);background:var(--track);padding:16px;overflow:auto}
+  @media(max-width:940px){ main{flex-direction:column} .rail{width:auto;flex:auto;border-left:0;border-top:1px solid var(--line)} .stage{height:50vh} }
+
+  /* big timing tally strip */
+  .tally{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:#0c0e14}
+  .lane{flex:1;border:1px solid var(--line);border-radius:12px;padding:9px 12px;position:relative;overflow:hidden}
+  .lane.a{box-shadow:inset 0 0 0 1px rgba(255,59,70,.4)}
+  .lane.b{box-shadow:inset 0 0 0 1px rgba(207,214,226,.25)}
+  .lane .who{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+  .lane.a .who{color:var(--redglow)} .lane.b .who{color:var(--whiteglow)}
+  .lane .big{font-family:var(--mono);font-size:30px;font-weight:800;letter-spacing:1px;margin-top:2px}
+  .lane.a .big{color:#ffd9db;text-shadow:0 0 14px rgba(255,59,70,.5)}
+  .lane.b .big{color:#eef2f8}
+  .lane .unit{font-size:12px;color:var(--muted)}
+  .lane .bar{height:6px;border-radius:4px;background:#222632;margin-top:8px;overflow:hidden}
+  .lane .bar i{display:block;height:100%;width:0;border-radius:4px}
+  .lane.a .bar i{background:linear-gradient(90deg,var(--red),var(--redglow))}
+  .lane.b .bar i{background:linear-gradient(90deg,#5a6273,var(--whiteglow))}
+  .winflag{position:absolute;right:10px;top:8px;font-size:11px;font-weight:800;color:var(--gold);opacity:0;transition:.3s}
+  .winflag.show{opacity:1}
+
+  /* result banner */
+  .verdict{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center;z-index:6;pointer-events:none}
+  .verdict .lead{font-family:var(--mono);font-size:13px;color:var(--gold);background:rgba(8,11,18,.7);border:1px solid var(--line);padding:6px 14px;border-radius:999px;display:inline-block}
+
+  /* rail */
+  .card{border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:14px;background:#0e1118}
+  .card h3{margin:0 0 9px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:800}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);background:#0b0e15;color:var(--ink);padding:6px 9px;border-radius:9px;cursor:pointer;font-size:12px}
+  .chip.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset;color:#ffe7e8}
+  label.row{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  input[type=range]{width:100%;accent-color:var(--red)}
+  .btn{width:100%;border:1px solid var(--red);color:#1a0306;font-weight:900;background:linear-gradient(90deg,var(--red),var(--redglow));padding:12px;border-radius:11px;cursor:pointer;font-size:15px;letter-spacing:1px}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.alt{background:transparent;color:var(--ink);border-color:var(--line);font-weight:600;font-size:13px}
+  .togline{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin:8px 0}
+  .switch{width:42px;height:24px;border-radius:999px;background:#1b1f29;border:1px solid var(--line);position:relative;cursor:pointer}
+  .switch .k{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:.2s}
+  .switch.on{background:rgba(255,59,70,.25);border-color:var(--red)}
+  .switch.on .k{left:20px;background:var(--red)}
+
+  .gpanel{font-family:var(--mono);font-size:12px}
+  .gbig{font-size:26px;font-weight:800;color:var(--grn);font-family:var(--mono)}
+  .gbig small{font-size:12px;color:var(--muted);font-weight:500}
+  .grow2{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dotted var(--line)}
+  .grow2 b{color:var(--ink);font-weight:700}
+  .anno{color:var(--gold);font-size:11px;line-height:1.5;margin-top:8px;display:none}
+  body.annotated .anno{display:block}
+  .disclaim{font-size:10.5px;color:var(--muted);border-top:1px solid var(--line);margin-top:10px;padding-top:8px;line-height:1.5;display:none}
+  body.annotated .disclaim{display:block}
+
+  .views{position:fixed;right:16px;bottom:16px;z-index:30}
+  .views .menu{position:absolute;right:0;bottom:46px;width:250px;background:var(--track);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px;display:none}
+  .views.open .menu{display:block}
+  .views a{display:block;color:var(--ink);text-decoration:none;font-size:12.5px;padding:8px 10px;border-radius:8px}
+  .views a:hover{background:#1a1f2b}
+  .views a.cur{color:var(--red)}
+  .views a small{color:var(--muted);display:block;font-size:10.5px}
+  .views .vh{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:6px 10px 2px}
+
+  .overlay{position:fixed;inset:0;background:rgba(5,6,9,.8);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+  .overlay.hide{display:none}
+  .sheet{max-width:560px;background:var(--track);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow)}
+  .sheet h2{margin:0 0 6px;font-size:21px}
+  .sheet p{color:var(--ink);line-height:1.6;font-size:14.5px}
+  .sheet .analogy{background:linear-gradient(90deg,rgba(255,59,70,.12),rgba(255,213,74,.10));border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin:14px 0;font-size:14px;line-height:1.55}
+
+  footer.badge{position:fixed;left:16px;bottom:16px;z-index:20;font-family:var(--mono);font-size:11px;color:var(--muted);background:rgba(8,11,18,.7);border:1px solid var(--line);padding:6px 11px;border-radius:999px}
+  .kbd{font-family:var(--mono);background:#0b0e15;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="brand">The Aging Race <span class="a">▮A</span> <span class="b">▮B</span></div>
+    <div class="sub">timespace · things fall because that route banks the most future</div>
+  </div>
+  <div class="grow"></div>
+  <div class="seg" id="modeSeg" title="Audience mode">
+    <button data-mode="simple" class="on">Simple</button>
+    <button data-mode="annotated">Annotated</button>
+  </div>
+  <button class="pill" id="helpBtn">❓ What am I looking at?</button>
+</header>
+
+<main>
+  <div class="stage">
+    <div class="tally">
+      <div class="lane a">
+        <div class="who">Clock A · thrown upward (free-fall)</div>
+        <div class="big"><span id="tA">0.000000</span> <span class="unit">s</span></div>
+        <div class="bar"><i id="barA"></i></div>
+        <div class="winflag" id="flagA">★ banked more</div>
+      </div>
+      <div class="lane b">
+        <div class="who">Clock B · held resting on the ground</div>
+        <div class="big"><span id="tB">0.000000</span> <span class="unit">s</span></div>
+        <div class="bar"><i id="barB"></i></div>
+        <div class="winflag" id="flagB"></div>
+      </div>
+    </div>
+    <div style="position:relative;flex:1;min-height:0">
+      <div class="verdict"><span class="lead" id="verdict">press RACE — watch who banks more time</span></div>
+      <canvas id="cv"></canvas>
+    </div>
+  </div>
+
+  <aside class="rail">
+    <div class="card">
+      <h3>Mass under the track</h3>
+      <div class="chips" id="massChips"></div>
+      <label class="row">drag through the family</label>
+      <input type="range" id="massRange" min="0" max="5" step="1" value="1">
+      <div style="font-size:11px;color:var(--muted);margin-top:4px" id="massNote"></div>
+    </div>
+
+    <div class="card">
+      <h3>The throw</h3>
+      <label class="row">Launch speed for Clock A <span id="vVal" class="kbd"></span></label>
+      <input type="range" id="launch" min="4" max="100" step="1" value="60">
+      <div class="togline">
+        <span>Keep the lazy Clock B</span>
+        <div class="switch on" id="dropTog"><div class="k"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Make the lead visible</h3>
+      <label class="row">Exaggerate the banked-tick gap <span id="exagVal" class="kbd">×1</span></label>
+      <input type="range" id="exag" min="1" max="200" step="1" value="50">
+      <div class="anno" id="exagAnno"></div>
+    </div>
+
+    <div class="card">
+      <button class="btn" id="raceBtn">▶ RACE!</button>
+      <button class="btn alt" id="resetBtn" style="margin-top:8px">↻ reset to the line</button>
+    </div>
+
+    <div class="card gpanel">
+      <h3>g-readout — gravity as max-aging</h3>
+      <div class="gbig" id="gBig">— <small>m/s²</small></div>
+      <div style="margin-top:8px">
+        <div class="grow2"><span>scenario</span><b id="rScenario">Earth</b></div>
+        <div class="grow2"><span>clock rate at surface</span><b id="rDil">—</b></div>
+        <div class="grow2"><span>rate change / metre</span><b id="rGrad">—</b></div>
+        <div class="grow2"><span>× c² ⇒ local g</span><b id="rG">—</b></div>
+        <div class="grow2"><span>A's true lead Δτ</span><b id="rLead">—</b></div>
+      </div>
+      <div class="anno" id="gAnno"></div>
+      <div class="disclaim" id="disclaim"></div>
+    </div>
+  </aside>
+</main>
+
+<div class="views" id="views">
+  <button class="pill" id="viewsBtn">views ▾</button>
+  <div class="menu">
+    <div class="vh">A · 1D Minkowski core</div>
+    <a href="poc.tipping-cones.html">Tipping light-cones</a>
+    <a href="poc.clock-ladder.html">Clock ladder</a>
+    <a href="poc.proper-time-grid.html">Proper-time grid</a>
+    <a href="poc.embedding-flip.html">Curved Space ⇄ Curved Time</a>
+    <a class="cur" href="poc.geodesic-race.html">The aging race <small>you are here</small></a>
+    <div class="vh">More families</div>
+    <a href="poc.time-well.html">Time-well (rubber sheet re-labelled)</a>
+    <a href="index.html">▦ Full gallery →</a>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <h2>It's a race — and the thrown clock wins.</h2>
+    <p>Both clocks start together on the ground and must meet again at the same place, at the same finish time.
+       <b style="color:var(--redglow)">Clock A</b> gets <i>thrown straight up</i> and free-falls back down.
+       <b style="color:var(--whiteglow)">Clock B</b> is just held still on the ground. When they reunite,
+       <b>A has ticked more</b> — it banked more time.</p>
+    <div class="analogy">
+      🏃 <b>The analogy:</b> a thrown ball doesn't "obey a force" — it <i>chooses the route that racks up the
+      most time on its own clock</i>. High up, time runs a hair faster; the ball arcs up to cash in that
+      faster ticking, then comes home. "Falling" is just the path of <b>maximum aging</b>.
+    </div>
+    <p>The real lead is tiny — billionths of a second — so the bars are exaggerated to make the winner visible.
+       Switch to <b>Annotated</b> for the true numbers (this is the Hafele–Keating / twin-paradox effect).</p>
+    <button class="btn alt" id="overlayClose" style="width:auto;padding:9px 18px">Got it — start the race</button>
+  </div>
+</div>
+
+<footer class="badge">POC · The Aging Race · local demo, no server</footer>
+
+<script>
+"use strict";
+/* ============================================================
+   Physics core (shared across the timespace family).
+   Numerically-stable proper-time integration (log1p / expm1)
+   so the real, tiny lead is never lost to round-off.
+   ============================================================ */
+const PHYS = { c:299792458, c2:8.98755e16, G:6.6743e-11, Msun:1.989e30 };
+const PRESETS = [
+  { key:"flat",  name:"Flat (no mass)", M:0,            R:6371000,   blurb:"no field — nothing to fall toward" },
+  { key:"earth", name:"Earth",          M:5.97219e24,   R:6371000,   blurb:"g≈9.82 — the falling-apple number" },
+  { key:"sun",   name:"Sun",            M:1.989e30,     R:696340000, blurb:"g≈274 — lead grows" },
+  { key:"wd",    name:"White dwarf",    M:1.989e30,     R:6000000,   blurb:"1 M☉ in ~6000 km" },
+  { key:"ns",    name:"Neutron star",   M:1.4*1.989e30, R:12000,     blurb:"lead now blatantly large" },
+  { key:"bh",    name:"Black hole",     M:10*1.989e30,  R:null,      blurb:"clock rate → 0 at the horizon" }
+];
+function schwarz(M){ return 2*PHYS.G*M/PHYS.c2; }
+function radiusOf(p){ return p.R!==null ? p.R : schwarz(p.M)*1.06; }
+function dilation(M,r){ if(M<=0) return 1; const U=PHYS.G*M/(r*PHYS.c2); const x=1-2*U; return x<=0?0:Math.sqrt(x); }
+function gLocal(M,r){ if(M<=0) return 0; const U=PHYS.G*M/(r*PHYS.c2); const f=Math.sqrt(Math.max(1e-12,1-2*U)); return PHYS.G*M/(r*r*f); }
+const fmtExp=(x,d=4)=> x.toExponential(d);
+const fmtSig=(x,d=4)=> { if(x===0) return "0"; const a=Math.abs(x); return (a>=1e5||a<1e-3)? x.toExponential(d-1): x.toPrecision(d); };
+
+/* ============================================================
+   The race model — built whenever params change.
+   A: thrown straight up, free-fall (a geodesic).
+   B: pinned at the ground (NOT a geodesic — the floor pushes it).
+   Both share the start & finish events ⇒ a fair comparison.
+   ============================================================ */
+const race = {
+  N: 600, T:0, g:0, v0:0, hmax:0, R:0, M:0,
+  h:[],            // height of A at each sample (metres)
+  tauA:[],         // cumulative proper time banked by A
+  tauB:[],         // cumulative proper time banked by B (= coordinate time here)
+  dtauFull:0       // final lead τA − τB (seconds)
+};
+
+function launchSpeedFor(p, sliderPct){
+  // per-scenario reference speed so the throw is meaningful but bounded
+  const g = gLocal(p.M, radiusOf(p)) || 9.8203;
+  const R = radiusOf(p);
+  const vRef = Math.min( 0.35*PHYS.c, Math.sqrt(2*g*R)*0.30 );
+  return Math.max(1, (sliderPct/100) * vRef);
+}
+
+function buildRace(){
+  const p = PRESETS[state.presetIdx];
+  const R = radiusOf(p);
+  const M = p.M;
+  const g = gLocal(M, R);
+  race.R=R; race.M=M; race.g=g;
+
+  if (g<=0){                       // flat: no field, degenerate race
+    race.T=0; race.v0=0; race.hmax=0; race.dtauFull=0;
+    race.h=[0]; race.tauA=[0]; race.tauB=[0];
+    return;
+  }
+  const v0 = launchSpeedFor(p, state.launch);
+  race.v0=v0;
+  const T = 2*v0/g;                // up-and-back flight time
+  race.T=T; race.hmax = v0*v0/(2*g);
+
+  const N=race.N, dt=T/N;
+  const UR = PHYS.G*M/(R*PHYS.c2);
+  race.h=new Array(N+1); race.tauA=new Array(N+1); race.tauB=new Array(N+1);
+  let tA=0, tB=0;
+  race.h[0]=0; race.tauA[0]=0; race.tauB[0]=0;
+  for (let i=0;i<N;i++){
+    const t=(i+0.5)*dt;
+    let h = v0*t - 0.5*g*t*t; if (h<0) h=0;
+    const v = v0 - g*t;
+    // gravitational rate relative to the surface, stable (no catastrophic cancellation):
+    //   2(U_R − U_{R+h}) / (1 − 2U_R) ,  U_R−U_{R+h} = (GM/c²)·h /(R(R+h))
+    const arg = 2*(PHYS.G*M/PHYS.c2)*h/(R*(R+h))/(1-2*UR);
+    const lnGrav = 0.5*Math.log1p(arg);
+    const lnVel  = 0.5*Math.log1p(-(v*v)/PHYS.c2);
+    const rateMinus1 = Math.expm1(lnGrav+lnVel);     // (dτ_A/dt) − 1, accurately
+    tA += (1+rateMinus1)*dt;
+    tB += dt;                                          // ground clock = reference here
+    race.h[i+1]=v0*((i+1)*dt) - 0.5*g*((i+1)*dt)*((i+1)*dt);
+    if (race.h[i+1]<0) race.h[i+1]=0;
+    race.tauA[i+1]=tA; race.tauB[i+1]=tB;
+  }
+  race.dtauFull = tA - tB;          // A's real lead (seconds) — always > 0 for the geodesic
+}
+
+/* ============================================================
+   State
+   ============================================================ */
+const state = {
+  presetIdx:1, launch:60, exag:50, keepB:true, annotated:false,
+  playing:false, prog:0  // 0..1 through the flight
+};
+
+/* ============================================================
+   Canvas
+   ============================================================ */
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+let W=0,H=0,DPR=1;
+function resize(){
+  const r=cv.parentElement.getBoundingClientRect();
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=Math.max(360,r.width); H=Math.max(260,r.height);
+  cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+"px"; cv.style.height=H+"px";
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize",resize);
+
+const PAD={l:54,r:24,t:30,b:46};
+function plotX(frac){ return PAD.l + frac*(W-PAD.l-PAD.r); }     // frac of coordinate time 0..1
+function plotY(hfrac){ return H-PAD.b - hfrac*(H-PAD.t-PAD.b); } // hfrac of max height 0..1
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const p=PRESETS[state.presetIdx];
+
+  // ground/track band
+  const gy=plotY(0);
+  const gg=ctx.createLinearGradient(0,gy-10,0,H);
+  gg.addColorStop(0,"rgba(255,59,70,0.10)"); gg.addColorStop(1,"rgba(255,59,70,0.02)");
+  ctx.fillStyle=gg; ctx.fillRect(PAD.l,gy,W-PAD.l-PAD.r,H-PAD.b-gy+0.5);
+
+  // axes
+  ctx.strokeStyle="#2a2f3b"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(PAD.l,PAD.t); ctx.lineTo(PAD.l,gy); ctx.lineTo(W-PAD.r,gy); ctx.stroke();
+
+  // gridlines (lane stripes)
+  ctx.strokeStyle="rgba(255,255,255,0.05)";
+  for(let i=1;i<=5;i++){ const y=plotY(i/5); ctx.beginPath(); ctx.moveTo(PAD.l,y); ctx.lineTo(W-PAD.r,y); ctx.stroke(); }
+  for(let i=1;i<=6;i++){ const x=plotX(i/6); ctx.beginPath(); ctx.moveTo(x,PAD.t); ctx.lineTo(x,gy); ctx.stroke(); }
+
+  // axis labels
+  ctx.fillStyle="#8a93a6"; ctx.font="11px system-ui"; ctx.textAlign="center";
+  ctx.fillText("coordinate time  →  (finish line on the right)", (PAD.l+W-PAD.r)/2, H-16);
+  ctx.save(); ctx.translate(16,(PAD.t+gy)/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText("height above ground  ↑", 0,0); ctx.restore();
+  ctx.textAlign="start";
+
+  if (race.g<=0){
+    ctx.fillStyle="#8a93a6"; ctx.font="14px system-ui"; ctx.textAlign="center";
+    ctx.fillText("Flat space: no field to fall toward — pick a mass to start a race.", W/2, (PAD.t+gy)/2);
+    ctx.textAlign="start";
+    requestAnimationFrame(draw); advance(); return;
+  }
+
+  const N=race.N;
+  const cur = Math.round(state.prog*N);
+
+  // start & finish markers (checkered)
+  drawFlag(plotX(0), gy, "#cfd6e2");
+  drawFlag(plotX(1), gy, "#ffd54a");
+
+  // --- Clock B worldline: a flat line along the ground (resting) ---
+  if (state.keepB){
+    ctx.strokeStyle="rgba(207,214,226,0.85)"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(plotX(0),gy); ctx.lineTo(plotX(state.prog),gy); ctx.stroke();
+  }
+
+  // --- Clock A worldline: the thrown arc through height ---
+  ctx.strokeStyle="rgba(255,59,70,0.95)"; ctx.lineWidth=3;
+  ctx.beginPath();
+  for(let i=0;i<=cur;i++){
+    const x=plotX(i/N), y=plotY(race.h[i]/Math.max(1e-9,race.hmax));
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  // faint full arc (the route ahead)
+  ctx.strokeStyle="rgba(255,59,70,0.20)"; ctx.lineWidth=1.5; ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  for(let i=0;i<=N;i++){ const x=plotX(i/N), y=plotY(race.h[i]/Math.max(1e-9,race.hmax)); if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // proper-time "tick pips" banked along A's arc — exaggerated count so they're countable
+  drawTickPips(N, cur);
+
+  // moving tokens
+  if (state.keepB){ drawToken(plotX(state.prog), gy, "#eef2f8", "B"); }
+  const ay = plotY(race.h[cur]/Math.max(1e-9,race.hmax));
+  drawToken(plotX(state.prog), ay, "#ff3b46", "A");
+
+  // little annotation near apex when paused at end
+  if (!state.playing && state.prog>=1){
+    ctx.fillStyle="#ffd54a"; ctx.font="700 12px "+"system-ui"; ctx.textAlign="center";
+    ctx.fillText("A took the long way through TIME — and banked more of it.", plotX(0.5), PAD.t-8);
+    ctx.textAlign="start";
+  }
+
+  advance();
+  updateTally(cur);
+  requestAnimationFrame(draw);
+}
+
+function advance(){
+  if(state.playing){
+    state.prog += 1/ (60* Math.max(1.0,1.6));   // ~1.6s sweep
+    if(state.prog>=1){ state.prog=1; state.playing=false; finishRace(); }
+  }
+}
+
+function drawFlag(x,y,col){
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y-16); ctx.stroke();
+  const s=4; ctx.translate(x,y-16);
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++){ ctx.fillStyle=((r+c)%2)?col:"transparent"; ctx.fillRect(2+c*s,r*s,s,s); }
+  ctx.restore();
+}
+function drawToken(x,y,col,letter){
+  ctx.save();
+  ctx.shadowColor=col; ctx.shadowBlur=12;
+  ctx.beginPath(); ctx.arc(x,y,9,0,Math.PI*2); ctx.fillStyle=col; ctx.fill();
+  ctx.shadowBlur=0; ctx.fillStyle="#0a0c10"; ctx.font="800 11px system-ui"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillText(letter,x,y+0.5); ctx.restore(); ctx.textBaseline="alphabetic"; ctx.textAlign="start";
+}
+function drawTickPips(N,cur){
+  // number of visible pips scales with the exaggerated lead so the gap is countable
+  const pips=Math.min(60, 8+Math.round(Math.log10(1+state.exag)*16));
+  for(let k=0;k<=pips;k++){
+    const f=k/pips; const i=Math.round(f*N); if(i>cur) break;
+    const x=plotX(f), y=plotY(race.h[i]/Math.max(1e-9,race.hmax));
+    ctx.beginPath(); ctx.arc(x,y,1.7,0,Math.PI*2); ctx.fillStyle="rgba(255,213,74,0.9)"; ctx.fill();
+  }
+}
+
+/* ============================================================
+   Tally / readouts
+   ============================================================ */
+function updateTally(cur){
+  const tA = race.tauA[cur]||0, tB = race.tauB[cur]||0;
+  document.getElementById("tA").textContent = tA.toFixed(6);
+  document.getElementById("tB").textContent = tB.toFixed(6);
+  // Bars represent "banked time". The real gap is invisible, so we EXAGGERATE it:
+  // A (the geodesic, winner) fills to the brim; B trails behind by an amplified gap.
+  const base = state.prog;                       // 0..1 race progress
+  const gap  = race.dtauFull>0 ? Math.min(0.42, state.exag*0.0021) : 0; // amplified visual lead
+  const wA = base * 100;
+  const wB = state.keepB ? base * 100 * (1-gap) : 0;
+  document.getElementById("barA").style.width = Math.min(100,wA).toFixed(1)+"%";
+  document.getElementById("barB").style.width = Math.min(100,wB).toFixed(1)+"%";
+}
+
+function finishRace(){
+  const lead = race.dtauFull;
+  const flagA=document.getElementById("flagA"), flagB=document.getElementById("flagB");
+  flagA.classList.add("show"); flagB.classList.remove("show");
+  document.getElementById("verdict").textContent =
+    lead>0 ? `Clock A wins — banked ${fmtLead(lead)} more` : "no field — it's a tie";
+  updateReadout();
+}
+function fmtLead(s){
+  const a=Math.abs(s);
+  if (a>=1) return s.toPrecision(4)+" s";
+  if (a>=1e-3) return (s*1e3).toPrecision(4)+" ms";
+  if (a>=1e-6) return (s*1e6).toPrecision(4)+" µs";
+  if (a>=1e-9) return (s*1e9).toPrecision(4)+" ns";
+  if (a>=1e-12) return (s*1e12).toPrecision(4)+" ps";
+  return s.toExponential(3)+" s";
+}
+
+function updateReadout(){
+  const p=PRESETS[state.presetIdx];
+  const R=radiusOf(p), dil=dilation(p.M,R), g=gLocal(p.M,R), grad=g/PHYS.c2;
+  document.getElementById("rScenario").textContent=p.name;
+  document.getElementById("rDil").textContent=p.M<=0?"1 (flat)":(dil>0.9999?dil.toFixed(11):dil.toFixed(6));
+  document.getElementById("rGrad").textContent=p.M<=0?"0 /m":fmtExp(grad,4)+" /m";
+  document.getElementById("rG").textContent=p.M<=0?"0 m/s²":fmtSig(g,5)+" m/s²";
+  document.getElementById("rLead").textContent=race.dtauFull>0?fmtLead(race.dtauFull):"—";
+  document.getElementById("gBig").innerHTML=(p.M<=0?"0":fmtSig(g,4))+' <small>m/s²  (gravity = max-aging route)</small>';
+
+  document.getElementById("gAnno").innerHTML = p.M<=0
+    ? "Flat control: g = 0. With no field there is no preferred route — nothing 'falls'."
+    : `Proper time τ = ∫√g₀₀ dt with √g₀₀ = √(1−2GM/rc²)·√(1−v²/c²). `
+      + `Clock A (free-fall) extremises τ ⇒ it banks the most: real lead Δτ = <b>${fmtLead(race.dtauFull)}</b> `
+      + `over a ${fmtSig(race.T,3)} s flight reaching ${fmtSig(race.hmax,3)} m. `
+      + `Local g = c²×(rate-change/m) = c²×${fmtExp(grad,4)} = <b>${fmtSig(g,5)} m/s²</b>.`
+      + (p.key==="earth"?` Canonical chain: 1.0926e-16 ×c² = 9.8198 m/s².`:"")
+      + ` This is the twin paradox / Hafele–Keating effect.`;
+
+  document.getElementById("exagAnno").innerHTML =
+    `The true lead here is ${race.dtauFull>0?fmtLead(race.dtauFull):"~0"} — far too small to see, so the bar's `
+    + `extra is amplified ×${state.exag}. The physics (and the winner) is unchanged; only the picture is stretched.`;
+
+  document.getElementById("disclaim").innerHTML =
+    "Honesty note — GR's measurable predictions are <b>unchanged</b>; calling free-fall the 'maximum-aging route' "
+    + "re-interprets the same extremal-τ principle. No force is added or removed — only the story.";
+
+  document.getElementById("massNote").textContent=p.blurb;
+  document.getElementById("vVal").textContent=race.v0>0?fmtSig(race.v0,3)+" m/s":"—";
+}
+
+/* ============================================================
+   Controls
+   ============================================================ */
+const chipsEl=document.getElementById("massChips");
+PRESETS.forEach((p,i)=>{
+  const b=document.createElement("button");
+  b.className="chip"+(i===state.presetIdx?" on":"");
+  b.textContent=p.name; b.onclick=()=>setPreset(i);
+  chipsEl.appendChild(b);
+});
+const massRange=document.getElementById("massRange");
+function setPreset(i){
+  state.presetIdx=i; massRange.value=i;
+  [...chipsEl.children].forEach((c,ci)=>c.classList.toggle("on",ci===i));
+  resetRace(); buildRace(); updateReadout();
+}
+massRange.oninput=()=>setPreset(+massRange.value);
+
+document.getElementById("launch").oninput=function(){
+  state.launch=+this.value; buildRace(); resetRace(); updateReadout();
+};
+document.getElementById("exag").oninput=function(){
+  state.exag=+this.value; document.getElementById("exagVal").textContent="×"+state.exag; updateReadout();
+};
+document.getElementById("dropTog").onclick=function(){
+  state.keepB=!state.keepB; this.classList.toggle("on",state.keepB);
+};
+document.getElementById("raceBtn").onclick=()=>{
+  buildRace();
+  if (race.g<=0){ document.getElementById("verdict").textContent="add a mass first — flat space has no race"; return; }
+  state.prog=0; state.playing=true;
+  document.getElementById("flagA").classList.remove("show");
+  document.getElementById("verdict").textContent="racing… A climbs into faster-ticking time";
+};
+function resetRace(){
+  state.playing=false; state.prog=0;
+  document.getElementById("flagA").classList.remove("show");
+  document.getElementById("flagB").classList.remove("show");
+  document.getElementById("verdict").textContent="press RACE — watch who banks more time";
+  document.getElementById("tA").textContent="0.000000";
+  document.getElementById("tB").textContent="0.000000";
+  document.getElementById("barA").style.width="0%";
+  document.getElementById("barB").style.width="0%";
+}
+document.getElementById("resetBtn").onclick=resetRace;
+
+document.getElementById("modeSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  state.annotated=b.dataset.mode==="annotated";
+  document.body.classList.toggle("annotated",state.annotated);
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle("on",x===b));
+});
+
+const overlay=document.getElementById("overlay");
+document.getElementById("helpBtn").onclick=()=>overlay.classList.remove("hide");
+document.getElementById("overlayClose").onclick=()=>overlay.classList.add("hide");
+overlay.onclick=e=>{ if(e.target===overlay) overlay.classList.add("hide"); };
+
+const views=document.getElementById("views");
+document.getElementById("viewsBtn").onclick=()=>views.classList.toggle("open");
+document.addEventListener("click",e=>{ if(!views.contains(e.target)) views.classList.remove("open"); });
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") overlay.classList.add("hide");
+  if(e.key===" "){ e.preventDefault(); document.getElementById("raceBtn").click(); }
+  if(e.key.toLowerCase()==="r") resetRace();
+});
+
+/* ============================================================
+   Boot
+   ============================================================ */
+resize();
+setPreset(1);
+buildRace();
+updateReadout();
+requestAnimationFrame(draw);
+overlay.classList.remove("hide");
+</script>
+</body>
+</html>

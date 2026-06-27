@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timespace — The River of Time</title>
+<style>
+  :root{
+    --bg:#02060f; --bg2:#03101f;
+    --ink:#dbeeff; --dim:#7fa6c8; --faint:#4d6f8f;
+    --foam:#eaf7ff; --water:#2a78c9; --deep:#0a2b52;
+    --accent:#48c4ff; --accent2:#7ef0e0;
+    --horizon:#ff5c6e; --float:#ffe08a;
+    --panel:rgba(6,18,34,0.82); --panel-line:rgba(72,196,255,0.20);
+    --good:#7ef0c2;
+    --font: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    --mono: "SF Mono", "Consolas", "Roboto Mono", ui-monospace, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;color:var(--ink);font-family:var(--font);overflow:hidden;
+    background:radial-gradient(1200px 900px at 50% 50%, #062038 0%, var(--bg2) 45%, var(--bg) 100%)}
+  canvas{display:block;position:fixed;inset:0;z-index:0}
+
+  .views{position:fixed;top:12px;left:12px;z-index:40;font-size:13px}
+  .views button{background:var(--panel);color:var(--ink);border:1px solid var(--panel-line);
+    border-radius:9px;padding:7px 12px;cursor:pointer;backdrop-filter:blur(7px);letter-spacing:.3px}
+  .views button:hover{border-color:var(--accent)}
+  .views menu{display:none;list-style:none;margin:6px 0 0;padding:6px;position:absolute;left:0;top:100%;
+    max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--panel-line);
+    border-radius:11px;backdrop-filter:blur(9px);min-width:248px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+  .views.open menu{display:block}
+  .views a{display:block;color:var(--dim);text-decoration:none;padding:6px 9px;border-radius:7px;font-size:12.5px}
+  .views a:hover{background:rgba(72,196,255,.10);color:var(--ink)}
+  .views a.cur{color:var(--accent);background:rgba(72,196,255,.08)}
+  .views .grp{color:var(--faint);font-size:10.5px;text-transform:uppercase;letter-spacing:1.3px;padding:9px 9px 3px}
+
+  .panel{position:fixed;top:12px;right:12px;z-index:30;width:312px;background:var(--panel);
+    border:1px solid var(--panel-line);border-radius:14px;backdrop-filter:blur(9px);padding:14px 15px;
+    box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  .panel h1{font-size:15px;margin:0 0 2px;letter-spacing:.4px;font-weight:650;color:#eaf6ff}
+  .panel .sub{font-size:11px;color:var(--dim);margin:0 0 11px;line-height:1.45}
+  .row{margin:11px 0}
+  .row label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin-bottom:5px;letter-spacing:.3px}
+  .row label b{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;height:18px}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;background:rgba(72,196,255,.05);color:var(--dim);border:1px solid var(--panel-line);
+    border-radius:8px;padding:7px 0;font-size:12px;cursor:pointer;letter-spacing:.3px}
+  .seg button.on{background:rgba(72,196,255,.18);color:#eaf6ff;border-color:var(--accent)}
+  .btn{width:100%;background:rgba(126,240,224,.08);color:var(--ink);border:1px solid rgba(126,240,224,.32);
+    border-radius:8px;padding:8px 0;font-size:12.5px;cursor:pointer;letter-spacing:.3px;margin-top:2px}
+  .btn:hover{border-color:var(--accent2);background:rgba(126,240,224,.16)}
+  .btn.on{background:rgba(255,224,138,.14);border-color:var(--float);color:#fff4d6}
+
+  .gout{margin-top:13px;border-top:1px dashed var(--panel-line);padding-top:11px}
+  .gout .big{font-family:var(--mono);font-size:23px;color:var(--good);letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  .gout .big span{font-size:13px;color:var(--dim)}
+  .gout .lines{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:6px;line-height:1.7}
+  .gout .lines b{color:var(--ink);font-weight:500}
+  .ann-only{display:none}
+  body.annotated .ann-only{display:block}
+  .hint{font-size:11px;color:var(--faint);margin-top:10px;line-height:1.5}
+  body.annotated .hint{color:var(--dim)}
+
+  .overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    background:rgba(1,5,12,.74);backdrop-filter:blur(4px)}
+  .overlay.hide{display:none}
+  .card{max-width:560px;margin:18px;background:linear-gradient(180deg,#062038,#03101f);
+    border:1px solid var(--panel-line);border-radius:18px;padding:26px 28px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .card h2{margin:0 0 6px;font-size:21px;color:#eaf6ff;letter-spacing:.3px}
+  .card .tag{color:var(--accent);font-size:12px;letter-spacing:2px;text-transform:uppercase}
+  .card p{color:var(--dim);font-size:14.5px;line-height:1.62}
+  .card .big-an{color:var(--ink);font-size:15.5px;border-left:2px solid var(--accent2);padding-left:13px;margin:16px 0}
+  .card code{font-family:var(--mono);color:var(--float);font-size:13px}
+  .card button{margin-top:8px;background:var(--accent);color:#03121f;border:none;border-radius:9px;
+    padding:10px 20px;font-size:14px;font-weight:650;cursor:pointer}
+
+  .legend{position:fixed;bottom:40px;left:12px;z-index:20;font-size:11px;color:var(--dim);
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;padding:9px 12px;
+    backdrop-filter:blur(7px);line-height:1.85;max-width:232px}
+  .legend .k{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+  .legend b{color:var(--ink);font-weight:500}
+
+  .footer{position:fixed;bottom:0;left:0;right:0;z-index:25;text-align:center;font-size:11px;color:var(--faint);
+    padding:7px;font-family:var(--mono);background:linear-gradient(0deg,rgba(2,6,15,.9),transparent);letter-spacing:.4px}
+  .footer b{color:var(--dim);font-weight:500}
+  @media (max-width:760px){.panel{width:auto;left:12px;right:12px;top:auto;bottom:46px}
+    .legend{display:none}.views menu{max-height:46vh}}
+</style>
+</head>
+<body class="simple">
+<canvas id="cv"></canvas>
+
+<nav class="views" id="views">
+  <button id="viewsBtn">views ▾</button>
+  <menu id="viewsMenu"></menu>
+</nav>
+
+<section class="panel">
+  <h1>The River of Time</h1>
+  <p class="sub">Time flows like a river toward heavy things. You drift with the current.
+     Fall in too far and even light can't swim back upstream.</p>
+
+  <div class="row">
+    <div class="seg" id="modeSeg">
+      <button data-mode="simple" class="on">Simple</button>
+      <button data-mode="annotated">Annotated</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <label>Local mass <b id="massLbl">Earth</b></label>
+    <input type="range" id="mass" min="0" max="5" step="1" value="1">
+  </div>
+
+  <div class="row">
+    <label>Exaggeration <b id="exagLbl">×1</b></label>
+    <input type="range" id="exag" min="0" max="100" step="1" value="62">
+  </div>
+
+  <div class="row">
+    <button class="btn" id="testBtn">Drop floats into the current</button>
+  </div>
+  <div class="row">
+    <button class="btn" id="rayBtn">Light tries to swim out</button>
+  </div>
+
+  <div class="gout">
+    <div class="big" id="gBig">9.820 <span>m/s²</span></div>
+    <div class="lines">
+      <div>clock-rate gradient: <b id="gGrad">1.093e-16 /m</b></div>
+      <div>× c² = <b id="gG">9.820 m/s²</b> ≈ local g</div>
+      <div class="ann-only">river speed √(2GM/r) at surface: <b id="gBeta">37 km/s · 1.2e-4 c</b></div>
+      <div class="ann-only">surface dilation √(1−2GM/rc²): <b id="gDil">0.99999999930</b></div>
+    </div>
+    <div class="hint" id="hintTxt">Drop floats and watch the river of time carry them inward.
+       The faster the current, the slower a clock there ticks.</div>
+    <div class="hint ann-only" style="margin-top:8px;color:var(--faint)">
+      Gullstrand–Painlevé "rain" frame, re-labelled as a flow of <em>time</em> rather than space.
+      GR's measurable predictions are unchanged; this re-interprets what the same maths means.</div>
+  </div>
+</section>
+
+<div class="legend">
+  <div><span class="k" style="background:var(--foam)"></span><b>foam / fast current</b> = near mass</div>
+  <div><span class="k" style="background:var(--water)"></span><b>slow current</b> = far away</div>
+  <div><span class="k" style="background:var(--float)"></span>floats drifting with the river</div>
+  <div><span class="k" style="background:var(--horizon)"></span>horizon — current reaches c</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="tag">What am I looking at?</div>
+    <h2>Time, flowing downhill</h2>
+    <p>Picture time as <b>water</b>, and every heavy object as a <b>drain</b>. The water — time
+       itself — pours steadily toward the mass, flowing faster the closer it gets.</p>
+    <p>You don't feel a pull. You're just <b>floating in the current</b>, carried gently
+       "downstream" into the future and toward the mass. That drift <em>is</em> what we call
+       falling. The faster the river runs at your spot, the slower your clock ticks.</p>
+    <p>Get close enough to a black hole and the river runs faster than light can swim. After
+       that line — the <b>horizon</b> — paddling outward at full light-speed still loses ground.
+       Nothing comes back. Not even light.</p>
+    <p class="big-an"><b>Analogy:</b> a calm river above a waterfall. Far upstream you barely
+       drift. Nearer the edge the water races. Past the lip, no swimmer — however strong — can
+       make it back. The lip is the event horizon.</p>
+    <p class="ann-only"><b>For the physicist:</b> the Gullstrand–Painlevé (raindrop) coordinates,
+       in which space flows inward at <code>v(r) = √(2GM/r)</code>, reaching <code>c</code> at
+       <code>r_s = 2GM/c²</code>. Here it's re-labelled as a flow of proper <em>time</em>. Same
+       metric, same predictions — a different story about what's flowing.</p>
+    <button id="overlayClose">Got it — show me</button>
+  </div>
+</div>
+
+<div class="footer">POC · <b>The River of Time</b> · local demo, no server</div>
+
+<script>
+"use strict";
+/* ============================ physics (real, live) ============================ */
+const C = 299792458, C2 = 8.98755e16, G = 6.6743e-11, MSUN = 1.989e30;
+const SCEN = [
+  {name:"Flat",         M:0,           R:1,         note:"still water — no current"},
+  {name:"Earth",        M:5.97219e24,  R:6371000,   note:"g ≈ 9.82"},
+  {name:"Sun",          M:MSUN,        R:696340000, note:"g ≈ 274"},
+  {name:"White dwarf",  M:1.0*MSUN,    R:6.0e6,     note:"~1 M☉ in 6 000 km"},
+  {name:"Neutron star", M:1.4*MSUN,    R:12000,     note:"~1.4 M☉ in 12 km"},
+  {name:"Black hole",   M:10*MSUN,     R:null,      note:"current reaches c at the horizon"}
+];
+const rs = M => 2*G*M/C2;
+function surfaceR(s){ return s.R==null ? rs(s.M) : s.R; }
+function dilation(M, r){ if(M<=0) return 1; const x = 2*G*M/(r*C2); return x>=1 ? 0 : Math.sqrt(1-x); }
+function gradPerM(M, r){ if(M<=0) return 0; const d = dilation(M,r); if(d<=0) return Infinity; return G*M/(r*r*C2*d); }
+// river speed (Gullstrand-Painlevé), as a fraction of c:  beta = sqrt(2GM/(r c^2))
+function beta(M, r){ if(M<=0) return 0; return Math.min(1.5, Math.sqrt(2*G*M/(r*C2))); }
+
+/* ============================ catalog (views switcher) ============================ */
+const CATALOG = [
+  ["A · 1D Minkowski", [["tipping-cones","Tipping light cones"],["clock-ladder","Clock ladder"],
+     ["proper-time-grid","Proper-time grid"],["embedding-flip","Embedding flip"],["geodesic-race","Geodesic race"]]],
+  ["B · 2D fields", [["time-well","Time well"],["clockrate-heatmap","Clock-rate heatmap"],
+     ["lightcone-field-2d","Light-cone field 2D"],["clock-vector-field","Clock vector field"],["isochron-shells","Isochron shells"]]],
+  ["C · Causal / quanta", [["causal-ripples","Causal ripples"],["refraction-medium","Refraction medium"],
+     ["processing-lattice","Processing lattice"],["causal-graph","Causal Network"]]],
+  ["D · Observation", [["redshift-spectrum","Redshift spectrum"],["doppler-radar","Doppler radar"],["clock-dial-field","Clock-dial field"]]],
+  ["E · Narrative", [["escalator-to-the-future","Escalator to the future"],["river-model","The River of Time"],["two-photon-elevator","Two-photon elevator"]]]
+];
+(function buildViews(){
+  const m = document.getElementById("viewsMenu");
+  CATALOG.forEach(([grp,items]) => {
+    const h=document.createElement("div"); h.className="grp"; h.textContent=grp; m.appendChild(h);
+    items.forEach(([slug,name]) => {
+      const a=document.createElement("a"); a.href="poc."+slug+".html"; a.textContent=name;
+      if(slug==="river-model") a.className="cur"; m.appendChild(a);
+    });
+  });
+  const v=document.getElementById("views"), b=document.getElementById("viewsBtn");
+  b.addEventListener("click", e=>{ e.stopPropagation(); v.classList.toggle("open"); });
+  document.addEventListener("click", ()=> v.classList.remove("open"));
+})();
+
+/* ============================ canvas ============================ */
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+let W=0,H=0,DPR=1,cx=0,cy=0,Rpix=1;
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=window.innerWidth; H=window.innerHeight;
+  cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+"px"; cv.style.height=H+"px";
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  cx=W*0.5; cy=H*0.5;
+  Rpix=Math.hypot(Math.max(cx,W-cx), Math.max(cy,H-cy))+8;
+  seedParticles();
+}
+window.addEventListener("resize", resize);
+
+/* ============================ state ============================ */
+const S={ massIdx:1, exag:1, mode:"simple", floatsOn:false, raysOn:false };
+const CORE=34;                                   // mass drawn at this pixel radius
+const SPAN=6;                                     // outer edge maps to SPAN × surface radius
+
+/* radius mapping: pixel CORE @ surface  ->  pixel Rpix @ rMax */
+function rMaxOf(){ const s=SCEN[S.massIdx]; return surfaceR(s)*SPAN; }
+function rOfPix(pr){ const s=SCEN[S.massIdx], R=surfaceR(s), rMax=rMaxOf();
+  if(pr<=CORE) return R;
+  return R + (rMax-R)*(pr-CORE)/(Rpix-CORE);
+}
+function pixOfR(r){ const s=SCEN[S.massIdx], R=surfaceR(s), rMax=rMaxOf();
+  return CORE + (Rpix-CORE)*(r-R)/(rMax-R);
+}
+
+/* visual inward speed (px/s) at pixel radius pr — physics shape × exaggeration */
+const VBASE=190;
+function speedPix(pr){
+  const s=SCEN[S.massIdx]; if(s.M<=0) return 0;
+  const b=beta(s.M, rOfPix(pr));
+  let v = VBASE * b * S.exag;
+  // keep it readable: gentle floor so the river always visibly moves, hard cap so it never teleports
+  v = Math.max(v, 7);
+  return Math.min(v, 520);
+}
+
+/* ============================ particles (the current) ============================ */
+let P=[];
+const NP=620;
+function seedParticles(){
+  P=[];
+  for(let i=0;i<NP;i++){
+    P.push({ pr: CORE + Math.random()*(Rpix-CORE), th: Math.random()*Math.PI*2, w: 0.5+Math.random() });
+  }
+}
+function stepParticles(dt){
+  const s=SCEN[S.massIdx];
+  for(const p of P){
+    if(s.M<=0){                                   // still water — gentle shimmer only
+      p.th += (0.04)*dt*p.w;
+      continue;
+    }
+    const sp=speedPix(p.pr);
+    p.pr -= sp*dt;
+    // slight inward spiral (drain swirl), stronger near centre
+    p.th += (sp*0.0016/Math.max(p.pr,12))*dt*60*0.5 + 0.05*dt;
+    if(p.pr < CORE){ p.pr = Rpix*(0.85+0.15*Math.random()); p.th=Math.random()*Math.PI*2; }
+  }
+}
+
+/* ============================ floats & light rays (test objects) ============================ */
+let FLOATS=[];
+function dropFloat(asRay){
+  const s=SCEN[S.massIdx];
+  const th = Math.random()*Math.PI*2;
+  const pr = Rpix*(0.72+0.2*Math.random());
+  FLOATS.push({ pr, th, ray:asRay, clk:0, ref:0, trapped:false, born:performance.now(), trail:[] });
+  if(FLOATS.length>14) FLOATS.shift();
+}
+function stepFloats(dt){
+  const s=SCEN[S.massIdx];
+  for(const f of FLOATS){
+    if(s.M<=0){ continue; }
+    const r = rOfPix(f.pr);
+    const river = speedPix(f.pr);                 // px/s inward
+    let v = -river;                               // floats ride inward
+    if(f.ray){
+      // a photon paddling outward at the local light speed (same visual scale as river at beta=1)
+      const lightPix = VBASE * 1 * S.exag;        // beta=1 equivalent
+      v = Math.min(lightPix,520) - river;         // net radial velocity
+    }
+    f.pr += v*dt;
+    // proper clock accrues at local dilation rate vs a far reference clock
+    const d = dilation(s.M, r);
+    f.clk += dt*d; f.ref += dt;
+    f.trail.push([f.pr,f.th]); if(f.trail.length>40) f.trail.shift();
+    // horizon test
+    if(beta(s.M,r) >= 1) f.trapped=true;
+    if(f.pr < CORE){ f.pr=CORE; }                 // reached the drain
+    if(f.pr > Rpix+40) f.escaped=true;
+  }
+  FLOATS = FLOATS.filter(f => !f.escaped && (performance.now()-f.born < 60000));
+}
+
+/* ============================ controls ============================ */
+const massEl=document.getElementById("mass"), exagEl=document.getElementById("exag");
+const massLbl=document.getElementById("massLbl"), exagLbl=document.getElementById("exagLbl");
+function exagFromSlider(v){ return Math.pow(10, v/25); }
+function refreshLabels(){
+  const s=SCEN[S.massIdx]; massLbl.textContent=s.name;
+  exagLbl.textContent = S.exag>=1000 ? "×"+(S.exag/1000).toFixed(1)+"k"
+                       : "×"+(S.exag<10? S.exag.toFixed(1):Math.round(S.exag));
+  updateReadout();
+}
+function updateReadout(){
+  const s=SCEN[S.massIdx], R=surfaceR(s);
+  const grad=gradPerM(s.M,R), g=grad*C2, dil=dilation(s.M,R), b=beta(s.M,R);
+  const fmt = x => !isFinite(x)?"∞": x===0?"0": x.toExponential(3);
+  document.getElementById("gBig").innerHTML = (s.M<=0?"0.000":g.toFixed(3))+" <span>m/s²</span>";
+  document.getElementById("gGrad").textContent = s.M<=0? "0 /m" : fmt(grad)+" /m";
+  document.getElementById("gG").textContent = s.M<=0? "0 m/s²" : g.toFixed(s.name==="Earth"?4:3)+" m/s²";
+  document.getElementById("gBeta").textContent = s.M<=0? "0" :
+     (b*C/1000).toFixed(b>0.01?0:1)+" km/s · "+(b<0.01?b.toExponential(1):b.toFixed(3))+" c"
+     + (b>=1? "  (= c — horizon)":"");
+  document.getElementById("gDil").textContent = s.M<=0? "1 (flat)" :
+     (dil>0.999? dil.toFixed(11): dil.toFixed(5));
+  const h=document.getElementById("hintTxt");
+  if(s.M<=0) h.innerHTML="Still water: no mass, no current. Clocks everywhere stay in sync.";
+  else if(b>=1) h.innerHTML="The drain rim <em>is</em> the horizon — here the river runs at <b style='color:var(--horizon)'>c</b>. Floats that cross it never return.";
+  else h.innerHTML="Current peaks at <b>"+(b*100).toFixed(b<0.01?3:1)+"% of c</b> at the surface — fast, but light can still swim out. No horizon yet.";
+}
+massEl.addEventListener("input", ()=>{ S.massIdx=+massEl.value; refreshLabels(); });
+exagEl.addEventListener("input", ()=>{ S.exag=exagFromSlider(+exagEl.value); refreshLabels(); });
+document.getElementById("modeSeg").addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b) return; S.mode=b.dataset.mode;
+  document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  document.body.classList.toggle("annotated", S.mode==="annotated");
+  document.body.classList.toggle("simple", S.mode==="simple");
+});
+document.getElementById("testBtn").addEventListener("click", e=>{
+  S.floatsOn=!S.floatsOn; e.target.classList.toggle("on",S.floatsOn);
+  e.target.textContent=S.floatsOn? "■ Stop dropping floats":"Drop floats into the current";
+  if(S.floatsOn){ dropFloat(false); dropFloat(false); }
+});
+document.getElementById("rayBtn").addEventListener("click", e=>{
+  S.raysOn=!S.raysOn; e.target.classList.toggle("on",S.raysOn);
+  e.target.textContent=S.raysOn? "■ Stop the light test":"Light tries to swim out";
+  if(S.raysOn) dropFloat(true);
+});
+cv.addEventListener("click", e=>{
+  // click to drop a float right where you click
+  const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+  const pr=Math.hypot(mx-cx,my-cy), th=Math.atan2(my-cy,mx-cx);
+  if(pr>CORE) FLOATS.push({pr,th,ray:S.raysOn,clk:0,ref:0,trapped:false,born:performance.now(),trail:[]});
+});
+document.getElementById("overlayClose").addEventListener("click", ()=> document.getElementById("overlay").classList.add("hide"));
+
+/* periodic float spawning while toggles are on */
+setInterval(()=>{ if(S.floatsOn) dropFloat(false); if(S.raysOn && Math.random()<0.6) dropFloat(true); }, 1400);
+
+/* ============================ render ============================ */
+let lastT=performance.now();
+function xy(pr,th){ return [cx+Math.cos(th)*pr, cy+Math.sin(th)*pr]; }
+function draw(now){
+  const dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
+  const s=SCEN[S.massIdx];
+  ctx.clearRect(0,0,W,H);
+
+  // ---- faint radial streamlines (the river bed) ----
+  const NL=64;
+  ctx.lineWidth=1;
+  for(let i=0;i<NL;i++){
+    const th=i/NL*Math.PI*2;
+    const [x0,y0]=xy(CORE,th), [x1,y1]=xy(Rpix,th);
+    const grad=ctx.createLinearGradient(x1,y1,x0,y0);
+    grad.addColorStop(0,"rgba(20,60,100,0.05)");
+    grad.addColorStop(1, s.M>0? "rgba(120,200,255,0.16)":"rgba(60,110,150,0.08)");
+    ctx.strokeStyle=grad; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+  }
+
+  // ---- current particles ----
+  stepParticles(dt);
+  for(const p of P){
+    const [x,y]=xy(p.pr,p.th);
+    const b = s.M>0? beta(s.M, rOfPix(p.pr)) : 0;
+    const t = Math.min(1, b*1.0 + (1-p.pr/Rpix)*0.5);          // 0 slow/far .. 1 fast/foam
+    // colour: deep blue (far/slow) -> foam white (near/fast)
+    const cr=(42 + t*200)|0, cg=(120 + t*120)|0, cb=(180 + t*70)|0;
+    const a = 0.30 + 0.5*Math.min(1,t);
+    const rad = 0.8 + 1.7*t;
+    ctx.fillStyle="rgba("+cr+","+Math.min(247,cg)+","+Math.min(255,cb)+","+a+")";
+    ctx.beginPath(); ctx.arc(x,y,rad,0,7); ctx.fill();
+    // motion streak
+    if(s.M>0 && t>0.25){
+      const sp=speedPix(p.pr);
+      const [bx,by]=xy(p.pr+Math.min(14,sp*0.05), p.th);
+      ctx.strokeStyle="rgba("+cr+","+Math.min(247,cg)+","+Math.min(255,cb)+","+(a*0.5)+")";
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(bx,by); ctx.stroke();
+    }
+  }
+
+  // ---- horizon ring (where beta = 1) ----
+  if(s.M>0){
+    const bSurf=beta(s.M, surfaceR(s));
+    if(bSurf>=1){
+      // horizon coincides with the drain rim
+      ctx.strokeStyle="rgba(255,92,110,0.9)"; ctx.lineWidth=2.4;
+      ctx.shadowColor="rgba(255,92,110,0.8)"; ctx.shadowBlur=16;
+      ctx.beginPath(); ctx.arc(cx,cy,CORE,0,7); ctx.stroke();
+      ctx.shadowBlur=0; ctx.lineWidth=1;
+      ctx.fillStyle="rgba(255,140,150,0.9)"; ctx.font="11px Consolas,Menlo,monospace";
+      ctx.textAlign="center"; ctx.textBaseline="bottom";
+      ctx.fillText("horizon — river = c", cx, cy-CORE-8);
+    }
+  }
+
+  // ---- the mass / drain core ----
+  const gco=ctx.createRadialGradient(cx,cy,0,cx,cy,CORE*1.6);
+  if(s.M<=0){ gco.addColorStop(0,"rgba(60,110,150,0.5)"); gco.addColorStop(1,"rgba(60,110,150,0)"); }
+  else if(beta(s.M,surfaceR(s))>=1){ gco.addColorStop(0,"rgba(2,4,10,1)"); gco.addColorStop(0.7,"rgba(20,10,30,0.95)"); gco.addColorStop(1,"rgba(60,20,40,0)"); }
+  else { gco.addColorStop(0,"rgba(180,235,255,0.85)"); gco.addColorStop(0.6,"rgba(70,150,220,0.5)"); gco.addColorStop(1,"rgba(40,90,150,0)"); }
+  ctx.fillStyle=gco; ctx.beginPath(); ctx.arc(cx,cy,CORE*1.6,0,7); ctx.fill();
+  ctx.fillStyle = s.M>0 && beta(s.M,surfaceR(s))>=1 ? "#05060c" : "rgba(10,40,70,0.9)";
+  ctx.beginPath(); ctx.arc(cx,cy,CORE*0.78,0,7); ctx.fill();
+
+  // ---- floats & light rays ----
+  if(FLOATS.length){ stepFloats(dt);
+    for(const f of FLOATS){
+      // trail
+      if(f.trail.length>1){
+        ctx.strokeStyle = f.ray? "rgba(126,240,224,0.35)":"rgba(255,224,138,0.30)";
+        ctx.lineWidth=1.4; ctx.beginPath();
+        for(let k=0;k<f.trail.length;k++){ const [x,y]=xy(f.trail[k][0],f.trail[k][1]);
+          if(k===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+        ctx.stroke(); ctx.lineWidth=1;
+      }
+      const [x,y]=xy(f.pr,f.th);
+      if(f.ray){
+        // photon: arrow showing net radial velocity (green out, red trapped)
+        const r=rOfPix(f.pr), b=beta(s.M,r);
+        const escaping = b<1;
+        ctx.fillStyle = escaping? "#7ef0c2":"#ff5c6e";
+        ctx.beginPath(); ctx.arc(x,y,4.5,0,7); ctx.fill();
+        const dir = escaping? 1:-1;
+        const [ax,ay]=xy(f.pr+dir*16, f.th);
+        ctx.strokeStyle=ctx.fillStyle; ctx.lineWidth=1.8;
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(ax,ay); ctx.stroke(); ctx.lineWidth=1;
+      } else {
+        // float (boat)
+        ctx.fillStyle = f.trapped? "rgba(255,120,130,0.95)":"rgba(255,224,138,0.95)";
+        ctx.beginPath(); ctx.arc(x,y,5.5,0,7); ctx.fill();
+        ctx.strokeStyle="rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.arc(x,y,5.5,0,7); ctx.stroke();
+        // tiny clock hand (its proper time)
+        const ang=-Math.PI/2 + (f.clk%1)*Math.PI*2;
+        ctx.strokeStyle="#3a2a00"; ctx.lineWidth=1.4; ctx.beginPath();
+        ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(ang)*4,y+Math.sin(ang)*4); ctx.stroke(); ctx.lineWidth=1;
+      }
+    }
+    // one readout line for the most-recent float (Annotated)
+    if(S.mode==="annotated"){
+      const f=FLOATS[FLOATS.length-1];
+      const [x,y]=xy(f.pr,f.th);
+      const rate = f.ref>0? f.clk/f.ref : 1;
+      ctx.fillStyle="rgba(219,238,255,0.9)"; ctx.font="11px Consolas,Menlo,monospace";
+      ctx.textAlign="left"; ctx.textBaseline="middle";
+      ctx.fillText("clock rate "+rate.toFixed(s.name==="Neutron star"||s.name==="Black hole"?2:6)+" of far clock", x+10, y);
+    }
+  }
+
+  // ---- annotated overlay text ----
+  if(S.mode==="annotated"){
+    ctx.fillStyle="rgba(127,166,200,0.85)"; ctx.font="11px Consolas,Menlo,monospace";
+    ctx.textAlign="left"; ctx.textBaseline="top";
+    ctx.fillText("v(r) = √(2GM/r)   →  = c at r_s = "+(s.M>0?(rs(s.M)/1000).toFixed(s.M>1e29?1:6)+" km":"—"), 14, H-58);
+    ctx.fillText("mass: "+s.name+"   surface β = "+(s.M>0?beta(s.M,surfaceR(s)).toExponential(2):"0")+" c", 14, H-44);
+    ctx.fillText("flow re-labelled as time (Gullstrand–Painlevé)   visual ×"+(S.exag<10?S.exag.toFixed(1):Math.round(S.exag)), 14, H-30);
+  }
+
+  requestAnimationFrame(draw);
+}
+
+/* ============================ go ============================ */
+S.exag = exagFromSlider(+exagEl.value);
+resize();
+refreshLabels();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

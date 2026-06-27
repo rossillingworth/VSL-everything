@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Causal Wavefronts · Timespace POC</title>
+<style>
+  /* ---- Palette: oscilloscope / sonar — phosphor green on black, faint grid ---- */
+  :root{
+    --bg:#020602;
+    --phos:#39ff8a;
+    --phos-dim:#1f7a45;
+    --phos-deep:#0c3a20;
+    --amber:#ffd24a;
+    --red:#ff5a52;
+    --ink:#bff7d2;
+    --ink-dim:#5d9b73;
+    --grid:#0c3a1f;
+    --panel:#04130acc;
+    --panel-edge:#13502c;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+  canvas{display:block;position:absolute;inset:0}
+
+  .titlebar{position:fixed;top:14px;left:18px;z-index:6;pointer-events:none;text-shadow:0 0 14px #000}
+  .titlebar h1{margin:0;font-size:16px;letter-spacing:1px;font-weight:650;color:var(--phos);
+    text-shadow:0 0 12px #1f7a4588}
+  .titlebar p{margin:2px 0 0;font-size:11.5px;color:var(--ink-dim);letter-spacing:.4px}
+
+  .panel{position:fixed;left:18px;bottom:18px;z-index:6;width:312px;max-width:calc(100vw - 36px);
+    background:linear-gradient(180deg,#06180cdb,#03100755);border:1px solid var(--panel-edge);border-radius:13px;
+    padding:13px 14px 12px;backdrop-filter:blur(7px);box-shadow:0 12px 40px #000c, inset 0 0 0 1px #39ff8a0a}
+  .panel h2{margin:0 0 9px;font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--phos)}
+  .row{display:flex;align-items:center;gap:9px;margin:9px 0}
+  .row label{font-size:11.5px;color:var(--ink-dim);min-width:80px;letter-spacing:.3px}
+  input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:3px;
+    background:linear-gradient(90deg,var(--phos-dim),var(--phos));outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+    background:#eafff0;border:2px solid var(--phos);cursor:pointer;box-shadow:0 0 9px var(--phos)}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:#eafff0;border:2px solid var(--phos);cursor:pointer}
+  .val{font-family:var(--mono);font-size:11px;color:var(--phos);min-width:54px;text-align:right}
+
+  .seg{display:flex;border:1px solid var(--panel-edge);border-radius:8px;overflow:hidden}
+  .seg button{flex:1;background:transparent;color:var(--ink-dim);border:0;padding:7px 4px;font-size:11.5px;cursor:pointer;letter-spacing:.4px;font-family:var(--sans)}
+  .seg button.on{background:var(--phos);color:#021;font-weight:650}
+
+  .massbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .massbtns button{background:#06200f;color:var(--ink-dim);border:1px solid var(--panel-edge);border-radius:7px;
+    padding:6px 2px;font-size:10.5px;cursor:pointer;font-family:var(--sans);transition:.12s}
+  .massbtns button.on{background:linear-gradient(180deg,#0c3a1f,#072613);color:#eafff0;border-color:var(--phos);
+    box-shadow:0 0 0 1px var(--phos) inset}
+
+  .toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11.5px;color:var(--ink-dim)}
+  .toggle .box{width:34px;height:18px;border-radius:10px;background:#0a2615;border:1px solid var(--panel-edge);position:relative;transition:.15s}
+  .toggle .box::after{content:"";position:absolute;top:1px;left:1px;width:14px;height:14px;border-radius:50%;background:var(--ink-dim);transition:.15s}
+  .toggle.on .box{background:var(--phos)}
+  .toggle.on .box::after{left:17px;background:#021}
+
+  .greadout{position:fixed;right:18px;bottom:18px;z-index:6;width:286px;max-width:calc(100vw - 36px);
+    background:linear-gradient(180deg,#06180ce6,#03100755);border:1px solid var(--panel-edge);border-radius:13px;
+    padding:12px 14px;backdrop-filter:blur(7px);box-shadow:0 12px 40px #000c}
+  .greadout h2{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--amber)}
+  .greadout .big{font-family:var(--mono);font-size:25px;color:#eafff0;line-height:1.05}
+  .greadout .big b{color:var(--amber);text-shadow:0 0 10px #ffd24a44}
+  .greadout .sub{font-size:11px;color:var(--ink-dim);margin-top:3px;line-height:1.45}
+  .kv{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;margin-top:5px;color:var(--ink);border-top:1px dashed #134a28;padding-top:5px}
+  .kv span:first-child{color:var(--ink-dim)} .kv span:last-child{color:var(--phos)}
+  .disclaimer{font-size:10px;color:#7fae8d;margin-top:9px;line-height:1.4;border-top:1px solid #134a28;padding-top:7px;display:none}
+  body.annot .disclaimer{display:block}
+
+  .views{position:fixed;top:14px;right:18px;z-index:9}
+  .views>button{background:var(--panel);color:var(--ink);border:1px solid var(--panel-edge);border-radius:9px;padding:8px 13px;font-size:12px;cursor:pointer;letter-spacing:.5px;backdrop-filter:blur(6px)}
+  .views>button:hover{border-color:var(--phos)}
+  .vmenu{position:absolute;top:42px;right:0;width:268px;max-height:74vh;overflow:auto;display:none;
+    background:#04130acc;border:1px solid var(--panel-edge);border-radius:11px;padding:7px;backdrop-filter:blur(10px);box-shadow:0 18px 50px #000d}
+  .vmenu.open{display:block}
+  .vmenu .grp{font-size:9.5px;text-transform:uppercase;letter-spacing:1.6px;color:var(--phos-dim);margin:9px 8px 3px}
+  .vmenu a{display:block;padding:6px 9px;border-radius:7px;color:var(--ink-dim);text-decoration:none;font-size:12px}
+  .vmenu a:hover{background:#0c2c18;color:var(--ink)}
+  .vmenu a.cur{background:var(--phos);color:#021;font-weight:650}
+
+  .overlay{position:fixed;inset:0;z-index:20;background:#010401ee;backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:24px}
+  .overlay.hidden{display:none}
+  .card{max-width:560px;background:linear-gradient(180deg,#06180c,#03100799);border:1px solid var(--panel-edge);border-radius:16px;padding:26px 28px;box-shadow:0 20px 70px #000}
+  .card h3{margin:0 0 6px;color:var(--phos);font-size:20px;letter-spacing:.3px}
+  .card .lead{font-size:14.5px;line-height:1.6;color:#dfffe9}
+  .card .analogy{margin:15px 0;padding:13px 15px;background:#08240f;border-left:3px solid var(--amber);border-radius:8px;font-size:13.5px;line-height:1.55;color:#fff3d2}
+  .card ul{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink-dim);line-height:1.7}
+  .card button{margin-top:18px;background:var(--phos);color:#021;border:0;border-radius:9px;padding:10px 20px;font-size:13px;font-weight:650;cursor:pointer}
+  .help-fab{position:fixed;left:18px;top:60px;z-index:6;background:var(--panel);border:1px solid var(--panel-edge);color:var(--ink);border-radius:20px;padding:7px 14px;font-size:12px;cursor:pointer;backdrop-filter:blur(6px)}
+  .help-fab:hover{border-color:var(--amber)}
+
+  .footer{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:5;font-family:var(--mono);font-size:10.5px;color:#2f5e3f;letter-spacing:.5px;pointer-events:none;white-space:nowrap}
+  .hint{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:5;font-size:11px;color:var(--ink-dim);background:#03100755;border:1px solid var(--grid);border-radius:20px;padding:5px 13px;backdrop-filter:blur(5px)}
+  @media (max-width:760px){ .greadout{display:none} .hint{display:none} }
+</style>
+</head>
+<body class="simple">
+
+<canvas id="scene"></canvas>
+
+<div class="titlebar">
+  <h1>CAUSAL WAVEFRONTS</h1>
+  <p id="subtitle">Every mass broadcasts "I'm here" at light speed · click empty space to add a second mass</p>
+</div>
+
+<div class="hint" id="hint">click = place a 2nd mass &nbsp;·&nbsp; drag a mass to move it</div>
+
+<button class="help-fab" id="helpFab">? &nbsp;What am I looking at?</button>
+
+<div class="views">
+  <button id="viewsBtn">views ▾</button>
+  <div class="vmenu" id="vmenu"></div>
+</div>
+
+<div class="panel">
+  <h2>Controls</h2>
+  <div class="row" style="margin-top:2px">
+    <div class="seg" style="flex:1" id="modeSeg">
+      <button data-mode="simple" class="on">Simple</button>
+      <button data-mode="annot">Annotated</button>
+    </div>
+  </div>
+
+  <div class="row"><label style="min-width:auto">Mass</label></div>
+  <div class="massbtns" id="massBtns"></div>
+  <div class="row" style="margin-top:11px">
+    <label>fine</label>
+    <input type="range" id="massSlider" min="0" max="5" step="0.001" value="2">
+    <span class="val" id="massVal">Sun</span>
+  </div>
+
+  <div class="row">
+    <label>Exaggerate</label>
+    <input type="range" id="exag" min="1" max="120" step="0.5" value="1">
+    <span class="val" id="exagVal">×1</span>
+  </div>
+
+  <div class="row">
+    <label>Emission rate</label>
+    <input type="range" id="emit" min="14" max="80" step="1" value="34">
+    <span class="val" id="emitVal">34</span>
+  </div>
+
+  <div class="row" style="justify-content:space-between">
+    <div class="toggle" id="probeToggle"><div class="box"></div><span>Drop a test photon</span></div>
+    <button id="clearBtn" style="background:#06200f;color:var(--ink-dim);border:1px solid var(--panel-edge);border-radius:7px;padding:6px 10px;font-size:11px;cursor:pointer">reset masses</button>
+  </div>
+</div>
+
+<div class="greadout">
+  <h2>g-readout · the punchline</h2>
+  <div class="big">g ≈ <b id="gBig">274</b> <span style="font-size:13px;color:#9fd9b0">m/s²</span></div>
+  <div class="sub" id="gSub">the temporal gradient across 1 m, times c².</div>
+  <div class="kv"><span>local c(r) at surface</span><span id="kC">2.998e8 m/s</span></div>
+  <div class="kv"><span>surface clock-rate dT</span><span id="kDt">0.999998</span></div>
+  <div class="kv"><span>gradient / metre</span><span id="kFrac">—</span></div>
+  <div class="kv"><span>× c² =</span><span id="kG">274 m/s²</span></div>
+  <div class="kv" style="color:#ffd24a"><span style="color:#caa">Earth money-result</span><span style="color:#ffd24a">1.0926e-16 × c² = 9.8198 m/s²</span></div>
+  <div class="disclaimer" id="disc">GR's measurable predictions are unchanged; this re-interprets what the same maths
+    means — the "pull" between two masses is the bunching of their causal wavefronts, not a force.</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h3>You're watching causality spread out.</h3>
+    <p class="lead">Picture every heavy object pinging the universe — "I'm here, I'm here" — and that ping
+      travels outward at the speed of light. Far from any mass the rings march out fast and evenly. Near a
+      mass, the local speed of causality drops, so the rings <b>crawl and bunch up</b>.</p>
+    <div class="analogy">Everything broadcasts "I'm here" at light speed. Near mass the message crawls, and
+      that lag <em>is</em> the pull. Drop a <b>second</b> mass and the rings bunch hardest in the gap between
+      them — two clocks dragging on each other reads, to us, as attraction.</div>
+    <ul>
+      <li>Click empty space to place a 2nd mass · drag any mass to move it.</li>
+      <li>Turn up <b>Exaggerate</b>: real clock-rate changes are tiny, so we inflate them to see the bunching.</li>
+      <li>Watch the <b>gap</b> between two masses — rings pile up there.</li>
+      <li>Flip to <b>Annotated</b> for local c(r), real clock-rates, and the formula.</li>
+    </ul>
+    <button id="overlayClose">Got it — fire the pings</button>
+  </div>
+</div>
+
+<div class="footer">POC · Causal Wavefronts · local demo, no server</div>
+
+<script>
+"use strict";
+/* ============================================================================
+   CAUSAL WAVEFRONTS — causal-ripples
+   Expanding causal fronts from mass(es). Each front-point advances at the LOCAL
+   speed of causality c(r) = c * dT(r), with dT real from §4. Near mass it slows
+   and the fronts bunch; the bunched gradient between two masses reads as pull.
+   Exaggeration scales the VISUAL clock-rate deficit only. Real values in HUD.
+   ========================================================================== */
+
+// ---- canonical constants (requirements §4) --------------------------------
+const C  = 299792458;
+const C2 = C*C;
+const G  = 6.6743e-11;
+
+// ---- scenarios (VERBATIM §4) ----------------------------------------------
+const SCEN=[
+  { name:"Flat",         M:0,             R:1,         note:"no gradient" },
+  { name:"Earth",        M:5.97219e24,    R:6371000 },
+  { name:"Sun",          M:1.989e30,      R:696340000 },
+  { name:"White dwarf",  M:1.989e30,      R:6000000 },
+  { name:"Neutron star", M:1.4*1.989e30,  R:12000 },
+  { name:"Black hole",   M:10*1.989e30,   R:null }
+];
+SCEN.forEach(s=>{ if(s.R===null) s.R=2*G*s.M/C2; });
+
+// ---- physics --------------------------------------------------------------
+const potentialU = (M,rMeters)=> G*M/(rMeters*C2);              // dimensionless GM/rc^2
+const clockRate  = (M,rMeters)=>{ const s=1-2*potentialU(M,rMeters); return s>0?Math.sqrt(s):0; };
+
+function gReadout(M,R){
+  if(M<=0) return {g:0,frac:0};
+  const rs=2*G*M/C2, Uup=G*M/((R+1)*C2), denom=1-2*Uup;
+  if(denom<=0) return {g:Infinity,frac:Infinity};
+  const delta=(rs/(R*(R+1)))/denom;
+  if(delta>=1) return {g:Infinity,frac:Infinity};
+  const frac=delta/(1+Math.sqrt(1-delta));
+  return {g:C2*frac,frac};
+}
+
+// ---- formatting -----------------------------------------------------------
+const fmtG=g=>!isFinite(g)?"→ ∞":(g>=1e6?g.toExponential(3):(g>=100?g.toFixed(1):g.toFixed(2)));
+const fmtDt=dT=>dT===0?"0 (frozen)":(dT>0.9999?dT.toFixed(12):dT.toFixed(6));
+const fmtExp=x=>x===0?"0":x.toExponential(4);
+const fmtC=dT=>dT===0?"0":(C*dT).toExponential(3)+" m/s";
+const fmtR=m=>!isFinite(m)?"∞":(m>=1e6?(m/1000).toLocaleString(undefined,{maximumFractionDigits:0})+" km":(m>=1000?(m/1000).toFixed(2)+" km":m.toFixed(0)+" m"));
+
+// ===========================================================================
+//  STATE
+// ===========================================================================
+const state={
+  mass:2.0, exag:1, emit:34, mode:"simple", probe:false
+};
+
+// masses live in SCREEN coords; each carries the current scenario's M & R.
+// metersPerPixel maps screen distance to real distance for clock-rate sampling.
+let masses=[];                       // {x,y, M, R, mpp, phase}
+let fronts=[];                       // {sx,sy, pts:[{ang,r}], age, srcM, srcR, mpp}
+const NPTS=84;                       // vertices per wavefront
+
+function currentScenario(){
+  const t=state.mass, i=Math.max(0,Math.min(SCEN.length-2,Math.floor(t))), f=t-i;
+  const a=SCEN[i], b=SCEN[i+1];
+  const logl=(x,y)=>Math.exp(Math.log(Math.max(x,1e-30))*(1-f)+Math.log(Math.max(y,1e-30))*f);
+  const M=(a.M===0||b.M===0)?(a.M*(1-f)+b.M*f):logl(a.M,b.M);
+  const R=logl(a.R,b.R);
+  const nm=f<0.04?a.name:(f>0.96?b.name:a.name+" → "+b.name);
+  return {name:nm,M,R};
+}
+
+// pick a screen-to-metre scale so the mass's surface R maps to ~46 px
+function mppFor(R){ return R/46; }
+
+function rebuildMasses(){
+  const sc=currentScenario();
+  if(masses.length===0){
+    masses=[{x:W*0.42,y:H*0.52, M:sc.M, R:sc.R, mpp:mppFor(sc.R), phase:0}];
+  } else {
+    masses.forEach(m=>{ m.M=sc.M; m.R=sc.R; m.mpp=mppFor(sc.R); });
+  }
+}
+
+// ===========================================================================
+//  CANVAS
+// ===========================================================================
+const cv=document.getElementById("scene"), ctx=cv.getContext("2d");
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=window.innerWidth; H=window.innerHeight;
+  cv.style.width=W+'px'; cv.style.height=H+'px';
+  cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize",resize); resize();
+rebuildMasses();
+
+// ===========================================================================
+//  LOCAL CLOCK-RATE FIELD (combined over all masses), exaggeration applied
+// ===========================================================================
+function dtVisAt(px,py){
+  // real combined potential from every mass, clamped at each surface
+  let U=0, Ureal=0;
+  for(const m of masses){
+    const dx=px-m.x, dy=py-m.y;
+    const distPx=Math.hypot(dx,dy);
+    let rM=Math.max(m.R, distPx*m.mpp);     // never sample inside the body
+    U+=potentialU(m.M,rM);
+  }
+  Ureal=U;
+  let dtReal=1-2*Ureal; dtReal=dtReal>0?Math.sqrt(dtReal):0;
+  // exaggerate the DEFICIT only (visual)
+  let dtVis=1-state.exag*(1-dtReal);
+  if(dtVis<0.015) dtVis=0.015;
+  return {dtVis, dtReal};
+}
+
+// ===========================================================================
+//  WAVEFRONT EMISSION + PROPAGATION
+// ===========================================================================
+const BASE_SPEED=78;                 // px/sec baseline (far-field, dT=1)
+let emitClock=0;
+function emitFronts(dt){
+  emitClock+=dt;
+  const interval=state.emit/1000*1.0; // emission interval in seconds (constant!)
+  // each mass emits on the SAME constant interval (synchronised broadcast)
+  while(emitClock>=interval){
+    emitClock-=interval;
+    for(const m of masses){
+      const pts=[];
+      for(let k=0;k<NPTS;k++){
+        pts.push({ang:k/NPTS*Math.PI*2, r:m.R/m.mpp + 2});
+      }
+      fronts.push({sx:m.x,sy:m.y,pts,age:0,srcM:m.M,srcR:m.R,mpp:m.mpp});
+    }
+  }
+}
+function advanceFronts(dt){
+  const maxR=Math.hypot(W,H)*0.62;
+  for(const f of fronts){
+    f.age+=dt;
+    for(const p of f.pts){
+      const px=f.sx+Math.cos(p.ang)*p.r;
+      const py=f.sy+Math.sin(p.ang)*p.r;
+      const {dtVis}=dtVisAt(px,py);
+      p.r+=BASE_SPEED*dtVis*dt;       // advance at LOCAL speed of causality
+    }
+  }
+  fronts=fronts.filter(f=>{
+    let minR=Infinity; for(const p of f.pts) if(p.r<minR) minR=p.r;
+    return minR<maxR && f.age<22;
+  });
+}
+
+// ===========================================================================
+//  TEST PHOTON — rides the gradient (path bends toward bunching = toward mass)
+// ===========================================================================
+let probe=null; // {x,y,vx,vy,trail:[]}
+function launchProbe(){
+  probe={x:W*0.12,y:H*0.30,vx:1,vy:0.12,trail:[]};
+  const n=Math.hypot(probe.vx,probe.vy); probe.vx/=n; probe.vy/=n;
+}
+function stepProbe(dt){
+  if(!probe) return;
+  const speed=BASE_SPEED*1.3;
+  // refractive bending: photon turns toward lower clock-rate (gradient of dt)
+  const eps=3;
+  const c0=dtVisAt(probe.x,probe.y).dtVis;
+  const gx=(dtVisAt(probe.x+eps,probe.y).dtVis-dtVisAt(probe.x-eps,probe.y).dtVis)/(2*eps);
+  const gy=(dtVisAt(probe.x,probe.y+eps).dtVis-dtVisAt(probe.x,probe.y-eps).dtVis)/(2*eps);
+  // bend direction: toward DECREASING dt (toward mass) → subtract gradient, scaled
+  const bend=2600;
+  probe.vx-=gx*bend*dt; probe.vy-=gy*bend*dt;
+  const n=Math.hypot(probe.vx,probe.vy)||1; probe.vx/=n; probe.vy/=n;
+  probe.x+=probe.vx*speed*c0*dt; probe.y+=probe.vy*speed*c0*dt;
+  probe.trail.push({x:probe.x,y:probe.y}); if(probe.trail.length>240)probe.trail.shift();
+  if(probe.x<-40||probe.x>W+40||probe.y<-40||probe.y>H+40) launchProbe();
+}
+
+// ===========================================================================
+//  RENDER
+// ===========================================================================
+function draw(){
+  ctx.globalCompositeOperation="source-over";
+  // phosphor persistence: fade previous frame instead of full clear
+  ctx.fillStyle="rgba(2,6,2,0.30)";
+  ctx.fillRect(0,0,W,H);
+
+  drawGrid();
+
+  ctx.globalCompositeOperation="lighter";
+  // wavefronts
+  for(const f of fronts){
+    const fade=Math.max(0, 1-f.age/20);
+    ctx.beginPath();
+    for(let k=0;k<=f.pts.length;k++){
+      const p=f.pts[k%f.pts.length];
+      const x=f.sx+Math.cos(p.ang)*p.r, y=f.sy+Math.sin(p.ang)*p.r;
+      if(k===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle=`rgba(57,255,138,${0.10+0.42*fade})`;
+    ctx.lineWidth=1.6; ctx.stroke();
+  }
+  ctx.globalCompositeOperation="source-over";
+
+  // masses + bunching indicator between pairs
+  for(const m of masses) drawMass(m);
+  if(masses.length>=2) drawBunchGauge();
+
+  // probe
+  if(probe) drawProbe();
+
+  // caption
+  drawCaption();
+}
+
+function drawGrid(){
+  ctx.strokeStyle="rgba(20,80,40,0.22)"; ctx.lineWidth=1;
+  const step=46;
+  ctx.beginPath();
+  for(let x=W%step/2;x<W;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,H);}
+  for(let y=H%step/2;y<H;y+=step){ctx.moveTo(0,y);ctx.lineTo(W,y);}
+  ctx.stroke();
+  // centre cross
+  ctx.strokeStyle="rgba(20,80,40,0.4)";
+  ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+}
+
+function drawMass(m){
+  const rPx=Math.max(7,m.R/m.mpp);
+  const g=ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,rPx*2.2);
+  const isBH=clockRate(m.M,m.R)<0.001;
+  if(m.M<=0){ g.addColorStop(0,"rgba(120,200,150,0.6)"); g.addColorStop(1,"rgba(10,40,20,0)"); }
+  else if(isBH){ g.addColorStop(0,"rgba(0,0,0,1)"); g.addColorStop(0.6,"rgba(255,90,82,0.5)"); g.addColorStop(1,"rgba(40,8,6,0)"); }
+  else { g.addColorStop(0,"rgba(220,255,230,0.95)"); g.addColorStop(0.4,"rgba(57,255,138,0.7)"); g.addColorStop(1,"rgba(10,60,30,0)"); }
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(m.x,m.y,rPx*2.2,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(m.x,m.y,rPx,0,Math.PI*2);
+  ctx.fillStyle=isBH?"#000":"#eafff0"; ctx.fill();
+  ctx.strokeStyle=isBH?"#ff5a52":"#39ff8a"; ctx.lineWidth=1.5; ctx.stroke();
+}
+
+// between two masses, show the bunched gradient = apparent attraction
+function drawBunchGauge(){
+  const a=masses[0], b=masses[1];
+  const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+  // sample clock-rate deficit at the midpoint
+  const {dtReal,dtVis}=dtVisAt(mx,my);
+  // draw a faint "tension line" whose intensity grows as the gap slows
+  const drag=1-dtVis;
+  ctx.save();
+  ctx.setLineDash([5,6]);
+  ctx.strokeStyle=`rgba(255,210,74,${0.15+0.55*drag})`;
+  ctx.lineWidth=1+2*drag;
+  ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  ctx.restore();
+  // arrows pointing inward (the "pull")
+  const ang=Math.atan2(b.y-a.y,b.x-a.x);
+  arrowAt(mx-Math.cos(ang)*26,my-Math.sin(ang)*26, ang, drag);
+  arrowAt(mx+Math.cos(ang)*26,my+Math.sin(ang)*26, ang+Math.PI, drag);
+  // label
+  if(state.mode==="annot"){
+    ctx.font="11px "+mono(); ctx.fillStyle="#ffd24a"; ctx.textAlign="center";
+    ctx.fillText(`gap clock-rate dT=${fmtDt(dtReal)} → bunching = apparent pull`, mx, my-14);
+    ctx.textAlign="start";
+  }
+}
+function arrowAt(x,y,ang,k){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(ang);
+  ctx.fillStyle=`rgba(255,210,74,${0.4+0.6*k})`;
+  ctx.beginPath(); ctx.moveTo(8,0); ctx.lineTo(-4,-5); ctx.lineTo(-4,5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawProbe(){
+  ctx.beginPath();
+  probe.trail.forEach((p,i)=>{ i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y); });
+  ctx.strokeStyle="rgba(255,210,74,0.55)"; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.beginPath(); ctx.arc(probe.x,probe.y,4,0,Math.PI*2);
+  ctx.fillStyle="#fff6d8"; ctx.fill();
+  ctx.strokeStyle="#ffd24a"; ctx.lineWidth=1.5; ctx.stroke();
+}
+
+function drawCaption(){
+  ctx.font="12px "+sans(); ctx.textAlign="center"; ctx.fillStyle="rgba(160,240,190,0.85)";
+  const sc=currentScenario();
+  const line = sc.M<=0
+    ? "Flat space — causality spreads out fast and perfectly even. No bunching, no pull."
+    : (masses.length>=2
+        ? (state.mode==="annot"
+            ? "Two sources, one constant emission interval. Where clock-rate is lower, fronts crawl & pile up — that density gradient is the mutual attraction."
+            : "Two masses: watch the rings pile up in the gap between them. That pile-up is what we feel as gravity.")
+        : (state.mode==="annot"
+            ? "Fronts advance at local c(r)=c·dT(r). Inner rings crawl, outer rings race — the spacing IS the temporal gradient."
+            : "Rings crawl and bunch near the mass, race and spread far away. Click to add a second mass."));
+  ctx.fillText(line,W*0.5,H-58); ctx.textAlign="start";
+}
+
+let _m,_s; const mono=()=>_m||(_m=getComputedStyle(document.body).getPropertyValue("--mono")||"monospace");
+const sans=()=>_s||(_s=getComputedStyle(document.body).getPropertyValue("--sans")||"sans-serif");
+
+// ===========================================================================
+//  HUD
+// ===========================================================================
+function updateReadout(){
+  const sc=currentScenario(); const {g,frac}=gReadout(sc.M,sc.R); const dTsurf=clockRate(sc.M,sc.R);
+  document.getElementById("gBig").textContent=sc.M<=0?"0":fmtG(g);
+  document.getElementById("kC").textContent=sc.M<=0?"c (uniform)":fmtC(dTsurf);
+  document.getElementById("kDt").textContent=sc.M<=0?"1 (flat)":fmtDt(dTsurf);
+  document.getElementById("kFrac").textContent=sc.M<=0?"0":fmtExp(frac)+" /m";
+  document.getElementById("kG").textContent=sc.M<=0?"0 m/s²":(isFinite(g)?fmtG(g)+" m/s²":"→ ∞ at horizon");
+  document.getElementById("gSub").textContent=state.mode==="annot"
+    ? "g = c² × (clock-rate change per metre). Ring speed ∝ c(r)=c·dT(r); emission interval constant."
+    : "the temporal gradient across 1 m, times c².";
+  document.getElementById("subtitle").textContent=state.mode==="annot"
+    ? `${sc.name} · M=${sc.M.toExponential(3)} kg · R=${fmtR(sc.R)} · every erg emits a field at c`
+    : "Every mass broadcasts \"I'm here\" at light speed · click empty space to add a second mass";
+  document.getElementById("massVal").textContent=sc.name.length>16?sc.name.slice(0,15)+"…":sc.name;
+}
+
+// ===========================================================================
+//  LOOP
+// ===========================================================================
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  emitFronts(dt); advanceFronts(dt);
+  if(state.probe) stepProbe(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ===========================================================================
+//  INTERACTION
+// ===========================================================================
+let dragMass=null, dragOff=[0,0], downPt=null, moved=false;
+cv.addEventListener("pointerdown",e=>{
+  const x=e.clientX,y=e.clientY; downPt=[x,y]; moved=false;
+  // hit-test masses
+  for(const m of masses){
+    if(Math.hypot(x-m.x,y-m.y)<Math.max(16,m.R/m.mpp+8)){ dragMass=m; dragOff=[x-m.x,y-m.y]; cv.setPointerCapture(e.pointerId); return; }
+  }
+});
+cv.addEventListener("pointermove",e=>{
+  if(downPt && Math.hypot(e.clientX-downPt[0],e.clientY-downPt[1])>4) moved=true;
+  if(dragMass){ dragMass.x=e.clientX-dragOff[0]; dragMass.y=e.clientY-dragOff[1]; }
+});
+cv.addEventListener("pointerup",e=>{
+  if(dragMass){ dragMass=null; downPt=null; return; }
+  // a clean click on empty space → place / move 2nd mass
+  if(!moved && downPt){
+    const sc=currentScenario();
+    if(masses.length<2){
+      masses.push({x:e.clientX,y:e.clientY,M:sc.M,R:sc.R,mpp:mppFor(sc.R),phase:0});
+    } else {
+      masses[1].x=e.clientX; masses[1].y=e.clientY;
+    }
+  }
+  downPt=null;
+});
+
+document.getElementById("clearBtn").addEventListener("click",()=>{ masses=[]; rebuildMasses(); });
+
+document.getElementById("modeSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  state.mode=b.dataset.mode;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle("on",x===b));
+  document.body.classList.toggle("annot",state.mode==="annot");
+  document.body.classList.toggle("simple",state.mode==="simple");
+  updateReadout();
+});
+
+const massBtns=document.getElementById("massBtns");
+SCEN.forEach((s,i)=>{
+  const b=document.createElement("button"); b.textContent=s.name; if(i===2)b.classList.add("on");
+  b.addEventListener("click",()=>{
+    state.mass=i; document.getElementById("massSlider").value=i;
+    [...massBtns.children].forEach(x=>x.classList.remove("on")); b.classList.add("on");
+    rebuildMasses(); updateReadout();
+  });
+  massBtns.appendChild(b);
+});
+const massSlider=document.getElementById("massSlider");
+massSlider.addEventListener("input",e=>{
+  state.mass=parseFloat(e.target.value);
+  const near=Math.round(state.mass);
+  [...massBtns.children].forEach((x,i)=>x.classList.toggle("on",i===near&&Math.abs(state.mass-near)<0.04));
+  rebuildMasses(); updateReadout();
+});
+const exag=document.getElementById("exag"),exagVal=document.getElementById("exagVal");
+exag.addEventListener("input",e=>{state.exag=parseFloat(e.target.value);exagVal.textContent="×"+state.exag.toFixed(state.exag<10?1:0);});
+const emit=document.getElementById("emit"),emitVal=document.getElementById("emitVal");
+emit.addEventListener("input",e=>{state.emit=parseInt(e.target.value);emitVal.textContent=state.emit;});
+
+const probeToggle=document.getElementById("probeToggle");
+probeToggle.addEventListener("click",()=>{
+  state.probe=!state.probe; probeToggle.classList.toggle("on",state.probe);
+  if(state.probe) launchProbe(); else probe=null;
+});
+
+const overlay=document.getElementById("overlay");
+document.getElementById("overlayClose").addEventListener("click",()=>overlay.classList.add("hidden"));
+document.getElementById("helpFab").addEventListener("click",()=>overlay.classList.remove("hidden"));
+overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.classList.add("hidden");});
+
+// views switcher
+const CATALOG=[
+ ["A · 1D Minkowski",[["tipping-cones","Tipping light-cones"],["clock-ladder","Clock ladder"],["proper-time-grid","Proper-time grid"],["embedding-flip","Embedding flip"],["geodesic-race","Geodesic race"]]],
+ ["B · fields & landscapes",[["time-well","Time well"],["clockrate-heatmap","Clock-rate heatmap"],["lightcone-field-2d","Light-cone field 2D"],["clock-vector-field","Clock vector field"],["isochron-shells","Time shells (onion)"]]],
+ ["C · causal propagation",[["causal-ripples","Causal wavefronts"],["refraction-medium","Refraction medium"],["processing-lattice","Processing lattice"],["causal-graph","Causal graph"]]],
+ ["D · what an instrument sees",[["redshift-spectrum","Redshift spectrum"],["doppler-radar","Doppler radar"],["clock-dial-field","Clock-dial field"]]],
+ ["E · narrative & equivalence",[["escalator-to-the-future","Escalator to the future"],["river-model","River model"],["two-photon-elevator","Two-photon elevator"]]]
+];
+const vmenu=document.getElementById("vmenu"), CUR="causal-ripples";
+CATALOG.forEach(([grp,items])=>{
+  const g=document.createElement("div");g.className="grp";g.textContent=grp;vmenu.appendChild(g);
+  items.forEach(([slug,label])=>{ const a=document.createElement("a");a.href="poc."+slug+".html";a.textContent=label;if(slug===CUR)a.className="cur";vmenu.appendChild(a); });
+});
+const viewsBtn=document.getElementById("viewsBtn");
+viewsBtn.addEventListener("click",e=>{e.stopPropagation();vmenu.classList.toggle("open");});
+document.addEventListener("click",()=>vmenu.classList.remove("open"));
+vmenu.addEventListener("click",e=>e.stopPropagation());
+
+setTimeout(()=>{const h=document.getElementById("hint");if(h){h.style.transition="opacity 1s";h.style.opacity="0";}},5600);
+
+updateReadout();
+</script>
+</body>
+</html>

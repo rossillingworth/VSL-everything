@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timespace as Processors · Lattice</title>
+<style>
+  /* ===== retro-computational palette: amber/green CRT on black ===== */
+  :root{
+    --bg:#040603;
+    --crt:#070a05;
+    --grid:#10331a;
+    --amber:#ffb838;
+    --amber-dim:#9a6e1f;
+    --green:#39ff7a;
+    --green-dim:#1c7a3a;
+    --ink:#bdf3c8;
+    --ink-dim:#5f8a6c;
+    --hot:#ff5a4a;
+    --signal:#7fdcff;
+    --panel:rgba(6,12,7,.9);
+    --line:#173a22;
+    --mono:'SFMono-Regular',ui-monospace,'Cascadia Code',Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--mono);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* faint scanline veneer over everything */
+  #scan{position:fixed;inset:0;z-index:2;pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0px, rgba(0,0,0,.16) 1px, transparent 2px, transparent 3px);
+    mix-blend-mode:multiply;opacity:.5}
+  #stage{position:fixed;inset:0}
+  canvas#cv{display:block;width:100%;height:100%;
+    filter:saturate(1.05)}
+
+  #title{position:fixed;left:18px;top:14px;z-index:6;pointer-events:none;text-shadow:0 0 14px #000}
+  #title h1{margin:0;font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--amber);font-weight:700}
+  #title p{margin:4px 0 0;font-size:11px;color:var(--ink-dim);letter-spacing:.05em;font-family:system-ui,sans-serif}
+
+  .hintHelp{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;
+    font-size:11px;color:var(--ink-dim);background:var(--panel);border:1px solid var(--line);
+    border-radius:20px;padding:5px 13px;cursor:pointer;font-family:system-ui,sans-serif}
+  .hintHelp:hover{color:var(--amber);border-color:var(--amber)}
+  .hintHelp b{color:var(--ink)}
+
+  /* ---- control panel ---- */
+  #panel{position:fixed;right:14px;top:14px;z-index:7;width:286px;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    box-shadow:0 18px 50px -22px #000, inset 0 0 0 1px rgba(57,255,122,.05);
+    padding:13px 14px 14px;font-size:12px}
+  .grp{margin-bottom:13px}
+  .grp:last-child{margin-bottom:0}
+  .lbl{display:flex;justify-content:space-between;align-items:baseline;
+    font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:6px}
+  .lbl b{color:var(--amber);font-weight:700;letter-spacing:0;text-transform:none;font-size:12px}
+  input[type=range]{ -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:0;
+    background:#13331d;outline:none;margin:3px 0;image-rendering:pixelated}
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none;width:13px;height:17px;border-radius:1px;
+    background:var(--amber);border:1px solid #2a1a00;cursor:pointer;box-shadow:0 0 8px var(--amber)}
+  input[type=range]::-moz-range-thumb{width:13px;height:17px;border-radius:1px;background:var(--amber);border:1px solid #2a1a00;cursor:pointer}
+
+  .seg{display:flex;gap:3px;background:#081207;border:1px solid var(--line);border-radius:6px;padding:3px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--ink-dim);font-family:var(--mono);
+    font-size:11px;padding:6px 4px;border-radius:4px;cursor:pointer;letter-spacing:.04em;text-transform:uppercase}
+  .seg button.on{background:#10331a;color:var(--green);box-shadow:inset 0 0 0 1px #1e5e33}
+
+  .massname{font-size:13px;color:var(--amber)}
+  .ticks{display:flex;justify-content:space-between;font-size:9px;color:#3c5a45;margin-top:3px}
+
+  .toggle-row{display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none}
+  .sw{position:relative;width:38px;height:20px;border-radius:3px;background:#10261a;border:1px solid var(--line);flex:0 0 auto;transition:.18s}
+  .sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:2px;background:#3c5a45;transition:.18s}
+  .sw.on{background:#0d3a1f}
+  .sw.on::after{left:20px;background:var(--green);box-shadow:0 0 7px var(--green)}
+  .toggle-row span{font-size:11.5px;color:var(--ink);font-family:system-ui,sans-serif}
+
+  .btnrow{display:flex;gap:6px}
+  .btnrow button{flex:1;background:#0c1c10;border:1px solid var(--line);color:var(--ink);
+    font-family:var(--mono);font-size:11px;padding:7px 4px;border-radius:5px;cursor:pointer;letter-spacing:.04em}
+  .btnrow button:hover{border-color:var(--green);color:var(--green)}
+  .btnrow button.active{background:#10331a;color:var(--green);border-color:#1e5e33}
+
+  /* ---- g-readout ---- */
+  #readout{position:fixed;left:18px;bottom:54px;z-index:7;width:340px;
+    background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--green);
+    border-radius:8px;padding:11px 14px;font-size:11.5px;line-height:1.55}
+  #readout .hd{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:6px;font-family:system-ui,sans-serif}
+  #readout .big{font-size:20px;color:var(--green);font-weight:700;text-shadow:0 0 12px rgba(57,255,122,.4)}
+  #readout .row{display:flex;justify-content:space-between;color:#7fae8d}
+  #readout .row b{color:var(--ink);font-weight:600}
+  .anno{color:var(--amber)}
+  #readout.simple .annoOnly{display:none}
+
+  /* ---- views ---- */
+  #viewsBtn{position:fixed;left:18px;bottom:14px;z-index:9;background:var(--panel);border:1px solid var(--line);
+    border-radius:6px;color:var(--ink);font-family:var(--mono);font-size:11.5px;padding:7px 12px;cursor:pointer}
+  #viewsBtn:hover{border-color:var(--amber);color:var(--amber)}
+  #viewsMenu{position:fixed;left:18px;bottom:50px;z-index:10;display:none;width:300px;max-height:62vh;overflow:auto;
+    background:#060c07;border:1px solid var(--line);border-radius:8px;padding:7px;box-shadow:0 20px 60px -16px #000}
+  #viewsMenu.open{display:block}
+  #viewsMenu .fam{font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:#3c5a45;margin:8px 8px 3px}
+  #viewsMenu a{display:block;color:#9fd6ad;text-decoration:none;font-size:12px;padding:5px 9px;border-radius:5px}
+  #viewsMenu a:hover{background:#10261a;color:var(--green)}
+  #viewsMenu a.here{color:var(--amber);background:#1c1405}
+
+  #badge{position:fixed;right:14px;bottom:16px;z-index:8;font-size:10.5px;color:#3c5a45;letter-spacing:.03em}
+  #badge b{color:#5f8a6c;font-weight:600}
+
+  /* ---- help ---- */
+  #help{position:fixed;inset:0;z-index:20;background:rgba(2,4,2,.85);backdrop-filter:blur(4px);
+    display:flex;align-items:center;justify-content:center;padding:24px}
+  #help.hidden{display:none}
+  #helpCard{max-width:560px;background:linear-gradient(180deg,#0a160c,#070d07);
+    border:1px solid #1e5e33;border-radius:14px;padding:26px 28px;box-shadow:0 30px 80px -20px #000}
+  #helpCard h2{margin:0 0 4px;font-size:18px;color:var(--green);font-family:var(--mono)}
+  #helpCard .tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:14px;font-family:system-ui,sans-serif}
+  #helpCard p{margin:0 0 12px;font-size:13.5px;line-height:1.62;color:#c7ead0;font-family:system-ui,sans-serif}
+  #helpCard .analogy{background:#0a1f10;border-left:3px solid var(--amber);border-radius:7px;padding:11px 13px;color:#e7f6ea;font-size:13px;font-family:system-ui,sans-serif}
+  #helpCard b{color:#fff}
+  #helpClose{margin-top:18px;background:var(--green);color:#04140a;border:0;border-radius:7px;
+    font-weight:700;font-size:13px;padding:9px 18px;cursor:pointer;font-family:var(--mono)}
+
+  #status{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;
+    font-size:10.5px;color:var(--ink-dim);letter-spacing:.04em}
+  #status b{color:var(--signal)}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas></div>
+<div id="scan"></div>
+
+<div id="title">
+  <h1>Timespace · Processing Lattice</h1>
+  <p>space is processors — pack in energy and each cell falls behind. That lag is time.</p>
+</div>
+
+<div class="hintHelp" id="hintHelp">？ <b>What am I looking at?</b></div>
+
+<div id="panel">
+  <div class="grp">
+    <div class="lbl">Reading mode</div>
+    <div class="seg" id="modeSeg">
+      <button data-mode="simple" class="on">Simple</button>
+      <button data-mode="anno">Annotated</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">Local mass <b class="massname" id="massName">Earth</b></div>
+    <input type="range" id="mass" min="0" max="5" step="1" value="1">
+    <div class="ticks"><span>Flat</span><span>⊕</span><span>☉</span><span>WD</span><span>NS</span><span>BH</span></div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">Exaggeration <b id="exVal">×1</b></div>
+    <input type="range" id="ex" min="0" max="1000" step="1" value="0">
+    <div class="ticks"><span>true scale</span><span>cartoon</span></div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">Clock speed <b id="spdVal">1.0×</b></div>
+    <input type="range" id="spd" min="1" max="100" step="1" value="40">
+    <div class="ticks"><span>slow</span><span>fast</span></div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">Transport</div>
+    <div class="btnrow">
+      <button id="playBtn" class="active">▶ run</button>
+      <button id="stepBtn">⏭ step</button>
+      <button id="pingBtn">◉ inject</button>
+    </div>
+  </div>
+
+  <div class="grp" style="margin-top:-2px">
+    <label class="toggle-row" id="probeRow">
+      <span class="sw" id="probeSw"></span>
+      <span>Drop a falling test-clock</span>
+    </label>
+  </div>
+  <div class="grp" style="margin-top:-4px">
+    <label class="toggle-row" id="numRow">
+      <span class="sw" id="numSw"></span>
+      <span>Show per-cell tick counts</span>
+    </label>
+  </div>
+  <div class="grp" style="font-size:10px;color:#4d7259;line-height:1.45;margin-top:-2px;font-family:system-ui,sans-serif">
+    <b style="color:#7fdcff">Click the grid</b> to inject a causal update and watch the wavefront lag as it crosses the dense region.
+  </div>
+</div>
+
+<div id="readout" class="simple">
+  <div class="hd">g-readout · the shared punchline</div>
+  <div class="big" id="gBig">9.82 m/s²</div>
+  <div class="row"><span>local “gravity” g</span><b id="gLine">9.82 m/s²</b></div>
+  <div class="row"><span>= c² × (tick-rate change / metre)</span><b id="gFormula">c²·1.09e-16</b></div>
+  <div class="row annoOnly"><span class="anno">centre tick-rate ∝ dT = √(1−2GM/rc²)</span><b id="dilLine">0.999999999</b></div>
+  <div class="row annoOnly"><span class="anno">U = GM/rc²</span><b id="uLine">6.96e-10</b></div>
+  <div class="row annoOnly" style="margin-top:4px;border-top:1px dashed #1e3a26;padding-top:4px"><span class="anno" style="font-size:10px;line-height:1.35">canonical (Earth, §4): raise 1 m →<br>Δtick 1.0926e-16 → ×c² = 9.8198 m/s²</span></div>
+  <div class="row annoOnly" style="margin-top:5px"><span class="anno" style="font-size:10px;line-height:1.3">A model (causal-set / digital-physics flavour). GR’s<br>measurable predictions are unchanged; this re-interprets<br>what the same maths means.</span></div>
+</div>
+
+<button id="viewsBtn">views ▾</button>
+<div id="viewsMenu"></div>
+
+<div id="status">lattice <b id="stStep">step 0</b> · <span id="stInfo">cells tick at their local rate</span></div>
+
+<div id="badge">POC · <b>Timespace as Processors</b> · local demo, no server</div>
+
+<div id="help" class="hidden">
+  <div id="helpCard">
+    <div class="tag">What am I looking at?</div>
+    <h2>Space is made of tiny processors.</h2>
+    <p>Imagine every patch of space is a little computer cell that has to <b>process</b> each update before
+       it can pass causality along. Pack <b>more energy</b> into a region (more mass) and those cells have
+       <b>more to crunch</b> each step — so they <b>tick slower</b> and fall behind their neighbours.</p>
+    <p>That falling-behind <b>is</b> time slowing down. A signal crossing the grid <b>lags</b> through the
+       dense patch, and anything drifting nearby is nudged toward the slow zone — what we feel as gravity.</p>
+    <div class="analogy">🖥️ <b>The overloaded server.</b> Give one CPU a huge workload and its clock effectively
+       lags; nearby tasks wait on it. Mass is the workload; the lag is gravitational time dilation.</div>
+    <button id="helpClose">Got it — run it</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===================================================== constants (§4 verbatim) */
+const C   = 299792458;
+const C2  = 8.98755e16;
+const G   = 6.6743e-11;
+const PRESETS = [
+  { key:'flat', name:'Flat',         M:0,          R:6371000  },
+  { key:'earth',name:'Earth',        M:5.97219e24, R:6371000  },
+  { key:'sun',  name:'Sun',          M:1.989e30,   R:696340000},
+  { key:'wd',   name:'White dwarf',  M:1.989e30,   R:6000000  },
+  { key:'ns',   name:'Neutron star', M:2.7846e30,  R:12000    },
+  { key:'bh',   name:'Black hole',   M:1.989e31,   R:null     },
+];
+PRESETS[5].R = 2*G*PRESETS[5].M / C2;
+
+const U  = (M,r) => G*M / (r*C2);
+const dT = (M,r) => { const u=2*U(M,r); return u>=1 ? 0 : Math.sqrt(1-u); };
+
+/* stable rearrangement of g = c²·(1 − dT(R)/dT(R+1)) to dodge double-precision
+   cancellation (the proof used arbitrary precision); Earth → 9.820 m/s². */
+function gReadout(M,R){
+  if(M===0) return { g:0, frac:0, dil:1, u:0 };
+  const uR = U(M,R);
+  if(2*uR >= 1) return { g:C2, frac:1, dil:0, u:uR };  // horizon: clocks stop
+  const diffU = (G*M/C2) * (1/(R*(R+1)));
+  const uo    = G*M/((R+1)*C2);
+  const delta = 2*diffU/(1-2*uo);
+  const frac  = delta/(1+Math.sqrt(1-delta));
+  return { g:C2*frac, frac, dil:Math.sqrt(1-2*uR), u:uR };
+}
+
+/* ===================================================== state */
+const state = {
+  mode:'simple',
+  massIdx:1,
+  exRaw:0,
+  speed:40,
+  playing:true,
+  showNums:false,
+  probe:false,
+  step:0,
+  subTick:0,
+};
+function exFactor(){ return Math.pow(10, state.exRaw/1000 * 9); }  // 1 .. 1e9
+
+/* ===================================================== lattice grid */
+const COLS=42, ROWS=26;
+// centre of mass in grid coords
+const MC = { x:(COLS-1)*0.5, y:(ROWS-1)*0.5 };
+
+/* Each cell gets a local tick-rate in (0,1].  rate = local clock-rate dT(r),
+   exaggerated for visibility. rate 1 = full speed (far); rate→0 = frozen (deep well). */
+let cellRate = new Float32Array(COLS*ROWS);
+let cellPhase = new Float32Array(COLS*ROWS);   // 0..1 accumulator; wraps = one tick
+let cellTicks = new Uint32Array(COLS*ROWS);    // completed ticks (drift made visible)
+let cellSignal = new Float32Array(COLS*ROWS);  // 0..1 brightness of a passing causal update
+const idx=(x,y)=>y*COLS+x;
+
+/* map a cell to a physical radius. The mass body spans a few cells; cells
+   inside the body are clamped to the surface radius. */
+function rateField(){
+  const P=PRESETS[state.massIdx];
+  // visual body radius in cells (fixed) so compactness shows via dilation depth
+  const bodyCells = 2.4;
+  for(let y=0;y<ROWS;y++){
+    for(let x=0;x<COLS;x++){
+      if(P.M===0){ cellRate[idx(x,y)]=1; continue; }
+      const dc = Math.hypot(x-MC.x, y-MC.y);    // distance in cells
+      const dcl = Math.max(bodyCells, dc);
+      const r = P.R * (dcl/bodyCells);          // surface at bodyCells -> R
+      let d = dT(P.M, r);                        // true local clock-rate (0..1)
+      // exaggerate the *deficit* (1-d) for visibility, then clamp
+      let deficit = (1-d) * exFactor();
+      deficit = Math.min(0.985, deficit);        // never fully freeze except BH core
+      let rate = 1-deficit;
+      // black-hole core actually freezes
+      if(P.key==='bh' && dc<bodyCells+0.5) rate = 0.0;
+      cellRate[idx(x,y)] = rate;
+    }
+  }
+}
+
+function resetLattice(){
+  cellPhase.fill(0); cellTicks.fill(0); cellSignal.fill(0);
+  state.step=0; state.subTick=0;
+  rateField();
+}
+
+/* inject a causal update at a grid cell -> a wavefront that propagates,
+   each cell relaying only after it ticks (so it lags in slow regions). */
+let waves=[]; // {x,y, t (radius in 'tick-units'), born}
+function injectAt(gx,gy){
+  waves.push({ cx:gx, cy:gy, front:0, born:state.step });
+  setStatus(`signal injected at cell (${gx},${gy})`);
+}
+
+/* ===================================================== test clock (falls toward slow time) */
+let probe=null;
+function dropProbe(){
+  probe = { x: 4, y: ROWS*0.22, vx:0, vy:0, ticks:0, phase:0, trail:[] };
+}
+
+/* ===================================================== canvas */
+const cv=document.getElementById('cv'); const ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1, cw=0, ch=0, ox=0, oy=0;
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=cv.clientWidth; H=cv.clientHeight;
+  cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+  // cell size to fit grid with margins
+  const padX=60, padTop=70, padBot=120;
+  cw=Math.floor((W-padX*2)/COLS);
+  ch=Math.floor((H-padTop-padBot)/ROWS);
+  const s=Math.min(cw,ch); cw=s; ch=s;
+  ox=Math.floor((W-cw*COLS)/2);
+  oy=padTop;
+}
+window.addEventListener('resize', resize);
+
+function cellColor(rate, sig){
+  // amber→green palette by rate; hot-red tint where very slow; signal = cyan flash
+  // rate 1 = bright green (fast), rate low = dim amber/red (slow/heavy)
+  let r,g,b;
+  if(rate>0.66){ const t=(rate-0.66)/0.34; r=57+(120*0); g=160+t*95; b=70+t*10; }
+  else if(rate>0.33){ const t=(rate-0.33)/0.33; r=255-t*198; g=120+t*40; b=30+t*40; }
+  else { const t=rate/0.33; r=255; g=40+t*80; b=40; }   // hot, heavy
+  // blend signal flash toward cyan
+  if(sig>0.01){ r=r+(127-r)*sig; g=g+(220-g)*sig; b=b+(255-b)*sig; }
+  return [r,g,b];
+}
+
+/* ===================================================== simulation step */
+function advance(dt){
+  const P=PRESETS[state.massIdx];
+  // each cell accumulates phase at its local rate; on wrap, ticks++ and it can relay
+  const base = dt * (state.speed/40) * 1.6;
+  for(let i=0;i<COLS*ROWS;i++){
+    const before=cellPhase[i];
+    cellPhase[i]+= base*cellRate[i];
+    if(cellPhase[i]>=1){ cellPhase[i]-=1; cellTicks[i]++; }
+    // signal decays
+    cellSignal[i]*=0.90;
+  }
+  // propagate waves: front grows at a rate modulated by local cell rate (lag in slow zone)
+  for(const w of waves){
+    // local rate near the front determines advance speed
+    const lr = sampleRateAlongRing(w);
+    w.front += base * 4.0 * Math.max(0.04, lr);
+    // light up cells on the ring
+    lightRing(w);
+  }
+  waves = waves.filter(w=> w.front < COLS*1.5);
+
+  // probe physics: drift down the tick-rate gradient (no force; follows slow time)
+  if(probe){
+    const gx=Math.max(0,Math.min(COLS-1,Math.round(probe.x)));
+    const gy=Math.max(0,Math.min(ROWS-1,Math.round(probe.y)));
+    // gradient of rate (cells tick slower toward mass -> move toward lower rate)
+    const grad = rateGradient(probe.x, probe.y);
+    const k = 0.9 * (state.speed/40);
+    probe.vx += -grad.gx * k * dt * 60;
+    probe.vy += -grad.gy * k * dt * 60;
+    probe.vx*=0.985; probe.vy*=0.985;
+    probe.x += probe.vx*dt; probe.y += probe.vy*dt;
+    // local proper time accrues at local rate
+    probe.phase += base*sampleRate(probe.x,probe.y);
+    if(probe.phase>=1){ probe.phase-=1; probe.ticks++; }
+    probe.trail.push({x:probe.x,y:probe.y});
+    if(probe.trail.length>120) probe.trail.shift();
+    // clamp & stop in body
+    probe.x=Math.max(0.2,Math.min(COLS-1.2,probe.x));
+    probe.y=Math.max(0.2,Math.min(ROWS-1.2,probe.y));
+  }
+
+  state.subTick+=base;
+  if(state.subTick>=1){ state.subTick-=1; state.step++; }
+}
+
+function sampleRate(fx,fy){
+  const x=Math.max(0,Math.min(COLS-1,Math.round(fx)));
+  const y=Math.max(0,Math.min(ROWS-1,Math.round(fy)));
+  return cellRate[idx(x,y)];
+}
+function rateGradient(fx,fy){
+  const e=0.8;
+  const rL=sampleRate(fx-e,fy), rR=sampleRate(fx+e,fy);
+  const rU=sampleRate(fx,fy-e), rD=sampleRate(fx,fy+e);
+  return { gx:(rR-rL)/(2*e), gy:(rD-rU)/(2*e) };
+}
+function sampleRateAlongRing(w){
+  // average rate at the current ring radius
+  let s=0,c=0;
+  const steps=18;
+  for(let a=0;a<steps;a++){
+    const ang=a/steps*Math.PI*2;
+    const x=w.cx+Math.cos(ang)*w.front, y=w.cy+Math.sin(ang)*w.front;
+    if(x>=0&&x<COLS&&y>=0&&y<ROWS){ s+=sampleRate(x,y); c++; }
+  }
+  return c? s/c : 1;
+}
+function lightRing(w){
+  const steps=Math.max(20, Math.floor(w.front*8));
+  for(let a=0;a<steps;a++){
+    const ang=a/steps*Math.PI*2;
+    const x=Math.round(w.cx+Math.cos(ang)*w.front);
+    const y=Math.round(w.cy+Math.sin(ang)*w.front);
+    if(x>=0&&x<COLS&&y>=0&&y<ROWS){ cellSignal[idx(x,y)]=1; }
+  }
+}
+
+/* ===================================================== draw */
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const P=PRESETS[state.massIdx];
+  const gap=Math.max(1,Math.floor(cw*0.10));
+  const sz=cw-gap;
+  // grid of cells
+  for(let y=0;y<ROWS;y++){
+    for(let x=0;x<COLS;x++){
+      const i=idx(x,y);
+      const rate=cellRate[i], sig=cellSignal[i];
+      const [r,g,b]=cellColor(rate,sig);
+      // pulse: brightness modulated by phase so you SEE each cell ticking
+      const pulse=0.55+0.45*Math.sin(cellPhase[i]*Math.PI*2 - Math.PI/2);
+      const a=0.18 + 0.82*pulse*(0.4+0.6*rate);
+      const px=ox+x*cw, py=oy+y*ch;
+      ctx.fillStyle=`rgba(${r|0},${g|0},${b|0},${a.toFixed(3)})`;
+      ctx.fillRect(px,py,sz,sz);
+      // signal highlight border
+      if(sig>0.2){
+        ctx.strokeStyle=`rgba(127,220,255,${(sig*0.9).toFixed(2)})`;
+        ctx.lineWidth=1.2; ctx.strokeRect(px+0.5,py+0.5,sz-1,sz-1);
+      }
+      // tick-count numbers (drift made visible)
+      if(state.showNums && cw>=16){
+        ctx.fillStyle=`rgba(189,243,200,${0.35+0.5*rate})`;
+        ctx.font=`${Math.floor(sz*0.42)}px ui-monospace,monospace`;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(String(cellTicks[i]), px+sz/2, py+sz/2);
+      }
+    }
+  }
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+
+  // mass body marker
+  if(P.M!==0){
+    const px=ox+MC.x*cw+cw/2, py=oy+MC.y*ch+ch/2;
+    const isBH=P.key==='bh';
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    const rad=cw*2.6;
+    const grad=ctx.createRadialGradient(px,py,2,px,py,rad);
+    grad.addColorStop(0, isBH?'rgba(255,90,74,.0)':'rgba(255,184,56,.30)');
+    grad.addColorStop(0.5,'rgba(255,120,60,.10)');
+    grad.addColorStop(1,'rgba(255,90,74,0)');
+    ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(px,py,rad,0,7); ctx.fill();
+    ctx.restore();
+    // core
+    ctx.fillStyle=isBH?'#000':'rgba(255,210,150,.85)';
+    ctx.beginPath(); ctx.arc(px,py,cw*0.9,0,7); ctx.fill();
+    ctx.strokeStyle=isBH?'rgba(255,90,74,.9)':'rgba(255,200,120,.7)';
+    ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(px,py,cw*0.9,0,7); ctx.stroke();
+    // annotated label
+    if(state.mode==='anno'){
+      ctx.fillStyle='rgba(255,184,56,.85)'; ctx.font='11px ui-monospace,monospace';
+      const d=dT(P.M,P.R);
+      ctx.fillText('centre dT = '+(d<1e-6?d.toExponential(2):d.toFixed(9)), px-50, py+cw*2.9);
+      ctx.fillStyle='rgba(127,220,255,.6)';
+      ctx.fillText('cells here have MORE to process → tick slower', px-90, py+cw*2.9+15);
+    }
+  }
+
+  // probe (falling test-clock)
+  if(probe){
+    const px=ox+probe.x*cw+cw/2, py=oy+probe.y*ch+ch/2;
+    // trail
+    ctx.strokeStyle='rgba(127,220,255,.5)'; ctx.lineWidth=1.5; ctx.beginPath();
+    probe.trail.forEach((t,k)=>{ const tx=ox+t.x*cw+cw/2, ty=oy+t.y*ch+ch/2; k?ctx.lineTo(tx,ty):ctx.moveTo(tx,ty); });
+    ctx.stroke();
+    // body
+    ctx.fillStyle='#7fdcff'; ctx.shadowColor='#7fdcff'; ctx.shadowBlur=12;
+    ctx.beginPath(); ctx.arc(px,py,cw*0.42,0,7); ctx.fill(); ctx.shadowBlur=0;
+    // its own tick count
+    ctx.fillStyle='#04121d'; ctx.font=`bold ${Math.floor(cw*0.5)}px ui-monospace,monospace`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('⏱', px, py); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle='rgba(127,220,255,.9)'; ctx.font='10px ui-monospace,monospace';
+    ctx.fillText('clock ticks: '+probe.ticks, px+cw*0.8, py-cw*0.6);
+  }
+
+  // colour legend
+  drawLegend();
+}
+
+function drawLegend(){
+  const lx=ox, ly=oy+ROWS*ch+16, lw=160, lh=9;
+  for(let i=0;i<lw;i++){
+    const rate=i/lw;
+    const [r,g,b]=cellColor(rate,0);
+    ctx.fillStyle=`rgb(${r|0},${g|0},${b|0})`;
+    ctx.fillRect(lx+i,ly,1,lh);
+  }
+  ctx.fillStyle='rgba(95,138,108,.9)'; ctx.font='10px ui-monospace,monospace';
+  ctx.fillText('slow (heavy)', lx, ly+lh+13);
+  ctx.fillText('fast (empty)', lx+lw-66, ly+lh+13);
+  ctx.fillStyle='rgba(95,138,108,.7)';
+  ctx.fillText('← local tick-rate →', lx+lw/2-50, ly-4);
+}
+
+/* ===================================================== loop */
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(state.playing) advance(dt);
+  draw();
+  document.getElementById('stStep').textContent='step '+state.step;
+  requestAnimationFrame(loop);
+}
+
+/* ===================================================== readout */
+function updateReadout(){
+  const P=PRESETS[state.massIdx];
+  const r=gReadout(P.M,P.R);
+  const gEl=document.getElementById('gBig');
+  document.getElementById('gLine').textContent = P.M? r.g.toFixed(r.g>100?1:2)+' m/s²' : '0 (flat)';
+  gEl.textContent = P.M? (r.g>=1e4? r.g.toExponential(2):r.g.toFixed(2))+' m/s²' : '0 — flat';
+  document.getElementById('gFormula').textContent = P.M? 'c²·'+r.frac.toExponential(2) : '—';
+  document.getElementById('dilLine').textContent = P.M? (r.dil<1e-6? r.dil.toExponential(3): r.dil.toFixed(12)) : '1';
+  document.getElementById('uLine').textContent = P.M? r.u.toExponential(3) : '0';
+}
+function setStatus(t){ document.getElementById('stInfo').textContent=t; }
+
+/* ===================================================== controls */
+const $=id=>document.getElementById(id);
+$('modeSeg').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  state.mode=b.dataset.mode;
+  [...$('modeSeg').children].forEach(x=>x.classList.toggle('on',x===b));
+  $('readout').classList.toggle('simple', state.mode==='simple');
+});
+$('mass').addEventListener('input', e=>{
+  state.massIdx=+e.target.value;
+  $('massName').textContent=PRESETS[state.massIdx].name;
+  rateField(); updateReadout();
+  setStatus(PRESETS[state.massIdx].M? 'denser core → cells there tick slower':'flat: every cell ticks in sync');
+});
+$('ex').addEventListener('input', e=>{
+  state.exRaw=+e.target.value;
+  const f=exFactor();
+  $('exVal').textContent='×'+(f<10?f.toFixed(1):f<1e4?Math.round(f):f.toExponential(0));
+  rateField();
+});
+$('spd').addEventListener('input', e=>{
+  state.speed=+e.target.value;
+  $('spdVal').textContent=(state.speed/40).toFixed(1)+'×';
+});
+$('playBtn').addEventListener('click', ()=>{
+  state.playing=!state.playing;
+  $('playBtn').textContent=state.playing?'▶ run':'⏸ hold';
+  $('playBtn').classList.toggle('active',state.playing);
+});
+$('stepBtn').addEventListener('click', ()=>{
+  state.playing=false; $('playBtn').textContent='▶ run'; $('playBtn').classList.remove('active');
+  advance(0.05);
+});
+$('pingBtn').addEventListener('click', ()=>{
+  injectAt(Math.round(COLS*0.12), Math.round(ROWS*0.5));
+});
+$('probeRow').addEventListener('click', ()=>{
+  state.probe=!state.probe;
+  $('probeSw').classList.toggle('on',state.probe);
+  if(state.probe) dropProbe(); else probe=null;
+});
+$('numRow').addEventListener('click', ()=>{
+  state.showNums=!state.showNums;
+  $('numSw').classList.toggle('on',state.showNums);
+});
+
+// click grid to inject
+cv.addEventListener('click', e=>{
+  const r=cv.getBoundingClientRect();
+  const mx=e.clientX-r.left, my=e.clientY-r.top;
+  const gx=Math.round((mx-ox)/cw - 0.5), gy=Math.round((my-oy)/ch - 0.5);
+  if(gx>=0&&gx<COLS&&gy>=0&&gy<ROWS) injectAt(gx,gy);
+});
+
+// help
+$('hintHelp').addEventListener('click', ()=>$('help').classList.remove('hidden'));
+$('helpClose').addEventListener('click', ()=>$('help').classList.add('hidden'));
+$('help').addEventListener('click', e=>{ if(e.target.id==='help') $('help').classList.add('hidden'); });
+
+/* ===================================================== views switcher */
+const CATALOG=[
+  ['A · 1D Minkowski',[['tipping-cones','Tipping light cones'],['clock-ladder','Clock ladder'],['proper-time-grid','Proper-time grid'],['embedding-flip','Embedding flip'],['geodesic-race','Geodesic race']]],
+  ['B · 2D fields',[['time-well','Time well'],['clockrate-heatmap','Clock-rate heatmap'],['lightcone-field-2d','Light-cone field 2D'],['clock-vector-field','Clock vector field'],['isochron-shells','Isochron shells']]],
+  ['C · Causal field',[['causal-ripples','Causal ripples'],['refraction-medium','Optical medium'],['processing-lattice','Processing lattice'],['causal-graph','Causal graph']]],
+  ['D · Observational',[['redshift-spectrum','Redshift spectrum'],['doppler-radar','Doppler radar'],['clock-dial-field','Clock-dial field']]],
+  ['E · Narrative',[['escalator-to-the-future','Escalator to the future'],['river-model','River model'],['two-photon-elevator','Two-photon elevator']]],
+];
+const HERE='processing-lattice';
+(function(){ const m=$('viewsMenu');
+  CATALOG.forEach(([fam,items])=>{
+    const h=document.createElement('div'); h.className='fam'; h.textContent=fam; m.appendChild(h);
+    items.forEach(([slug,label])=>{ const a=document.createElement('a'); a.href='poc.'+slug+'.html'; a.textContent=label; if(slug===HERE)a.className='here'; m.appendChild(a); });
+  });
+})();
+$('viewsBtn').addEventListener('click', e=>{ e.stopPropagation(); $('viewsMenu').classList.toggle('open'); });
+document.addEventListener('click', e=>{ if(!$('viewsMenu').contains(e.target)&&e.target.id!=='viewsBtn') $('viewsMenu').classList.remove('open'); });
+
+/* ===================================================== boot */
+resize();
+resetLattice();
+updateReadout();
+requestAnimationFrame(loop);
+window.addEventListener('resize', resize);
+</script>
+</body>
+</html>
