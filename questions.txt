@@ -1,0 +1,13 @@
+
+Why does the minkowski diagram explanation make me think of the full equations for energy.
+ie: 
+E = (mc2)2 + (pc)2
+E = sqr(m2c4 + p2c2)
+
+when motionless
+E = sqr(m2c4 + 0) => mc2
+
+when massless
+E = sqr(0 + p2c2) => pc
+
+and there seems to be a meaningful distinction between motionless and massless

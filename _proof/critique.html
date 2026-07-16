@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Is Gravity Only Time Dilation? — A Critique with the Evidence for Spatial Curvature</title>
+<style>
+  :root{
+    --bg:#0e1117; --panel:#161b26; --panel2:#1c2333; --ink:#dde3ee; --muted:#8b94a7;
+    --time:#f0a850; --space:#5eb8ff; --good:#5ecf8a; --bad:#f2647d; --line:#2a3347;
+    --accent:#c9a2ff;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.65 Georgia,'Times New Roman',serif;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 22px 120px}
+  header{padding:64px 0 8px;border-bottom:1px solid var(--line);margin-bottom:36px}
+  h1{font-size:2.1rem;line-height:1.25;margin:0 0 10px;font-weight:600}
+  h2{font-size:1.5rem;margin:64px 0 12px;padding-top:18px;border-top:1px solid var(--line);font-weight:600}
+  h3{font-size:1.12rem;margin:32px 0 8px;font-weight:600;color:var(--accent)}
+  .kicker{font:600 12px/1 'Segoe UI',system-ui,sans-serif;letter-spacing:.18em;
+          text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+  .sub{color:var(--muted);font-size:1.02rem;margin:0 0 26px}
+  p{margin:0 0 16px}
+  a{color:var(--space);text-decoration:none;border-bottom:1px dotted #3b6c95}
+  a:hover{border-bottom-style:solid}
+  code,.mono{font-family:'Cascadia Code',Consolas,Menlo,monospace;font-size:.88em;
+       background:var(--panel);padding:1px 5px;border-radius:4px}
+  .eq{font-family:'Cascadia Code',Consolas,Menlo,monospace;font-size:.95em;background:var(--panel);
+      border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:18px 0;
+      overflow-x:auto;white-space:nowrap;text-align:center}
+  .box{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);
+       border-radius:8px;padding:16px 20px;margin:22px 0}
+  .box.verdict{border-left-color:var(--bad)}
+  .box.agree{border-left-color:var(--good)}
+  .box.note{border-left-color:var(--time)}
+  .box h4{margin:0 0 8px;font:600 13px/1 'Segoe UI',system-ui,sans-serif;
+          letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  figure{margin:28px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+         padding:18px 18px 10px}
+  figure svg{width:100%;height:auto;display:block}
+  figcaption{font:13px/1.55 'Segoe UI',system-ui,sans-serif;color:var(--muted);
+             padding:12px 6px 6px;border-top:1px solid var(--line);margin-top:12px}
+  table{width:100%;border-collapse:collapse;margin:20px 0;
+        font:14px/1.5 'Segoe UI',system-ui,sans-serif}
+  th{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+     text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr td:first-child{font-weight:600}
+  .t-time{color:var(--time)} .t-space{color:var(--space)}
+  .t-good{color:var(--good)} .t-bad{color:var(--bad)}
+  .pill{display:inline-block;font:600 11px/1 'Segoe UI',system-ui,sans-serif;letter-spacing:.06em;
+        padding:4px 9px;border-radius:99px;vertical-align:1px}
+  .pill.time{background:#3a2c14;color:var(--time)}
+  .pill.space{background:#12314a;color:var(--space)}
+  .refs{font:14px/1.7 'Segoe UI',system-ui,sans-serif}
+  .refs li{margin-bottom:9px}
+  .toc{font:14.5px/2 'Segoe UI',system-ui,sans-serif;background:var(--panel);
+       border:1px solid var(--line);border-radius:10px;padding:16px 26px;margin:26px 0}
+  .toc a{border-bottom:none;color:var(--ink)} .toc a:hover{color:var(--space)}
+  .toc .n{color:var(--muted);display:inline-block;width:2em}
+  .footer{margin-top:80px;padding-top:18px;border-top:1px solid var(--line);
+          font:12px/1.6 'Segoe UI',system-ui,sans-serif;color:var(--muted)}
+  .small{font-size:.85em;color:var(--muted)}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+  @media(max-width:640px){.two-col{grid-template-columns:1fr}}
+  .metric-anatomy{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+       padding:22px;margin:24px 0;font-family:'Cascadia Code',Consolas,monospace;font-size:.98em;
+       text-align:center;overflow-x:auto}
+  .metric-anatomy .term{display:inline-block;padding:6px 10px;border-radius:8px;margin:3px}
+  .metric-anatomy .tt{background:#3a2c14;border:1px solid #6b4d1c;color:var(--time)}
+  .metric-anatomy .ss{background:#12314a;border:1px solid #22557c;color:var(--space)}
+  .metric-anatomy .lbl{display:block;font:11.5px/1.5 'Segoe UI',system-ui,sans-serif;
+       margin-top:10px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">A critique of the temporal-gradient-only hypothesis · prepared for the timespace project · 2026</div>
+  <h1>Is gravity <em>only</em> time dilation?<br>What the time part explains, and the four measurements that demand the space part</h1>
+  <p class="sub">Your calculation in <code>_proof/_calcs</code> is correct: multiply <i>c</i>² by the fractional
+  change in clock rate over one metre of height and you get 9.82&nbsp;m/s² — Earth's gravity, with no force.
+  That result is real physics and it is a hundred years old. This page explains where it comes from, why it
+  works, and then — because you asked for exactly this — lays out the <b>direct experimental proof that
+  spatial curvature also exists</b>, which is what falsifies the stronger claim that gravity is temporal
+  dilation <em>alone</em>.</p>
+</header>
+
+<div class="toc">
+  <span class="n">1</span><a href="#steelman">What you have right (the steelman)</a><br>
+  <span class="n">2</span><a href="#prior">The prior work behind your result — and behind this critique</a><br>
+  <span class="n">3</span><a href="#why-it-works">Why the 9.82 calculation works: slow things only sample time</a><br>
+  <span class="n">4</span><a href="#anatomy">Anatomy of the metric: which term does what</a><br>
+  <span class="n">5</span><a href="#space-evidence">The evidence for spatial curvature — five independent measurements</a><br>
+  <span class="n">6</span><a href="#vsl">The variable-speed-of-light question, settled carefully</a><br>
+  <span class="n">7</span><a href="#popsci">Why every explainer showed you the rubber sheet and hid the clocks</a><br>
+  <span class="n">8</span><a href="#occam">Occam's razor, re-run honestly</a><br>
+  <span class="n">9</span><a href="#open">Where physics genuinely is flawed (your instinct isn't wrong)</a><br>
+  <span class="n">A</span><a href="#axes">Appendix A — variable axes, and why space distorts as much as time (spin-2, without the quantum)</a><br>
+  <span class="n">B</span><a href="#pairs">Appendix B — measurement pairs, geodesic deviation, and the true boundary of equivalence</a><br>
+  <span class="n">C</span><a href="#momentum">Appendix C — the four-momentum: the one arrow behind E=mc², E=pc, and the doubling</a><br>
+  <span class="n">10</span><a href="#refs">Sources & links</a>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="steelman">1 · What you have right (the steelman)</h2>
+
+<p>Before the critique, the credit — because a surprising amount of the timespace thesis is
+correct, mainstream physics:</p>
+
+<div class="box agree">
+<h4>Correct, and supported by the literature</h4>
+<p><b>Falling is caused by the time gradient.</b> For any slow-moving object — apples, people,
+planets — the motion we call gravity is governed almost entirely by the gradient of clock rates.
+Your number, <i>g</i> = <i>c</i>² × (fractional clock-rate change per metre) = 9.82&nbsp;m/s², is a genuine
+weak-field theorem of general relativity. Verified against the analytic derivative:
+<i>c</i>²·d/dr[√(1−2GM/rc²)] = GM/r² = 9.8203&nbsp;m/s² — your finite-difference result agrees to
+four significant figures.</p>
+<p><b>The coordinate speed of light really does vary near mass.</b> Einstein himself computed
+gravitational light-bending in 1911 from exactly this idea. The Shapiro delay (§6) is its direct
+observation.</p>
+<p><b>A black hole horizon really is a one-way jump to the future</b> as seen from outside —
+"escalator to the future" is a fair description of exterior Schwarzschild coordinate time.</p>
+<p><b>Pop-science explanations really have misled you</b> — but, as §7 shows, in the <em>opposite</em>
+direction to the one you suspected: the rubber sheet over-sells space and hides time.</p>
+</div>
+
+<div class="box verdict">
+<h4>Incorrect, and falsified by measurement</h4>
+<p><b>"All of gravity is temporal dilation; spatial curvature is unnecessary."</b> A universe with
+your time gradient but flat space makes four quantitative predictions that differ from ours:
+starlight bends <b>0.87″</b> at the Sun's limb instead of the measured <b>1.75″</b>; radar echoes past
+the Sun are delayed <b>half</b> the measured amount; Mercury's perihelion advances <b>~14″/century</b>
+instead of the measured <b>43″</b>; and orbiting gyroscopes precess at <b>one third</b> the measured
+rate. Each of these has been measured, some to parts in 10⁵ (§5). LIGO's detections are, on top of
+that, a literal direct measurement of space itself stretching and contracting (§5.5).</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="prior">2 · The prior work behind your result — and behind this critique</h2>
+
+<p>You asked what previous work this critique rests on. There are two lineages: the one your idea
+belongs to, and the one that tests it.</p>
+
+<h3>2a · The lineage of "gravity is a time gradient" — it starts with Einstein, in 1907</h3>
+
+<p>The time part of gravity is not a suppressed idea; it is the <em>first</em> part of general
+relativity that was ever discovered — eight years before spatial curvature:</p>
+
+<table>
+<tr><th>Year</th><th>Work</th><th>What it established</th></tr>
+<tr><td>1907</td><td>Einstein, <i>Jahrbuch</i> review paper</td>
+    <td>Equivalence principle ⇒ clocks lower in a potential run slow; gravitational redshift predicted. The <b>time part came first.</b></td></tr>
+<tr><td>1911</td><td>Einstein, <a href="https://en.wikisource.org/wiki/Translation:On_the_Influence_of_Gravitation_on_the_Propagation_of_Light">"On the Influence of Gravitation on the Propagation of Light"</a></td>
+    <td>Your exact theory, by Einstein: a <b>variable (coordinate) speed of light</b>, c(r) = c₀(1+Φ/c²), time-dilation only, flat space. Predicted light deflection of <b>≈0.87″</b> at the solar limb.</td></tr>
+<tr><td>1913</td><td><a href="https://en.wikipedia.org/wiki/Nordstr%C3%B6m%27s_theory_of_gravitation">Nordström's scalar gravity</a></td>
+    <td>The most rigorous "gravity is one scalar field (essentially a clock-rate field)" theory ever built. Self-consistent — and predicts <b>zero</b> light deflection and a <b>retrograde</b> Mercury precession. Killed by the 1919 eclipse.</td></tr>
+<tr><td>1915</td><td>Einstein, general relativity</td>
+    <td>Field equations force space to curve along with time; deflection prediction <b>doubles</b> to 1.75″. (Einstein was lucky: the 1914 eclipse expedition that would have tested his 0.87″ was aborted by WWI.)</td></tr>
+<tr><td>1957</td><td>Dicke, "Gravitation without a principle of equivalence"</td>
+    <td>Serious VSL/optical-medium reformulation of GR. To match observation the effective refractive index must be n ≈ 1 + <b>2</b>GM/rc² — one part time, one part space (§6).</td></tr>
+<tr><td>1963–66</td><td>Feynman, <a href="https://www.feynmanlectures.caltech.edu/II_42.html">Lectures on Physics II-42, "Curved Space"</a></td>
+    <td>Teaches both halves: excess radius (space, §5.0) and "clocks run at different rates ⇒ things fall" (time). The classic honest treatment.</td></tr>
+<tr><td>1994–2004</td><td>Puthoff "polarizable vacuum"; Hamilton &amp; Lisle "<a href="https://arxiv.org/abs/gr-qc/0411060">the river model</a>"</td>
+    <td>Modern optical-medium and flowing-space reformulations — the direct ancestors of your <code>refraction-medium</code> and <code>river-model</code> POCs.</td></tr>
+<tr><td>2003</td><td>Schutz, <i>Gravity from the Ground Up</i></td>
+    <td>Textbook whose central pedagogical claim is yours: everyday gravity is the gradient of time; space curvature only matters for light and precision tests.</td></tr>
+<tr><td>2016</td><td>Gould, <a href="https://doi.org/10.1119/1.4939927">"Why does a ball fall?"</a>, <i>Am. J. Phys.</i> 84, 396</td>
+    <td>A peer-reviewed physics-education paper making the time-gradient visualization argument — proof this framing is publishable <em>as pedagogy</em>.</td></tr>
+<tr><td>2020</td><td>Veritasium, <a href="https://www.youtube.com/watch?v=XRr1kaXKBsU">"Why Gravity is NOT a Force"</a>; <a href="https://www.youtube.com/@ScienceClicEN">ScienceClic</a></td>
+    <td>The time-gradient picture reaching mass audiences — the "IQ-100 world" you want to reach is already being taught this, right now.</td></tr>
+</table>
+
+<h3>2b · The lineage that tests it: the PPN framework</h3>
+
+<p>Since the 1960s (Nordtvedt, Thorne, Will), every metric theory of gravity is scored on a common
+scale: the <a href="https://en.wikipedia.org/wiki/Parameterized_post-Newtonian_formalism">parameterized
+post-Newtonian (PPN) formalism</a>. One parameter matters enormously here:
+<b>γ — "how much spatial curvature does a unit of mass produce?"</b></p>
+
+<div class="eq">
+γ = 0 &nbsp;→&nbsp; your hypothesis (time dilation only, flat space) &nbsp;&nbsp;·&nbsp;&nbsp;
+γ = 1 &nbsp;→&nbsp; general relativity (space curves as much as time)
+</div>
+
+<p>This is the crucial point of method: <b>"time-only" versus "time-plus-space" is not philosophy —
+it is a measurable dial</b>, and it has been read off the sky repeatedly for a century. The
+authoritative scoreboard is Clifford Will's
+<a href="https://link.springer.com/article/10.12942/lrr-2014-4"><i>The Confrontation between General
+Relativity and Experiment</i></a> (Living Reviews in Relativity, open access). Every number in §5
+comes from that lineage.</p>
+
+<!-- ============================================================ -->
+<h2 id="why-it-works">3 · Why your 9.82 calculation works: slow things only sample time</h2>
+
+<p>Here is the single most important diagram on this page. It explains simultaneously why your
+calculation gives the right answer <em>and</em> why it cannot prove that space is flat.</p>
+
+<figure>
+<svg viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+  <!-- axes -->
+  <line x1="90" y1="360" x2="90" y2="30" stroke="#8b94a7" stroke-width="1.5"/>
+  <line x1="90" y1="360" x2="610" y2="360" stroke="#8b94a7" stroke-width="1.5"/>
+  <polygon points="90,30 85,42 95,42" fill="#8b94a7"/>
+  <polygon points="610,360 598,355 598,365" fill="#8b94a7"/>
+  <text x="60" y="40" fill="#8b94a7" font-size="14">ct</text>
+  <text x="596" y="384" fill="#8b94a7" font-size="14">x</text>
+  <!-- light cone shading -->
+  <path d="M90,360 L420,30 L90,30 Z" fill="#f0a850" opacity="0.05"/>
+  <!-- photon 45 degrees -->
+  <line x1="90" y1="360" x2="420" y2="30" stroke="#5eb8ff" stroke-width="2.5"/>
+  <text x="428" y="34" fill="#5eb8ff" font-size="14" font-weight="600">photon — 45°</text>
+  <text x="428" y="52" fill="#5eb8ff" font-size="12.5">moves through space as fast as</text>
+  <text x="428" y="68" fill="#5eb8ff" font-size="12.5">through time: samples the</text>
+  <text x="428" y="84" fill="#5eb8ff" font-size="12.5">space terms of the metric 50/50</text>
+  <!-- apple worldline: nearly vertical, tiny curve -->
+  <path d="M110,360 Q110,200 116,30" fill="none" stroke="#f0a850" stroke-width="3"/>
+  <text x="128" y="140" fill="#f0a850" font-size="14" font-weight="600">falling apple</text>
+  <text x="128" y="158" fill="#f0a850" font-size="12.5">in 1 s it travels 3×10⁸ m up the ct axis</text>
+  <text x="128" y="174" fill="#f0a850" font-size="12.5">and 4.9 m along x — its worldline is</text>
+  <text x="128" y="190" fill="#f0a850" font-size="12.5">99.9999984% pure time direction.</text>
+  <text x="128" y="206" fill="#f0a850" font-size="12.5">It only feels the time term g₀₀ —</text>
+  <text x="128" y="222" fill="#f0a850" font-size="12.5">so a time-only theory gets it exactly right.</text>
+  <!-- scale note -->
+  <text x="110" y="384" fill="#8b94a7" font-size="12">both worldlines start here, at the same event</text>
+</svg>
+<figcaption><b>Fig. 1 — Why the apple can't see curved space.</b> In relativistic units time is measured
+as <i>ct</i>, so one second of time is 300,000 km "tall" while the apple's fall covers metres. Any slow
+worldline is essentially parallel to the time axis, so its motion depends almost only on the
+time–time metric term — the clock-rate field. This is <em>why</em> your <code>temporal.ts</code> reproduces
+g perfectly. But it also means the apple is <b>silent about space</b>: to measure whether space is
+curved you need something whose worldline has a large space component — <b>light</b>. That is why every
+decisive test in §5 uses photons or precision orbits.</figcaption>
+</figure>
+
+<p>So the correct conclusion from your calculation is: <i>"the time gradient fully accounts for the
+motion of slow objects"</i> — which GR asserts too. The incorrect conclusion is <i>"therefore space is
+flat"</i> — because slow objects were never capable of testing that. Your own instinct that "relative
+measurement needs the right number of points" applies here with full force: <b>the apple is the wrong
+instrument to measure spatial curvature.</b> Light is the right one, and light disagrees with the
+flat-space hypothesis by exactly a factor of two.</p>
+
+<!-- ============================================================ -->
+<h2 id="anatomy">4 · Anatomy of the metric: which term does what, and which experiments own it</h2>
+
+<p>Around a spherical mass, GR's unique vacuum solution (Schwarzschild 1916) is:</p>
+
+<div class="metric-anatomy">
+  ds² = <span class="term tt">−(1 − 2GM/rc²)·c²dt²
+    <span class="lbl">THE TIME PART — clock rates<br>makes apples fall · your 9.82 · GPS ·<br>Pound–Rebka · optical clocks at 33 cm</span></span>
+  +
+  <span class="term ss">dr² / (1 − 2GM/rc²)
+    <span class="lbl">THE SPACE PART — radial stretching<br>the second half of light bending · Shapiro delay ·<br>29″ of Mercury's 43″ · geodetic precession · LIGO</span></span>
+  + r²dΩ²
+</div>
+
+<p>Note what "spatial curvature" actually means here, because it is <b>not</b> the special-relativity
+length contraction of moving objects. It is a static geometric property: <b>there is more radial
+distance inside a sphere than Euclid predicts from its circumference.</b> Feynman's numbers
+(<a href="https://www.feynmanlectures.caltech.edu/II_42.html">Lectures II-42</a>): measure the Earth's
+circumference, compute the Euclidean radius C/2π, then measure the radius directly — you find an extra
+<b>1.5 millimetres</b>. Do it for the Sun: an extra <b>~500 metres</b>.</p>
+
+<figure>
+<svg viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+  <!-- circle -->
+  <circle cx="240" cy="160" r="120" fill="none" stroke="#5eb8ff" stroke-width="2.5"/>
+  <circle cx="240" cy="160" r="34" fill="#f0a850" opacity="0.25" stroke="#f0a850"/>
+  <text x="240" y="165" fill="#f0a850" font-size="13" text-anchor="middle">Sun</text>
+  <!-- straight predicted radius -->
+  <line x1="240" y1="160" x2="360" y2="160" stroke="#8b94a7" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="366" y="148" fill="#8b94a7" font-size="13">predicted radius = C / 2π</text>
+  <!-- wavy measured radius -->
+  <path d="M240,190 q15,12 30,0 q15,-12 30,0 q15,12 30,0 q15,-12 30,0" fill="none" stroke="#f2647d" stroke-width="2.5"/>
+  <line x1="360" y1="190" x2="360" y2="160" stroke="none"/>
+  <text x="366" y="196" fill="#f2647d" font-size="13" font-weight="600">measured radius = C/2π + ~500 m</text>
+  <text x="366" y="214" fill="#f2647d" font-size="12.5">(GM☉/3c² of “excess radius” —</text>
+  <text x="366" y="230" fill="#f2647d" font-size="12.5">more space packed inside than</text>
+  <text x="366" y="246" fill="#f2647d" font-size="12.5">flat geometry allows)</text>
+  <!-- circumference label -->
+  <text x="240" y="24" fill="#5eb8ff" font-size="13" text-anchor="middle">circumference C — measured with rulers laid around the ring</text>
+  <line x1="240" y1="30" x2="240" y2="38" stroke="#5eb8ff"/>
+</svg>
+<figcaption><b>Fig. 2 — What "curved space" operationally means: excess radius.</b> No motion, no
+clocks, no length-contraction of moving rods — just static geometry failing the Euclidean check
+r&nbsp;=&nbsp;C/2π. A time-only metric with flat space predicts exactly <b>zero</b> excess radius. This
+specific quantity is what the γ measurements in §5 read out, indirectly, to parts in 10⁵.
+(Historical footnote you'll enjoy: what first convinced Einstein that space must curve <em>was</em>
+special-relativistic length contraction — on a rotating disk, the circumference contracts but the
+radius doesn't, so C/r ≠ 2π. Length contraction is how spatial curvature got <em>into</em> the theory,
+in 1912, via the Ehrenfest paradox.)</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="space-evidence">5 · The evidence for spatial curvature — five independent measurements</h2>
+
+<p>Here is the direct answer to your central question, <i>"what proof is there of the existence of
+spatial curvature?"</i> Five separate experimental programs, five different physical effects, all
+reading the same dial, all agreeing:</p>
+
+<table>
+<tr><th>Experiment</th><th>Time-only predicts (γ=0)</th><th>GR predicts (γ=1)</th><th>Measured</th></tr>
+<tr><td>Starlight deflection at solar limb<br><span class="small">1919 eclipse → modern VLBI</span></td>
+    <td class="t-bad">0.87″</td><td>1.75″</td>
+    <td class="t-good">1.75″ · γ−1 ≈ 10⁻⁴ (VLBI)</td></tr>
+<tr><td>Shapiro radar delay past the Sun<br><span class="small">1964 → Cassini 2003</span></td>
+    <td class="t-bad">½ of GR value</td><td>~200 μs (Venus, round trip)</td>
+    <td class="t-good">γ−1 = (2.1±2.3)×10⁻⁵</td></tr>
+<tr><td>Mercury perihelion advance<br><span class="small">known anomalous since 1859</span></td>
+    <td class="t-bad">~14″/century</td><td>42.98″/century</td>
+    <td class="t-good">42.98 ± 0.04″/century</td></tr>
+<tr><td>Geodetic (de Sitter) precession<br><span class="small">Gravity Probe B, Lunar Laser Ranging</span></td>
+    <td class="t-bad">~2,200 mas/yr (⅓)</td><td>6,606 mas/yr</td>
+    <td class="t-good">6,602 ± 18 mas/yr</td></tr>
+<tr><td>Gravitational waves<br><span class="small">LIGO/Virgo, 2015→now, ~300 events</span></td>
+    <td class="t-bad">no transverse stretch of space</td><td>transverse strain of space itself</td>
+    <td class="t-good">arm lengths oscillate by 10⁻¹⁸ m</td></tr>
+</table>
+
+<h3>5.1 · Light bending: the factor of two that killed the time-only theory in 1919</h3>
+
+<figure>
+<svg viewBox="0 0 660 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+  <!-- sun -->
+  <circle cx="330" cy="185" r="46" fill="#f0a850" opacity="0.3" stroke="#f0a850" stroke-width="1.5"/>
+  <text x="330" y="190" fill="#f0a850" font-size="14" text-anchor="middle">Sun</text>
+  <!-- true star -->
+  <text x="36" y="106" fill="#dde3ee" font-size="17">✦</text>
+  <text x="20" y="88" fill="#8b94a7" font-size="12">star (true position)</text>
+  <!-- observer -->
+  <text x="612" y="130" fill="#dde3ee" font-size="16">🜨</text>
+  <text x="548" y="152" fill="#8b94a7" font-size="12">Earth observer</text>
+  <!-- undeflected path -->
+  <line x1="48" y1="110" x2="610" y2="122" stroke="#8b94a7" stroke-width="1" stroke-dasharray="3 6"/>
+  <text x="90" y="132" fill="#8b94a7" font-size="12">no gravity: straight, no shift</text>
+  <!-- time-only path (bends half) -->
+  <path d="M48,110 Q330,146 610,122" fill="none" stroke="#f2647d" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="212" y="163" fill="#f2647d" font-size="12.5" font-weight="600">time dilation only: bends 0.87″</text>
+  <!-- GR path (bends double) -->
+  <path d="M48,110 Q330,182 610,122" fill="none" stroke="#5eb8ff" stroke-width="2.5"/>
+  <text x="238" y="196" fill="#5eb8ff" font-size="12.5" font-weight="600">GR (time + space): bends 1.75″ — measured ✓</text>
+  <!-- caption arrows -->
+  <text x="36" y="262" fill="#8b94a7" font-size="12.5">The time part slows the wavefront near the Sun (gravitational Huygens refraction) → 0.87″.</text>
+  <text x="36" y="280" fill="#8b94a7" font-size="12.5">The stretched space near the Sun makes the path longer on the sunward side → another 0.87″. Observation requires BOTH.</text>
+</svg>
+<figcaption><b>Fig. 3 — The most famous factor of 2 in physics.</b> Einstein's 1911 time-dilation-only
+calculation gave 0.87″. His 1915 theory, where space curves equally, gave 1.75″. The
+<a href="https://royalsocietypublishing.org/doi/10.1098/rsta.1920.0009">1919 Eddington eclipse
+expeditions</a> measured 1.6″–2.0″, excluding the time-only value; modern radio interferometry (VLBI)
+of thousands of quasar deflections confirms the full value to about one part in 10⁴. This experiment
+is, precisely and historically, <b>the falsification of the hypothesis in your
+<code>ts_chat.2</code> paper draft</b> — performed 107 years ago, on Einstein's own earlier version of it.</figcaption>
+</figure>
+
+<h3>5.2 · Shapiro delay: your variable speed of light, measured — at the two-halves value</h3>
+
+<figure>
+<svg viewBox="0 0 660 240" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+  <circle cx="330" cy="120" r="40" fill="#f0a850" opacity="0.3" stroke="#f0a850" stroke-width="1.5"/>
+  <text x="330" y="125" fill="#f0a850" font-size="13" text-anchor="middle">Sun</text>
+  <text x="42" y="124" fill="#dde3ee" font-size="16">🜨</text>
+  <text x="26" y="146" fill="#8b94a7" font-size="12">Earth</text>
+  <text x="606" y="124" fill="#dde3ee" font-size="15">●</text>
+  <text x="574" y="146" fill="#8b94a7" font-size="12">Venus / Cassini</text>
+  <path d="M56,116 Q330,58 600,116" fill="none" stroke="#5eb8ff" stroke-width="2.5"/>
+  <path d="M600,124 Q330,66 56,124" fill="none" stroke="#5eb8ff" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="330" y="46" fill="#5eb8ff" font-size="12.5" text-anchor="middle" font-weight="600">radar / telemetry grazing the Sun: arrives ~200 μs LATE</text>
+  <text x="40" y="204" fill="#8b94a7" font-size="12.5">The delay is the coordinate speed of light dropping near mass — VSL, observed directly.</text>
+  <text x="40" y="222" fill="#8b94a7" font-size="12.5">Its size ∝ (1+γ)/2 : time-only predicts HALF the delay. Cassini 2003: γ − 1 = (2.1 ± 2.3)×10⁻⁵.</text>
+</svg>
+<figcaption><b>Fig. 4 — The Shapiro delay</b> (<a href="https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.13.789">Shapiro 1964</a>;
+<a href="https://www.nature.com/articles/nature01997">Bertotti, Iess &amp; Tortora 2003</a>). This should
+delight you: it <em>is</em> the variable-speed-of-light effect at the heart of your thesis, measured
+with a spacecraft. Light genuinely takes longer to cross a gravity well than distance/c. But the
+delay has two equal contributions — clocks running slow (time part) and there being <em>more space to
+cross</em> (excess radial distance, Fig. 2). The measured delay matches the sum to 0.002%. A time-only
+universe would show half. It doesn't.</figcaption>
+</figure>
+
+<h3>5.3 · Mercury: two thirds of the famous 43″ comes from curved space</h3>
+<p>The perihelion advance scales as (2 + 2γ − β)/3. With time-only curvature (γ=0) you keep about
+<b>14″/century</b> of the observed <b>42.98″</b>. Nordström's fully self-consistent scalar theory does
+even worse: it predicts a <em>retrograde</em> ~7″. Planetary ephemerides now confirm the GR value to
+about 0.1%. The oldest anomaly in celestial mechanics is two-thirds a spatial-curvature effect.</p>
+
+<h3>5.4 · Gyroscopes: Gravity Probe B and the Moon</h3>
+<p>A gyroscope orbiting inside curved space gets its axis dragged around — geodetic precession, of
+which two-thirds is the spatial curvature term ((1+2γ)/3 scaling).
+<a href="https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.106.221101">Gravity Probe B (2011)</a>
+measured 6,602 ± 18 mas/yr against GR's predicted 6,606; γ=0 predicts ~2,200 — ruled out by ~250
+standard deviations. The <a href="https://en.wikipedia.org/wiki/Lunar_Laser_Ranging_experiment">Earth–Moon
+system does the same test</a> with retroreflectors left by Apollo: the lunar orbit precesses as a
+gyroscope in the Sun's curved space, confirmed to sub-percent.</p>
+
+<h3>5.5 · LIGO: the literal, direct detection of space stretching</h3>
+<p>You asked for "proof of length contraction." Here is the bluntest possible answer:
+<a href="https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.116.061102">GW150914</a> and the
+~300 events since are measurements of the <b>lengths of two 4-km vacuum arms rhythmically stretching
+and contracting</b> — by ~10⁻¹⁸ m, a thousandth of a proton — as a wave of spatial strain passes
+through the detector. In a time-only theory there is nothing spatial to oscillate transversely;
+scalar (clock-field) gravity radiates in a "breathing" monopole pattern, not the two transverse
+tensor polarizations observed. The waveforms also match curved-space GR templates through the
+regime where 2GM/rc² ≈ 1 — the deepest, most nonlinear test ever done, and it passed.</p>
+
+<!-- ============================================================ -->
+<h2 id="vsl">6 · The variable-speed-of-light question, settled carefully</h2>
+
+<p>Your "further thinking" says: <i>any temporal curvature immediately means VSL is true, but all dogma
+insists on constant c.</i> This conflates two different statements, and untangling them dissolves the
+conflict — there is no dogma here, just two definitions:</p>
+
+<table>
+<tr><th></th><th>Statement</th><th>Status</th></tr>
+<tr><td>Local c</td>
+    <td>Any observer measuring light speed <em>at their own location, with their own clock and ruler</em> gets 299,792,458 m/s.</td>
+    <td class="t-good">Always true, in full GR too — because your clock slows and your ruler shrinks by compensating factors. This is the only "constant c" physics insists on.</td></tr>
+<tr><td>Coordinate c</td>
+    <td>Mapped in a distant observer's coordinates, light moves slower near mass: radially dr/dt = c(1−2GM/rc²).</td>
+    <td class="t-good">Also true, completely standard GR — stated by Einstein in 1911, printed in textbooks, and <b>directly observed as the Shapiro delay</b>. Nobody denies this.</td></tr>
+</table>
+
+<p>So "VSL" in your sense is not heresy — it's page-one Schwarzschild geometry. The real, decisive
+question is <b>how much</b> the coordinate speed varies, and here the two-halves structure appears
+again, in a form your own POC already depends on. The effective refractive index of a gravity well —
+what your <code>refraction-medium</code> POC implements — is:</p>
+
+<div class="eq">
+n(r) ≈ 1 + <span class="t-time">GM/rc²</span> <span class="small">(clocks slow — time part)</span> + <span class="t-space">GM/rc²</span> <span class="small">(space stretched — space part)</span> = 1 + 2GM/rc²
+</div>
+
+<p><b>If your refraction POC reproduces observed lensing, it already contains the spatial half.</b>
+A time-only medium has n = 1 + GM/rc² and bends light half as much as the sky does. There is also a
+directional fingerprint: with curved space, the coordinate light speed is <em>anisotropic</em>
+(radial light slows by (1−2GM/rc²), tangential only by √(1−2GM/rc²)); a time-only theory predicts
+isotropic slowing. The measured anisotropy is spatial curvature, seen from a different angle.</p>
+
+<!-- ============================================================ -->
+<h2 id="popsci">7 · Why every explainer showed you the rubber sheet and hid the clocks</h2>
+
+<p>Your complaint — <i>"all the explanations I have seen make gravity out to be spatial curvature and
+never mention temporal curvature, though it's been in the literature 100 years"</i> — is legitimate,
+and the answer is an irony worth savoring: <b>the popular picture over-sells exactly the part you
+doubt, and hides exactly the part you champion.</b></p>
+
+<figure>
+<svg viewBox="0 0 660 290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+  <!-- left panel: rubber sheet -->
+  <rect x="12" y="12" width="308" height="230" rx="10" fill="#1c2333" stroke="#2a3347"/>
+  <text x="166" y="40" fill="#8b94a7" font-size="13" text-anchor="middle" font-weight="600">WHAT YOU WERE SHOWN</text>
+  <path d="M32,120 C90,120 120,190 166,190 C212,190 242,120 300,120" fill="none" stroke="#5eb8ff" stroke-width="2.5"/>
+  <circle cx="166" cy="176" r="14" fill="#f0a850" opacity="0.5" stroke="#f0a850"/>
+  <circle cx="96" cy="130" r="6" fill="#dde3ee"/>
+  <text x="166" y="226" fill="#5eb8ff" font-size="12" text-anchor="middle">the rubber sheet = an embedding of the SPACE part</text>
+  <text x="166" y="243" fill="#8b94a7" font-size="11.5" text-anchor="middle">…the part that contributes ~nothing to a falling apple</text>
+  <!-- right panel: clock column -->
+  <rect x="340" y="12" width="308" height="230" rx="10" fill="#1c2333" stroke="#2a3347"/>
+  <text x="494" y="40" fill="#8b94a7" font-size="13" text-anchor="middle" font-weight="600">WHAT MAKES THE APPLE FALL</text>
+  <g stroke="#f0a850" fill="none" stroke-width="2">
+    <circle cx="494" cy="72" r="16"/><line x1="494" y1="72" x2="494" y2="60"/><line x1="494" y1="72" x2="505" y2="72"/>
+    <circle cx="494" cy="118" r="16"/><line x1="494" y1="118" x2="494" y2="106"/><line x1="494" y1="118" x2="503" y2="124"/>
+    <circle cx="494" cy="164" r="16"/><line x1="494" y1="164" x2="494" y2="152"/><line x1="494" y1="164" x2="486" y2="172"/>
+  </g>
+  <text x="530" y="76" fill="#8b94a7" font-size="11.5">high: ticks fast</text>
+  <text x="530" y="122" fill="#8b94a7" font-size="11.5">lower: slower</text>
+  <text x="530" y="168" fill="#8b94a7" font-size="11.5">ground: slowest</text>
+  <text x="494" y="226" fill="#f0a850" font-size="12" text-anchor="middle">a gradient of clock rates — your clock-ladder POC</text>
+  <text x="494" y="243" fill="#8b94a7" font-size="11.5" text-anchor="middle">g = c² × (clock-rate change per metre) = 9.82 m/s²</text>
+</svg>
+<figcaption><b>Fig. 5 — The pedagogical scandal, correctly stated.</b> The rubber sheet is a picture of
+the spatial slice (Flamm's paraboloid — a real object in GR, Fig. 2's funnel). But for slow objects
+the spatial part contributes almost nothing to "falling" — that's the time gradient. So popular
+science has spent 60 years illustrating the minor player and skipping the star. Your outrage at the
+explanations is justified; your inference — "therefore the space part doesn't exist" — reverses into
+"the space part is real but irrelevant to apples, which is why honest tests of it need light."</figcaption>
+</figure>
+
+<p>Why did this happen? Four mundane reasons, no conspiracy required:</p>
+<p><b>(1) You can't draw time.</b> A diagram is a spatial object; variable clock rates don't project
+onto paper the way a funnel does. The sheet is drawable, so the sheet won.
+<b>(2) Wheeler's slogan compressed badly.</b> "Spacetime tells matter how to move" became, in retellings,
+"space tells…".
+<b>(3) The sheet is self-propagating</b> — every teacher was taught with it.
+<b>(4) Its circularity goes unnoticed:</b> the ball rolls into the dip <em>because of gravity pulling
+it down the dip</em> — the picture explains gravity using gravity. The moment you notice that (you
+clearly did), the picture collapses, and the time-gradient picture is the standard repair — which is
+exactly what Feynman II-42, Schutz's textbook, Gould's AJP paper, Veritasium and ScienceClic teach.
+<b>The literature never hid the time part; the memes did.</b></p>
+
+<!-- ============================================================ -->
+<h2 id="occam">8 · Occam's razor, re-run honestly</h2>
+
+<p>Your argument: <i>if temporal curvature can explain gravity, why do we need more?</i> Occam's razor
+cuts theories that multiply assumptions <b>beyond what the data requires</b>. The data — §5, five
+independent programs — requires the space part. A razor that shaves off measured phenomena isn't
+parsimony; it's amputation.</p>
+
+<p>But there's a deeper point, and it's the strongest structural argument against "time-only":
+<b>in GR, spatial curvature is not an extra assumption you could decline.</b> Einstein's field
+equations are one law. Given them, Birkhoff's theorem says the vacuum around a spherical mass is
+<em>uniquely</em> Schwarzschild — the time term and space term arrive locked together, their ratio
+fixed, no knob to turn. Assumption-counting:</p>
+
+<table>
+<tr><th>Theory</th><th>Assumptions</th><th>Fits the data?</th></tr>
+<tr><td>General relativity</td>
+    <td>One field equation. Both metric terms are <em>outputs</em>.</td>
+    <td class="t-good">All of §5, to parts in 10⁵</td></tr>
+<tr><td>Time-only gravity</td>
+    <td>Keep GR's time term, <em>add</em> a new postulate ("space is flat"), <em>add</em> a new field equation to replace Einstein's (which forbids that combination), <em>add</em> some mechanism to mimic lensing, Shapiro, precession, and LIGO anyway.</td>
+    <td class="t-bad">Fails all five as stated</td></tr>
+</table>
+
+<p>Occam favors GR — genuinely, not rhetorically. One more methodological note, gently: a mathematical
+derivation is only "inviolable" as a statement about its premises. Your calculation's premise is the
+Schwarzschild dilation factor — a formula <em>from</em> GR. A derivation that starts inside GR cannot
+prove GR's other half is absent; only experiments can, and they voted the other way, starting in 1919.</p>
+
+<!-- ============================================================ -->
+<h2 id="open">9 · Where physics genuinely is flawed — your instinct isn't wrong, just aimed at the wrong layer</h2>
+
+<p>You wrote that it has always been obvious to you that our understanding of energy/space/time/gravity
+is flawed. Working physicists agree — the open wounds are real: <b>dark matter</b> (galaxy rotation
+curves don't match visible mass), <b>dark energy / Λ</b> (why is the vacuum's gravity 10¹²⁰ times
+smaller than field theory suggests?), <b>quantum gravity</b> (GR and quantum mechanics still don't
+compose; the interior of black holes and the first instant of the universe are undefined), and the
+<b>Hubble tension</b>. Any of these could crack the framework open.</p>
+
+<p>But note where the cracks are: at cosmological scales, at Planck energies, inside horizons — the
+<em>untested</em> regimes. The weak-field solar-system regime your calculation lives in is the single
+most precisely confirmed territory in all of physical science, tested to parts in 10⁵ across five
+independent effects. A reform of physics will almost certainly come — and it will have to reproduce
+γ = 1 in the solar system on its first day, exactly as GR does. That is the falsifiability report you
+asked for: <b>the time-only hypothesis is not unfalsifiable speculation — it is falsifiable, it was
+falsified, in 1919, 1964, 2003, 2011 and 2015, and each time by a wider margin.</b></p>
+
+<div class="box note">
+<h4>What survives — and is worth publishing</h4>
+<p>The defensible thesis is the one already written in your own <code>requirements.md</code> honesty rule:
+<i>"GR's measurable predictions are unchanged; this is a re-interpretation of what the same math
+means."</i> As <b>pedagogy</b> — "everyday gravity is a time gradient; here are 20 interactive proofs of
+intuition, and here's the one-line calculation (×c² = 9.82) you can verify yourself" — this project is
+correct physics, has a century of pedigree (§2a), a peer-reviewed precedent (Gould 2016), and a real
+audience. Add one panel to the story — "and for light, space curves too: here's the factor of two" —
+and it becomes not just correct but <em>more</em> interesting, because the factor-of-two story (Einstein's
+1911 mistake, the WWI-cancelled eclipse, the 1919 vindication) is one of the best narratives in
+science.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="axes">Appendix A · Variable axes — and why space distorts as much as time (spin-2, without the quantum)</h2>
+<p class="small" style="margin-top:-6px">Added after discussion: "the axes for both time and distance
+should change near a mass — the flat diagram is only special relativity. And why does space with 3
+axes perform the same distortion as time with only 1 axis?"</p>
+
+<h3>A.1 · Right: the flat diagram is SR only — the variable axis scales <em>are</em> the metric</h3>
+
+<p>Your realisation is exactly correct, and it's worth saying how deep it goes: a Minkowski diagram
+whose tick spacing varies from place to place is not a <em>modification</em> of general relativity —
+it <b>is</b> general relativity. The stretch factor on the time axis at each point is the metric
+component g₀₀; the stretch factor on the space axis is g_rr. The flat global chart of special
+relativity is the special case where both are 1 everywhere. When they vary, no single flat diagram
+can cover the whole chart — the best you can do is tile it with small patches that are each flat
+(that patch-wise flatness is the equivalence principle, drawn as a picture, and it is what your
+tipping-cones and proper-time-grid POCs already do).</p>
+
+<figure>
+<svg viewBox="0 0 660 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+  <!-- left: flat SR chart -->
+  <rect x="12" y="12" width="308" height="252" rx="10" fill="#1c2333" stroke="#2a3347"/>
+  <text x="166" y="38" fill="#8b94a7" font-size="12.5" text-anchor="middle" font-weight="600">SPECIAL RELATIVITY — one flat global chart</text>
+  <g stroke="#2f3b55" stroke-width="1">
+    <line x1="44" y1="60" x2="44" y2="240"/><line x1="88" y1="60" x2="88" y2="240"/>
+    <line x1="132" y1="60" x2="132" y2="240"/><line x1="176" y1="60" x2="176" y2="240"/>
+    <line x1="220" y1="60" x2="220" y2="240"/><line x1="264" y1="60" x2="264" y2="240"/>
+    <line x1="44" y1="80" x2="290" y2="80"/><line x1="44" y1="120" x2="290" y2="120"/>
+    <line x1="44" y1="160" x2="290" y2="160"/><line x1="44" y1="200" x2="290" y2="200"/>
+    <line x1="44" y1="240" x2="290" y2="240"/>
+  </g>
+  <text x="166" y="256" fill="#8b94a7" font-size="11.5" text-anchor="middle">every tick worth the same everywhere: g₀₀ = g_rr = 1</text>
+  <!-- right: GR warped chart -->
+  <rect x="340" y="12" width="308" height="252" rx="10" fill="#1c2333" stroke="#2a3347"/>
+  <text x="494" y="38" fill="#8b94a7" font-size="12.5" text-anchor="middle" font-weight="600">GENERAL RELATIVITY — axis scales vary with place</text>
+  <circle cx="366" cy="152" r="16" fill="#f0a850" opacity="0.4" stroke="#f0a850"/>
+  <text x="366" y="188" fill="#f0a850" font-size="11" text-anchor="middle">mass</text>
+  <!-- time-tick curves fanning: tight near mass, spread far -->
+  <g stroke="#f0a850" stroke-width="1.2" fill="none" opacity="0.85">
+    <path d="M392,226 Q500,224 632,218"/>
+    <path d="M392,208 Q500,200 632,184"/>
+    <path d="M392,190 Q500,176 632,150"/>
+    <path d="M392,172 Q500,152 632,116"/>
+    <path d="M392,154 Q500,128 632,82"/>
+  </g>
+  <!-- space-tick verticals: crowd near mass -->
+  <g stroke="#5eb8ff" stroke-width="1.2" opacity="0.85">
+    <line x1="400" y1="66" x2="400" y2="242"/><line x1="424" y1="66" x2="424" y2="242"/>
+    <line x1="454" y1="66" x2="454" y2="242"/><line x1="492" y1="66" x2="492" y2="242"/>
+    <line x1="540" y1="66" x2="540" y2="242"/><line x1="600" y1="66" x2="600" y2="242"/>
+  </g>
+  <text x="494" y="256" fill="#8b94a7" font-size="11.5" text-anchor="middle">near mass: <tspan fill="#f0a850">time ticks crowd (g₀₀)</tspan> · <tspan fill="#5eb8ff">space ticks crowd (g_rr)</tspan></text>
+</svg>
+<figcaption><b>Fig. A1 — The diagram you felt was missing.</b> Left: special relativity's chart —
+uniform graph paper. Right: near a mass, a coordinate second holds less proper time
+(<span class="t-time">time ticks crowd</span>: clocks slow) <em>and</em> a coordinate metre holds more
+proper distance (<span class="t-space">space ticks crowd</span>: the excess radius of Fig. 2). Both
+axes deform, with equal fractional magnitude — and this appendix explains why the magnitudes are
+forced to be equal.</figcaption>
+</figure>
+
+<h3>A.2 · It isn't really "3 axes vs 1" — where the spatial distortion sits is bookkeeping</h3>
+
+<p>Half of your question dissolves once you see that <em>how the spatial distortion is distributed
+among the three axes is a coordinate choice</em>. In Schwarzschild coordinates, only the <b>radial</b>
+axis is stretched — the two tangential directions are untouched (that is exactly the excess-radius
+statement: circumference normal, radius long). So there it's one time axis versus one space axis —
+the one pointing along the field gradient — distorted by equal and opposite factors. In
+<b>isotropic</b> coordinates the same geometry is rewritten so all three spatial axes share the
+distortion equally:</p>
+
+<div class="eq">
+ds² = −(1 + 2Φ/c²)·c²dt² + (1 − 2Φ/c²)·(dx² + dy² + dz²) &nbsp;&nbsp;<span class="small">(weak field, Φ = −GM/r &lt; 0)</span>
+</div>
+
+<p>Same physics, different ledger. The coordinate-free question — the real one — is why the spatial
+distortion has the <b>same magnitude</b> as the temporal one. That equality is precisely γ = 1, it is
+what Cassini measured to 2×10⁻⁵, and GR <em>derives</em> it. The derivation is where "spin-2" comes in,
+so let's build that idea from zero.</p>
+
+<h3>A.3 · "Spin" without quantum mechanics: what kind of object lives at each point?</h3>
+
+<p>Reassurance first: although the word comes from particle physics, <b>nothing quantum is needed
+here</b>. For a classical field, "spin" is just a label for <em>what type of geometric object the
+field stores at each point of space</em>, which you can read off from how that object behaves when
+you rotate around it:</p>
+
+<table>
+<tr><th>Spin</th><th>What sits at each point</th><th>Rotation behaviour</th><th>Example</th></tr>
+<tr><td>0</td><td>One plain number (like a temperature map)</td>
+    <td>Looks identical from every angle</td>
+    <td>A pure clock-rate field — <b>your time-only gravity is exactly a spin-0 theory</b></td></tr>
+<tr><td>1</td><td>An arrow (like a wind map)</td>
+    <td>Comes back to itself after a full 360° turn</td>
+    <td>Electromagnetism (the vector potential)</td></tr>
+<tr><td>2</td><td>A little <b>strain gauge</b> — a symmetric 4×4 table saying how much each pair of
+    axes is stretched or sheared</td>
+    <td>An ellipse-like pattern: comes back to itself after only 180° (the pattern repeats twice per turn — hence "2")</td>
+    <td>Gravity (the metric distortion h<sub>μν</sub>)</td></tr>
+</table>
+
+<p>So "gravity is a spin-2 field" is not an exotic quantum claim; it's the plain statement that
+what gravity assigns to each point of the world is <em>a stretch-and-shear table for the four axes</em>
+— which is visibly what a metric is. The quantum version (chop the field into particles and you get
+"gravitons") exists but is optional; everything below is classical.</p>
+
+<h3>A.4 · Three facts that force gravity to be spin 2</h3>
+
+<p><b>(i) A field can only couple consistently to a source of its own shape.</b> Gravity's source is
+energy-momentum, and energy-momentum is not one number — it is itself a symmetric 4×4 table
+T<sub>μν</sub> (energy density in the time-time slot, momentum flow in the time-space slots, pressure
+and stress in the space-space slots). A spin-1 field eats a current (4 numbers); a spin-0 field can
+only eat a <em>single number</em>, and the only number you can distill from a table in a
+frame-independent way is its trace. Here is the kill shot: <b>light's energy-momentum table is
+traceless</b> (a photon gas has T = 0 exactly). So a spin-0 (clock-rate-only) gravity is
+<em>deaf to light</em> — it cannot deflect it at all. That is precisely why Nordström's 1913 scalar
+theory predicts zero light bending (§2a, §5.1), and why the 1919 eclipse killed it. Only a spin-2
+field couples to the whole table and therefore sees photons.</p>
+
+<p><b>(ii) Like charges must attract.</b> A general result of field theory (classical limit included):
+for odd-spin force fields, like charges repel — electromagnetism (spin 1) makes two electrons repel.
+For even-spin fields, like charges attract. All mass-energy is positive "gravitational charge," and
+it all attracts. So gravity's spin must be even: 0 or 2. Fact (i) just eliminated 0. That leaves
+<b>2</b> as the <em>minimum</em> — and nature is economical.</p>
+
+<p><b>(iii) Infinite range at speed c ⇒ massless.</b> Gravity reaches across the observable universe
+and its waves arrive alongside light (GW170817's gravitational waves and gamma rays reached us 1.7 s
+apart after 130 million years — same speed to 10⁻¹⁵). A massless spin-2 field has exactly two wave
+polarizations, tilted 45° apart — see A.7.</p>
+
+<h3>A.5 · The 50/50 split, done honestly: the trace-reversal</h3>
+
+<p>Now the answer to "why equal magnitude." In the weak-field limit, Einstein's equations become a
+wave equation for the strain table (harmonic gauge, signature −+++):</p>
+
+<div class="eq">
+□ h̄<sub>μν</sub> = −(16πG/c⁴)·T<sub>μν</sub>
+&nbsp;&nbsp;<span class="small">where h̄<sub>μν</sub> is the "trace-reversed" strain: h̄<sub>μν</sub> = h<sub>μν</sub> − ½η<sub>μν</sub>h</span>
+</div>
+
+<p>For a static ball of ordinary matter, essentially only one slot of the source table is filled:
+T₀₀ = ρc², the energy density. So only one slot of h̄ gets sourced — h̄₀₀ = −4Φ/c² — and that single
+equation is literally Newton's ∇²Φ = 4πGρ wearing relativistic clothes. If the story ended there,
+you'd have your time-only theory. But h̄ is not the physical distortion; it's the trace-reversed
+bookkeeping variable, and converting back to the real strain h shares the trace equally among
+<b>all four diagonal slots</b>:</p>
+
+<div class="eq">
+h<sub>μν</sub> = h̄<sub>μν</sub> − ½η<sub>μν</sub>h̄, &nbsp; with trace h̄ = −h̄₀₀ &nbsp;⇒&nbsp;
+h₀₀ = <span class="t-time">−2Φ/c²</span> &nbsp;and&nbsp; h_xx = h_yy = h_zz = <span class="t-space">−2Φ/c²</span>
+</div>
+
+<p>Read that twice, because it is the entire answer to your question in one line of index
+bookkeeping: <b>energy density pours 4Φ/c² of "raw" distortion into the field, and the structure of a
+spin-2 field mechanically deals it out in equal shares — half to the time axis, half to space
+(one equal share to each spatial axis, in these coordinates).</b> The resulting metric is exactly the
+isotropic line element of A.2: clocks slow by (1+2Φ/c²), space stretches by (1−2Φ/c²), equal and
+opposite. The 50/50 split — γ = 1 — is not an assumption Einstein added; it falls out of the trace
+structure, and that trace structure is itself forced by energy-momentum conservation. A spin-0
+theory has no table to share out (everything is one number → all "curvature" is temporal → half the
+light bending, when it bends light at all); a spin-2 theory <em>cannot avoid</em> giving space its
+equal share.</p>
+
+<p>And now the factor of two in §5.1 becomes almost obvious: a <b>photon</b> travels through time and
+through one spatial direction, so it collects <em>two</em> of the equal shares → 1.75″. An
+<b>apple</b> (Fig. 1) travels essentially only through time, so it collects <em>one</em> share → your
+9.82. Same field, same shares — different sampling.</p>
+
+<h3>A.6 · The theorem that closes the loop: flat-space spin-2 gravity turns into GR anyway</h3>
+
+<p>There is a beautiful result — Feynman's Caltech gravity lectures (1962–63), Weinberg (1964),
+Deser (1970) — that should interest you more than anyone, because it starts from <em>your</em>
+preferred setting: suppose gravity is just a field (the strain table) living in ordinary <b>flat</b>
+spacetime, no geometry, no curvature talk. Demand only consistency: the field couples to
+energy-momentum, and since the field itself carries energy, it must couple to <em>itself</em>. Iterating
+that self-coupling term by term, the theory is forced — uniquely, with no choices available — into
+the full nonlinear Einstein equations, and the flat background becomes unobservable: rulers and
+clocks built from matter respond to the field exactly <em>as if</em> spacetime were curved. Curved
+spacetime isn't an aesthetic Einstein imposed; it's the unique self-consistent fate of a massless
+spin-2 field. (And the same program run for spin-0 lands on Nordström — the falsified theory.)</p>
+
+<h3>A.7 · The observed signature: two polarizations, 45° apart</h3>
+
+<figure>
+<svg viewBox="0 0 660 250" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+  <!-- spin 0 breathing -->
+  <rect x="12" y="12" width="200" height="200" rx="10" fill="#1c2333" stroke="#2a3347"/>
+  <text x="112" y="38" fill="#f2647d" font-size="12.5" text-anchor="middle" font-weight="600">SPIN 0 — “breathing”</text>
+  <circle cx="112" cy="120" r="36" fill="none" stroke="#8b94a7" stroke-width="1.4" stroke-dasharray="4 4"/>
+  <circle cx="112" cy="120" r="52" fill="none" stroke="#f2647d" stroke-width="2"/>
+  <text x="112" y="196" fill="#8b94a7" font-size="11" text-anchor="middle">ring of masses swells/shrinks uniformly</text>
+  <text x="112" y="230" fill="#f2647d" font-size="11.5" text-anchor="middle" font-weight="600">NOT observed by LIGO/Virgo</text>
+  <!-- spin 2 plus -->
+  <rect x="230" y="12" width="200" height="200" rx="10" fill="#1c2333" stroke="#2a3347"/>
+  <text x="330" y="38" fill="#5eb8ff" font-size="12.5" text-anchor="middle" font-weight="600">SPIN 2 — “+” mode</text>
+  <circle cx="330" cy="120" r="44" fill="none" stroke="#8b94a7" stroke-width="1.4" stroke-dasharray="4 4"/>
+  <ellipse cx="330" cy="120" rx="60" ry="30" fill="none" stroke="#5eb8ff" stroke-width="2"/>
+  <text x="330" y="196" fill="#8b94a7" font-size="11" text-anchor="middle">stretch ↔ while squeezing ↕, then swap</text>
+  <text x="330" y="230" fill="#5ecf8a" font-size="11.5" text-anchor="middle" font-weight="600">observed ✓</text>
+  <!-- spin 2 cross -->
+  <rect x="448" y="12" width="200" height="200" rx="10" fill="#1c2333" stroke="#2a3347"/>
+  <text x="548" y="38" fill="#5eb8ff" font-size="12.5" text-anchor="middle" font-weight="600">SPIN 2 — “×” mode</text>
+  <circle cx="548" cy="120" r="44" fill="none" stroke="#8b94a7" stroke-width="1.4" stroke-dasharray="4 4"/>
+  <ellipse cx="548" cy="120" rx="60" ry="30" fill="none" stroke="#5eb8ff" stroke-width="2" transform="rotate(45 548 120)"/>
+  <text x="548" y="196" fill="#8b94a7" font-size="11" text-anchor="middle">same pattern tilted 45° — not 90°</text>
+  <text x="548" y="230" fill="#5ecf8a" font-size="11.5" text-anchor="middle" font-weight="600">observed ✓ (GW170814)</text>
+</svg>
+<figcaption><b>Fig. A2 — Spin, read off the sky.</b> A passing gravitational wave deforms a ring of
+free test masses. A spin-0 (pure clock-field) wave can only make the ring breathe in and out
+uniformly. A spin-2 wave stretches one axis while squeezing the perpendicular one, and its second
+independent polarization is the same pattern rotated <b>45°</b> — not 90° as for light (spin 1: 90°;
+spin 2: 45°; the angle is 90°/s). With three detectors online, LIGO/Virgo's GW170814 tested the
+polarization content directly: pure tensor (spin-2) is strongly favoured over pure scalar or pure
+vector. The strain tables are not a mathematical convenience — they arrive from black-hole mergers
+and wiggle our kilometre-scale rulers in exactly the spin-2 pattern.</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="pairs">Appendix B · Measurement pairs, geodesic deviation, and the true boundary of equivalence</h2>
+<p class="small" style="margin-top:-6px">Added after discussion: your phase-2/3 material — "relativity
+requires as many measurement points as dimensions measured; paired photons expose the difference
+between acceleration and gravity."</p>
+
+<h3>B.1 · Your principle already has a name: geodesic deviation</h3>
+
+<p>The core instinct — <i>a single point can never reveal a relative quantity; you need pairs</i> — is
+not only sound, it is the architectural foundation of general relativity. The formal object is the
+<b>geodesic deviation equation</b>: take two nearby free-falling objects, separated by a small vector
+ξ, and track how their separation accelerates:</p>
+
+<div class="eq">
+d²ξ/dτ² = − R(u, ξ, u) &nbsp;&nbsp;<span class="small">— relative acceleration of a PAIR = curvature (Riemann tensor R) × separation</span>
+</div>
+
+<p>Read the structure: the left side is unmeasurable with one point — it is <em>defined</em> on a pair.
+And the right side is the Riemann tensor: real gravity, the thing no choice of coordinates or state
+of motion can erase. In other words, GR already agrees with you completely: <b>curvature is, by
+definition, the thing that only pair measurements can see.</b> Misner, Thorne &amp; Wheeler's
+<i>Gravitation</i> — the standard graduate text — literally teaches gravity this way from page one,
+opening with tidal deviation between nearby particles rather than with force. You have independently
+rediscovered the field's own preferred pedagogy, which is genuinely good thinking; it just isn't a
+crack in the theory.</p>
+
+<h3>B.2 · The three-rung ladder: what the equivalence principle actually claims</h3>
+
+<table>
+<tr><th>Rung</th><th>Mathematical object</th><th>Can it be transformed away?</th><th>What it means physically</th></tr>
+<tr><td>1</td><td>Metric at a point (g<sub>μν</sub>)</td>
+    <td class="t-good">Always — choose units/axes</td>
+    <td>No experiment at a point detects anything</td></tr>
+<tr><td>2</td><td>First derivatives (∂g)</td>
+    <td class="t-good">Always — free-fall (choose the falling frame)</td>
+    <td><b>This rung is the equivalence principle</b> — locally, gravity vanishes; elevator = rocket</td></tr>
+<tr><td>3</td><td>Second derivatives (Riemann)</td>
+    <td class="t-bad">Never — no frame, no coordinates, no observer</td>
+    <td>Tidal effects; what your photon pair measures; <b>real gravity</b></td></tr>
+</table>
+
+<p>The equivalence principle was never the claim that no experiment of any size can distinguish
+gravity from acceleration. It is exactly the rung-2 claim: <em>at a single point, to first order in
+the size of your laboratory</em>, they are indistinguishable. Your two converging photons live on
+rung 3 — second derivatives, separation-dependent, vanishing as the lab shrinks. So the experiment
+you proposed doesn't break the principle; it <b>maps its boundary</b>, and the boundary is exactly
+where GR itself says real gravity begins. The flaw you detected is real, but it lives in pop-science
+statements of the principle that drop the word "locally" — the same genre of imprecision as the
+rubber sheet (§7).</p>
+
+<figure>
+<svg viewBox="0 0 660 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+  <!-- left: rocket -->
+  <rect x="12" y="12" width="308" height="252" rx="10" fill="#1c2333" stroke="#2a3347"/>
+  <text x="166" y="38" fill="#8b94a7" font-size="12.5" text-anchor="middle" font-weight="600">ACCELERATING ROCKET — rung 2 only</text>
+  <line x1="110" y1="60" x2="110" y2="230" stroke="#5eb8ff" stroke-width="2" stroke-dasharray="7 5"/>
+  <line x1="222" y1="60" x2="222" y2="230" stroke="#5eb8ff" stroke-width="2" stroke-dasharray="7 5"/>
+  <line x1="110" y1="86" x2="222" y2="86" stroke="#8b94a7" stroke-width="1"/>
+  <text x="166" y="80" fill="#8b94a7" font-size="11" text-anchor="middle">ξ</text>
+  <line x1="110" y1="210" x2="222" y2="210" stroke="#8b94a7" stroke-width="1"/>
+  <text x="166" y="204" fill="#8b94a7" font-size="11" text-anchor="middle">ξ — unchanged</text>
+  <polygon points="158,244 166,230 174,244" fill="#f0a850"/>
+  <text x="166" y="260" fill="#f0a850" font-size="11" text-anchor="middle">thrust</text>
+  <!-- right: planet -->
+  <rect x="340" y="12" width="308" height="252" rx="10" fill="#1c2333" stroke="#2a3347"/>
+  <text x="494" y="38" fill="#8b94a7" font-size="12.5" text-anchor="middle" font-weight="600">GRAVITY WELL — rung 3 visible to a PAIR</text>
+  <circle cx="494" cy="330" r="110" fill="#f0a850" opacity="0.25" stroke="#f0a850"/>
+  <text x="494" y="252" fill="#f0a850" font-size="11" text-anchor="middle">planet (centre below)</text>
+  <path d="M438,60 L468,230" stroke="#5eb8ff" stroke-width="2" stroke-dasharray="7 5" fill="none"/>
+  <path d="M550,60 L520,230" stroke="#5eb8ff" stroke-width="2" stroke-dasharray="7 5" fill="none"/>
+  <line x1="438" y1="86" x2="550" y2="86" stroke="#8b94a7" stroke-width="1"/>
+  <text x="494" y="80" fill="#8b94a7" font-size="11" text-anchor="middle">ξ</text>
+  <line x1="464" y1="210" x2="524" y2="210" stroke="#5ecf8a" stroke-width="1.5"/>
+  <text x="494" y="204" fill="#5ecf8a" font-size="11" text-anchor="middle">ξ shrinking — measurable ✓</text>
+</svg>
+<figcaption><b>Fig. B1 — Your two-photon elevator, placed on the ladder.</b> One test particle (or
+photon) cannot tell the two panels apart — that is the equivalence principle, rung 2, and it survives
+your critique intact. A <em>pair</em> can tell them apart, through the second-derivative convergence of
+the separation ξ — and GR not only permits this, it defines curvature as exactly this quantity
+(B.1). Note also what the pair reads out: the full Riemann tensor, whose components include the
+<span class="t-space">spatial-curvature terms</span> — so your own measurement philosophy, pursued
+rigorously, is one more independent road to the evidence of §5.</figcaption>
+</figure>
+
+<h3>B.3 · Your proposed experiment has been done — several ways</h3>
+
+<p><b>Satellite gravity gradiometry.</b> ESA's <a href="https://en.wikipedia.org/wiki/Gravity_Field_and_Steady-State_Ocean_Circulation_Explorer">GOCE
+mission</a> (2009–2013) flew precisely your instrument: paired accelerometers measuring the relative
+acceleration of nearby free-falling test masses — the tidal tensor, read directly — and mapped
+Earth's field with it. "Measure gravity as pair convergence" is not a future technology; it's a
+completed ESA mission with published geoid maps.</p>
+
+<p><b>Curvature across a single quantum instrument.</b> <a href="https://arxiv.org/abs/1610.03832">Asenbaum
+et al. (2017)</a>, <i>Phys. Rev. Lett.</i> 118, 183602: a Stanford atom interferometer put one atom's
+wave packet into two arms separated vertically, and detected the <em>tidal</em> phase shift — spacetime
+curvature measured <em>within one instrument, across one quantum object</em>. This is about as close to
+the platonic ideal of your "pair inside a single measurement" as physics has come.</p>
+
+<p><b>LIGO, reframed.</b> In your vocabulary, LIGO is a pure pair-separation instrument: it detects
+gravity as nothing but the changing distance between paired free test masses, photon-timed. It never
+measures a force at a point — only rung 3.</p>
+
+<p><b>And the lunar orbit.</b> Lunar laser ranging treats the Earth–Moon pair as one extended gyroscope
+free-falling through the Sun's curved space — a pair measurement three decades long, confirming the
+geodetic effect (§5.4).</p>
+
+<h3>B.4 · The productive reframe for your phase 2/3</h3>
+
+<p>So the defensible — and genuinely interesting — version of your equivalence material is not
+"the equivalence principle is flawed," which reads as a misunderstanding and will get the work
+dismissed. It is: <b>"the equivalence principle is a statement about single-point measurements;
+real gravity begins exactly where pair measurements do."</b> That statement is correct, deep,
+teachable, and your two-photon-elevator POC already illustrates it perfectly — it just needs its
+caption changed from <i>refutation</i> to <i>boundary-marker</i>. It also connects your phase 2/3 to
+your phase 1 more tightly than you may have noticed: the pair-visible quantity (Riemann) contains
+both the time-gradient terms that make apples fall <em>and</em> the spatial terms of §5. The pairs
+don't just vindicate relative measurement — they are precisely how nature stores the answer to the
+question this whole document is about.</p>
+
+<!-- ============================================================ -->
+<h2 id="momentum">Appendix C · The four-momentum: the one arrow behind E=mc², E=pc, and the doubling</h2>
+<p class="small" style="margin-top:-6px">Added after discussion: "the Minkowski diagram makes me think
+of the full energy equation, E² = (mc²)² + (pc)², and there seems to be a meaningful distinction
+between motionless and massless — the two ends of the doubling in curvature." Your instinct is exact,
+and this appendix builds the object that makes it exact — the four-momentum — from scratch, because
+you're right that it is central to all of this.</p>
+
+<h3>C.1 · One arrow: every object's worldline has a direction, and that direction is a physical thing</h3>
+
+<p>Start in the ordinary Minkowski diagram. Every object traces a worldline; at each event the
+worldline points in some direction — mostly "up" (through time) for slow things, tilted toward 45°
+for fast things. Now make that direction into an honest vector. Parameterize the worldline by the
+object's own wristwatch (proper time τ) and take the rate of change of position-in-spacetime:
+u = dx/dτ, the <b>four-velocity</b>. It has a remarkable property: its Minkowski length is always
+exactly c, for everything, always. This is the precise version of a slogan you may have met:
+<b>everything moves through spacetime at the same rate</b>. "Sitting still" just means spending all of
+it on the time direction; "moving fast" means tilting some of it into space. Motion never changes
+how much arrow you have — only where it points.</p>
+
+<p>Multiply that unit arrow by the object's mass and you get the master object of mechanics, the
+<b>four-momentum</b>:</p>
+
+<div class="eq">
+p<sup>μ</sup> = m·u<sup>μ</sup> = ( E/c , &nbsp;<b>p</b> )
+&nbsp;&nbsp;<span class="small">— time component = energy · space components = ordinary momentum</span>
+</div>
+
+<p>Read that carefully, because it is the punchline of a century of physics: <b>energy is not a
+separate substance — it is the time component of the momentum arrow. Momentum is its space
+component.</b> One arrow, two shadows.</p>
+
+<figure>
+<svg viewBox="0 0 660 320" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+  <line x1="150" y1="290" x2="150" y2="30" stroke="#8b94a7" stroke-width="1.5"/>
+  <line x1="60" y1="290" x2="620" y2="290" stroke="#8b94a7" stroke-width="1.5"/>
+  <polygon points="150,30 145,42 155,42" fill="#8b94a7"/>
+  <polygon points="620,290 608,285 608,295" fill="#8b94a7"/>
+  <text x="120" y="40" fill="#8b94a7" font-size="14">ct</text>
+  <text x="606" y="312" fill="#8b94a7" font-size="14">x</text>
+  <!-- light cone -->
+  <line x1="150" y1="290" x2="410" y2="30" stroke="#2f3b55" stroke-width="1" stroke-dasharray="4 5"/>
+  <!-- apple arrow: straight up -->
+  <line x1="150" y1="290" x2="150" y2="90" stroke="#f0a850" stroke-width="3"/>
+  <polygon points="150,82 143,98 157,98" fill="#f0a850"/>
+  <text x="70" y="80" fill="#f0a850" font-size="13" font-weight="600">at rest</text>
+  <text x="42" y="98" fill="#f0a850" font-size="12">all arrow spent</text>
+  <text x="42" y="114" fill="#f0a850" font-size="12">on time: E = mc²</text>
+  <!-- moving arrow: tilted -->
+  <line x1="150" y1="290" x2="248" y2="106" stroke="#5ecf8a" stroke-width="3"/>
+  <polygon points="252,98 238,104 248,116" fill="#5ecf8a"/>
+  <text x="262" y="100" fill="#5ecf8a" font-size="13" font-weight="600">moving fast</text>
+  <text x="262" y="118" fill="#5ecf8a" font-size="12">same length of arrow,</text>
+  <text x="262" y="134" fill="#5ecf8a" font-size="12">tilted into space</text>
+  <!-- photon arrow: 45 degrees -->
+  <line x1="150" y1="290" x2="330" y2="110" stroke="#5eb8ff" stroke-width="3"/>
+  <polygon points="336,104 320,108 330,122" fill="#5eb8ff"/>
+  <text x="344" y="146" fill="#5eb8ff" font-size="13" font-weight="600">photon — on the cone</text>
+  <text x="344" y="164" fill="#5eb8ff" font-size="12">time and space components</text>
+  <text x="344" y="180" fill="#5eb8ff" font-size="12">exactly equal: E = pc</text>
+  <text x="150" y="312" fill="#8b94a7" font-size="12" text-anchor="middle">one event, three four-velocity arrows</text>
+</svg>
+<figcaption><b>Fig. C1 — Motion never changes how much arrow you have — only where it points.</b>
+Three objects at the same event: at rest (arrow straight up the time axis), moving fast (same
+invariant length, tilted), and a photon (lying on the light cone itself). Note this is the same
+diagram as Fig. 1 — the apple/photon distinction of §3 was always a statement about arrow
+direction. The dashed diagonal is the light cone: the boundary direction that massive arrows can
+approach but never reach.</figcaption>
+</figure>
+
+<h3>C.2 · Mass is the arrow's length; E and pc are its shadows</h3>
+
+<p>Here is the stick analogy, and it carries almost the whole idea. Hold a stick in a dark room with
+two lamps: one casts its shadow on the floor, one on the wall. Different people, holding their heads
+at different angles, disagree about the two shadow lengths — but everyone agrees on the length of the
+stick. In relativity: <b>the stick is the four-momentum, the wall-shadow is energy, the floor-shadow
+is momentum, and the stick's invariant length is the mass.</b> Different observers (different states
+of motion = different tilts of the axes) measure different E and different p for the same object —
+but the same m. And the "Pythagoras" that relates shadows to stick is your full energy equation,
+with the crucial Minkowski minus sign:</p>
+
+<div class="eq">
+(mc²)² = E² − (pc)²
+&nbsp;&nbsp;<span class="small">— exactly the same form as&nbsp; (proper time)² = (ct)² − x². &nbsp;The energy relation IS the Minkowski metric, applied in momentum space.</span>
+</div>
+
+<p>That is why the Minkowski diagram "made you think of" the energy equation: they are the same
+diagram. Your two limits are the two extreme directions the arrow can point:</p>
+
+<figure>
+<svg viewBox="0 0 660 350" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+  <!-- axes -->
+  <line x1="90" y1="310" x2="90" y2="24" stroke="#8b94a7" stroke-width="1.5"/>
+  <line x1="90" y1="310" x2="620" y2="310" stroke="#8b94a7" stroke-width="1.5"/>
+  <polygon points="90,24 85,36 95,36" fill="#8b94a7"/>
+  <polygon points="620,310 608,305 608,315" fill="#8b94a7"/>
+  <text x="58" y="34" fill="#8b94a7" font-size="14">E</text>
+  <text x="604" y="332" fill="#8b94a7" font-size="14">pc</text>
+  <!-- light cone diagonal -->
+  <line x1="90" y1="310" x2="356" y2="44" stroke="#2f3b55" stroke-width="1.2" stroke-dasharray="5 5"/>
+  <text x="322" y="38" fill="#5eb8ff" font-size="12">the cone: E = pc</text>
+  <!-- mass hyperbola through (0,mc2)=(90,190): E=sqrt(120^2+x^2) -->
+  <path d="M90,190 C140,188 175,175 210,158 C255,136 300,105 330,82" fill="none" stroke="#c9a2ff" stroke-width="2"/>
+  <text x="340" y="76" fill="#c9a2ff" font-size="12.5" font-weight="600">the mass hyperbola —</text>
+  <text x="340" y="93" fill="#c9a2ff" font-size="12">every point on it is the SAME object,</text>
+  <text x="340" y="109" fill="#c9a2ff" font-size="12">seen by observers in different motion;</text>
+  <text x="340" y="125" fill="#c9a2ff" font-size="12">the invariant "length" mc² never changes</text>
+  <!-- arrow 1: motionless -->
+  <line x1="90" y1="310" x2="90" y2="196" stroke="#f0a850" stroke-width="3"/>
+  <polygon points="90,188 83,204 97,204" fill="#f0a850"/>
+  <text x="102" y="196" fill="#f0a850" font-size="12.5" font-weight="600">motionless: E = mc², p = 0</text>
+  <!-- arrow 2: moving, to hyperbola point (210,158) -->
+  <line x1="90" y1="310" x2="206" y2="162" stroke="#5ecf8a" stroke-width="3"/>
+  <polygon points="211,155 197,159 205,171" fill="#5ecf8a"/>
+  <!-- projections -->
+  <line x1="210" y1="158" x2="90" y2="158" stroke="#5ecf8a" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="210" y1="158" x2="210" y2="310" stroke="#5ecf8a" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="46" y="154" fill="#5ecf8a" font-size="12">E ↑</text>
+  <text x="196" y="328" fill="#5ecf8a" font-size="12">pc →</text>
+  <text x="222" y="188" fill="#5ecf8a" font-size="12.5" font-weight="600">moving: same object,</text>
+  <text x="222" y="204" fill="#5ecf8a" font-size="12">shadows E and pc both grow,</text>
+  <text x="222" y="220" fill="#5ecf8a" font-size="12">length mc² unchanged</text>
+  <!-- arrow 3: photon on the cone -->
+  <line x1="90" y1="310" x2="250" y2="150" stroke="#5eb8ff" stroke-width="3"/>
+  <polygon points="256,144 240,148 250,162" fill="#5eb8ff"/>
+  <text x="242" y="262" fill="#5eb8ff" font-size="12.5" font-weight="600">photon: ON the cone —</text>
+  <text x="242" y="278" fill="#5eb8ff" font-size="12">E = pc, invariant length ZERO.</text>
+  <text x="242" y="294" fill="#5eb8ff" font-size="12">massless = a null arrow</text>
+</svg>
+<figcaption><b>Fig. C2 — The energy equation, drawn.</b> Momentum space: energy up, momentum×c across.
+A massive object's arrow always ends on its <span style="color:var(--accent)">mass hyperbola</span> —
+the curve of constant invariant length (mc²)² = E² − (pc)². Speeding it up (or equivalently, being
+watched by a moving observer) slides the tip along the hyperbola: both shadows E and pc change, the
+length never does. Your two limits are visible as geography: <b>motionless</b> is the arrow lying on
+the E-axis (hyperbola's lowest point, E = mc² — rest energy is the mass reading of an untilted
+arrow), and <b>massless</b> is an arrow lying on the cone itself, where the hyperbola degenerates to
+zero length and E = pc identically. A photon can't be brought to rest because a null arrow can't be
+rotated onto the time axis — it has no rest frame, only the cone.</figcaption>
+</figure>
+
+<p>Two bonus insights come free with this picture. <b>Conservation unifies:</b> in any collision or
+decay, the four-momentum arrows add up and are conserved <em>as one vector</em> — conservation of
+energy is its time-shadow, conservation of momentum its space-shadow; they were never two laws.
+<b>And E = mc² demystifies:</b> it is not the "full" equation, it's the special reading you get when
+the arrow lies along <em>your</em> time axis — rest energy is simply what the arrow's length looks
+like from its own frame. Nuclear energy is rest-length being converted into tilt.</p>
+
+<h3>C.3 · The dial: β = pc/E, and why the two ends of the energy equation are the two ends of the doubling</h3>
+
+<p>Now connect this arrow to the critique's central factor of two. Divide your energy equation by E²:</p>
+
+<div class="eq">
+(mc²/E)² + (pc/E)² = 1, &nbsp;&nbsp;with&nbsp; pc/E = v/c = β
+&nbsp;&nbsp;<span class="small">— every object's arrow direction, boiled down to one number: its tilt β</span>
+</div>
+
+<p>And here is the standard weak-field result for how strongly gravity deflects an object moving at
+speed v (with γ = 1, i.e. GR — the same γ from §2b):</p>
+
+<div class="eq">
+deflection ∝ <span class="t-time">1</span> + <span class="t-space">β²</span> =
+<span class="t-time">1</span> + <span class="t-space">(pc/E)²</span>
+&nbsp;&nbsp;<span class="small">— <span class="t-time">the time-curvature share, paid to everyone</span> · <span class="t-space">the space-curvature share, paid in proportion to your tilt</span></span>
+</div>
+
+<p>The metric offers everyone two equal shares of curvature (the 50/50 split of A.5). <b>Your arrow
+direction decides how many you can collect.</b> An arrow on the time axis collects one; an arrow on
+the cone collects both; everything in between reads off the dial continuously:</p>
+
+<figure>
+<svg viewBox="0 0 660 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+  <!-- axes -->
+  <line x1="100" y1="260" x2="100" y2="40" stroke="#8b94a7" stroke-width="1.5"/>
+  <line x1="100" y1="260" x2="630" y2="260" stroke="#8b94a7" stroke-width="1.5"/>
+  <text x="40" y="66" fill="#8b94a7" font-size="12">deflection ÷</text>
+  <text x="40" y="82" fill="#8b94a7" font-size="12">Newtonian</text>
+  <text x="560" y="284" fill="#8b94a7" font-size="12">tilt β = pc/E</text>
+  <!-- gridlines factor 1 and 2 -->
+  <line x1="100" y1="250" x2="620" y2="250" stroke="#2f3b55" stroke-width="1" stroke-dasharray="4 5"/>
+  <text x="76" y="254" fill="#8b94a7" font-size="12">1</text>
+  <line x1="100" y1="70" x2="620" y2="70" stroke="#2f3b55" stroke-width="1" stroke-dasharray="4 5"/>
+  <text x="76" y="74" fill="#8b94a7" font-size="12">2</text>
+  <!-- curve 1 + beta^2 : y = 250 - 180*b^2, x = 100 + 500b -->
+  <path d="M100,250 C220,247 300,230 350,205 C420,168 530,110 600,70" fill="none" stroke="#c9a2ff" stroke-width="2.5"/>
+  <!-- markers -->
+  <circle cx="100" cy="250" r="5" fill="#f0a850"/>
+  <text x="112" y="242" fill="#f0a850" font-size="12.5" font-weight="600">apple: β≈0 → factor 1</text>
+  <text x="112" y="258" fill="#f0a850" font-size="12">time share only — your 9.82 (§3)</text>
+  <circle cx="350" cy="205" r="5" fill="#5ecf8a"/>
+  <text x="362" y="200" fill="#5ecf8a" font-size="12.5">half light-speed → 1.25</text>
+  <circle cx="600" cy="70" r="6" fill="#5eb8ff"/>
+  <text x="404" y="52" fill="#5eb8ff" font-size="12.5" font-weight="600">photon: β=1 → factor 2</text>
+  <text x="404" y="98" fill="#5eb8ff" font-size="12">both shares — the 1.75″ that</text>
+  <text x="404" y="114" fill="#5eb8ff" font-size="12">killed time-only gravity (§5.1)</text>
+</svg>
+<figcaption><b>Fig. C3 — The sampling dial.</b> Gravitational deflection relative to the Newtonian
+value, as a function of arrow tilt: 1 + β². The two ends of the energy equation are the two ends of
+the doubling, exactly as you said: E = mc² (arrow on the time axis, β = 0) collects only the
+<span class="t-time">time share</span> — the regime where your calculation is perfect; E = pc (arrow
+on the cone, β = 1) collects <span class="t-time">time</span> +
+<span class="t-space">space</span> equally — the regime that falsifies time-only gravity. A
+half-light-speed particle deflects 1.25× Newtonian; a fast neutrino bends essentially like light.
+One smooth dial, parameterized by the arrow's direction.</figcaption>
+</figure>
+
+<h3>C.4 · The symmetry runs both ways — and one honesty note</h3>
+
+<p><b>Sourcing gravity doubles the same way.</b> In GR the effective source of the Newtonian-like
+potential is not ρ alone but ρ + 3p/c² (energy density plus pressure — Tolman's result). Static
+matter has p ≈ 0 and gravitates with factor 1; a box of photons has p = ρ/3 and sources
+ρ + 3(ρ/3) = <b>2ρ</b> — light <em>generates</em> gravity twice per unit energy, mirroring how it
+<em>responds</em> twice. Same origin as A.4: a photon's energy-momentum table has equal time-time and
+space-space content because its arrow lies on the cone — which is also why the table is traceless,
+which is why spin-0 gravity can't see light at all. Receiving and sourcing, both set by arrow
+direction. Your "meaningful distinction between motionless and massless" runs through the entire
+theory.</p>
+
+<div class="box note">
+<h4>Honesty note — the circle is really a hyperbola</h4>
+<p>The normalized decomposition (mc²/E)² + (pc/E)² = 1 looks like a Euclidean unit circle, and it is
+correct algebra — but don't let it smuggle Euclid back in. The underlying momentum-space geometry is
+the <em>difference</em> of squares (mc²)² = E² − (pc)², a hyperbola (Fig. C2), and the "angle" of the
+arrow's tilt is a hyperbolic rapidity, not a rotation — which is why you can pour in energy forever
+sliding along the hyperbola without ever reaching the cone. Same caveat as reading distances off any
+Minkowski diagram: the page is Euclidean, the physics is not.</p>
+</div>
+
+<p>Why this object deserves your "central to all understanding" instinct, in one closing sentence
+each way: special relativity is the statement that the four-momentum arrow has an
+observer-independent length (mass), and its shadows transform into each other; general relativity is
+the statement that the metric — the thing this whole document has been dissecting into
+<span class="t-time">time</span> and <span class="t-space">space</span> parts — is precisely the ruler
+that measures such arrows, and that free objects move by keeping their arrow pointing as straight as
+the curved ruler allows (that's a geodesic). Fig. 1, the factor of two, the 50/50 split of A.5, and
+your energy equation are all one picture: <b>curvature is what the metric does; how much of it you
+feel is where your arrow points.</b></p>
+
+<!-- ============================================================ -->
+<h2 id="refs">10 · Sources &amp; links</h2>
+
+<h3>Primary experimental papers</h3>
+<ul class="refs">
+  <li>Dyson, Eddington &amp; Davidson (1920), "A Determination of the Deflection of Light by the Sun's Gravitational Field…", <i>Phil. Trans. R. Soc. A</i> 220 — <a href="https://royalsocietypublishing.org/doi/10.1098/rsta.1920.0009">royalsocietypublishing.org</a></li>
+  <li>Shapiro (1964), "Fourth Test of General Relativity", <i>Phys. Rev. Lett.</i> 13, 789 — <a href="https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.13.789">journals.aps.org</a></li>
+  <li>Bertotti, Iess &amp; Tortora (2003), "A test of general relativity using radio links with the Cassini spacecraft", <i>Nature</i> 425, 374 — γ−1 = (2.1±2.3)×10⁻⁵ — <a href="https://www.nature.com/articles/nature01997">nature.com</a></li>
+  <li>Everitt et al. (2011), "Gravity Probe B: Final Results", <i>Phys. Rev. Lett.</i> 106, 221101 — <a href="https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.106.221101">journals.aps.org</a></li>
+  <li>Abbott et al. (2016), "Observation of Gravitational Waves from a Binary Black Hole Merger", <i>Phys. Rev. Lett.</i> 116, 061102 — <a href="https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.116.061102">journals.aps.org</a></li>
+  <li>Pound &amp; Rebka (1960), gravitational redshift over 22.5 m — <a href="https://en.wikipedia.org/wiki/Pound%E2%80%93Rebka_experiment">overview</a>; Chou et al. (2010) saw dilation over 33 cm with optical clocks (<i>Science</i> 329, 1630) — the time part, ever more directly.</li>
+</ul>
+
+<h3>Theory, reviews, and the idea's own lineage</h3>
+<ul class="refs">
+  <li>Einstein (1911), "On the Influence of Gravitation on the Propagation of Light" — the original time-dilation-only/VSL theory, deflection 0.87″ — <a href="https://en.wikisource.org/wiki/Translation:On_the_Influence_of_Gravitation_on_the_Propagation_of_Light">English translation</a></li>
+  <li>Will, "The Confrontation between General Relativity and Experiment", <i>Living Reviews in Relativity</i> (open access) — the definitive PPN scoreboard — <a href="https://link.springer.com/article/10.12942/lrr-2014-4">link.springer.com</a></li>
+  <li><a href="https://en.wikipedia.org/wiki/Parameterized_post-Newtonian_formalism">PPN formalism</a> · <a href="https://en.wikipedia.org/wiki/Nordstr%C3%B6m%27s_theory_of_gravitation">Nordström's theory</a> · <a href="https://en.wikipedia.org/wiki/Tests_of_general_relativity">Tests of GR (overview)</a> · <a href="https://en.wikipedia.org/wiki/Lunar_Laser_Ranging_experiment">Lunar Laser Ranging</a></li>
+  <li>Hamilton &amp; Lisle (2004), "The river model of black holes" — <a href="https://arxiv.org/abs/gr-qc/0411060">arXiv:gr-qc/0411060</a> (ancestor of your river-model POC)</li>
+  <li>Baez &amp; Bunn, "The Meaning of Einstein's Equation" — the best short conceptual account of what the field equations actually say — <a href="https://math.ucr.edu/home/baez/einstein/">math.ucr.edu</a></li>
+</ul>
+
+<h3>Pedagogy — the "gravity is a time gradient" tradition</h3>
+<ul class="refs">
+  <li>Feynman, <i>Lectures on Physics</i> II-42, "Curved Space" — excess radius + clock rates, both halves honestly — <a href="https://www.feynmanlectures.caltech.edu/II_42.html">feynmanlectures.caltech.edu</a></li>
+  <li>Schutz, <i>Gravity from the Ground Up</i> (Cambridge, 2003) — a whole textbook built on the time-gradient intuition</li>
+  <li>Gould (2016), "Why does a ball fall?: A new visualization for Einstein's model of gravitation", <i>Am. J. Phys.</i> 84, 396 — <a href="https://doi.org/10.1119/1.4939927">doi:10.1119/1.4939927</a> — the peer-reviewed precedent for publishing this framing as physics education</li>
+  <li>Veritasium, <a href="https://www.youtube.com/watch?v=XRr1kaXKBsU">"Why Gravity is NOT a Force"</a> · <a href="https://www.youtube.com/@ScienceClicEN">ScienceClic English</a> — the mass-audience versions</li>
+</ul>
+
+<h3>Appendix sources — spin-2, geodesic deviation, and four-momentum</h3>
+<ul class="refs">
+  <li>Taylor &amp; Wheeler, <i>Spacetime Physics</i> (2nd ed., free from the authors) — <a href="https://www.eftaylor.com/spacetimephysics/">eftaylor.com</a> — the classic treatment of four-momentum ("momenergy"): mass as the invariant length, energy and momentum as its shadows</li>
+  <li>Epstein, <i>Relativity Visualized</i> (Insight Press, 1985) — the "everything moves through spacetime at the same rate" picture, done carefully</li>
+  <li>Tolman, <i>Relativity, Thermodynamics and Cosmology</i> (Oxford, 1934) — the ρ + 3p/c² active gravitational mass: why light sources gravity at twice the rate of static matter per unit energy</li>
+  <li>Feynman, Morinigo &amp; Wagner, <i>Feynman Lectures on Gravitation</i> (Caltech 1962–63; Addison-Wesley 1995) — gravity rebuilt from scratch as a spin-2 field in flat space, watching it turn into GR</li>
+  <li>Weinberg (1964), "Photons and Gravitons in S-Matrix Theory…", <i>Phys. Rev.</i> 135, B1049 — <a href="https://journals.aps.org/pr/abstract/10.1103/PhysRev.135.B1049">journals.aps.org</a> — why a massless spin-2 field must couple universally (the equivalence principle as a theorem, not a postulate)</li>
+  <li>Deser (1970), "Self-interaction and gauge invariance", <i>Gen. Rel. Grav.</i> 1, 9 — <a href="https://arxiv.org/abs/gr-qc/0411023">arXiv:gr-qc/0411023</a> — the self-coupling iteration of A.6 closed in one step</li>
+  <li>Misner, Thorne &amp; Wheeler, <i>Gravitation</i> (1973), ch. 1 — the standard text that teaches gravity via geodesic deviation, i.e. via pair measurements</li>
+  <li>Asenbaum et al. (2017), "Phase Shift in an Atom Interferometer due to Spacetime Curvature across its Wave Packets", <i>Phys. Rev. Lett.</i> 118, 183602 — <a href="https://arxiv.org/abs/1610.03832">arXiv:1610.03832</a></li>
+  <li><a href="https://en.wikipedia.org/wiki/Gravity_Field_and_Steady-State_Ocean_Circulation_Explorer">ESA GOCE</a> — the satellite gravity gradiometer: gravity mapped as pair-convergence</li>
+  <li>LIGO/Virgo (2017), GW170814, <i>Phys. Rev. Lett.</i> 119, 141101 — <a href="https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.119.141101">journals.aps.org</a> — the three-detector polarization test favouring pure tensor (spin-2) waves; GW170817's 1.7 s gamma-ray coincidence pins gravity's wave speed to c at 10⁻¹⁵</li>
+</ul>
+
+<div class="footer">
+  Prepared as a technical review of <code>_proof/_calcs</code> and the timespace POC series ·
+  single-file, no dependencies, works from <code>file://</code> ·
+  colour code throughout: <span class="t-time">time part</span> / <span class="t-space">space part</span>.
+  The verified numbers from your own calculation: U_surface = 6.9613×10⁻¹⁰ · dilation = 0.99999999930387 ·
+  Δdilation over 1 m = 1.0926×10⁻¹⁶ · ×c² = 9.8198 m/s². All correct — and all, necessarily, silent about space.
+</div>
+
+</div>
+</body>
+</html>

@@ -135,7 +135,8 @@ two-photon equivalence diagram.
   toward the mass; floats are carried in, and at the horizon the river reaches c. Famous, intuitive, on-thesis.
 - **two-photon-elevator** *(equivalence teaser, bridges to phase 2)* — side by side: an accelerating rocket
   (two photons stay **parallel**) vs a gravity well (two photons **converge** toward the mass-centre). The
-  measurable difference = the equivalence-principle critique; "relative needs two points," made visual.
+  measurable difference = the equivalence principle's **boundary marker** (the principle is exactly true at a
+  single point; tidal curvature is what only pairs can see); "relative needs two points," made visual.
 
 ## 7. Deliverables checklist
 - [ ] `_POCs/timespace/requirements.md` (this file)
